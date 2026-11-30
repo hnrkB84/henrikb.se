@@ -1,5 +1,19 @@
 [
   {
+    "id": "julstamning-pa-vaggen-min-ny-hemdashboar-zrxzn",
+    "kind": "inlagg",
+    "tags": [
+      "Hemautomation",
+      "Teknik"
+    ],
+    "title": "Julstämning på väggen – min nya hemdashboard",
+    "date": "2026-11-30",
+    "text": "När december närmar sig fick hemdashboarden på surfplattan en julomgång. Den är fortfarande en enda HTML-fil, utan byggsteg och ramverk, som hämtar sin data från Home Assistant och några öppna API:er. Nu är den bara mycket mysigare.\n\n## Julen syns direkt\n- Djupt vinröd bakgrund med guldiga detaljer\n- Lätt snöfall över hela sidan, ren CSS med ett 40-tal flingor så att plattan orkar\n- Adventsljusstake som tänder ett nytt ljus varje adventssöndag, och nedräkning till julafton\n- Adventskalender med en ny julfakta varje dag. Visste du att den första Gävlebocken brann ner samma år som den byggdes?\n- Julgranen ute har fått en egen stor knapp\n\n## Vardagen finns kvar\n- Klocka, vecka och väder, och temperaturer från rummen\n- Sophämtning, papper och plast och nästa postdag\n- Status för dörrar och brevlåda, och lamporna våning för våning\n- Spotpriset just nu, med graf för idag och imorgon\n- Förbrukning och kostnad per timme, dag, vecka, månad och år\n\n## Lite extra\n- Radio som spelar Sveriges Radio och andra kanaler i högtalarna, och visar vilken låt som spelas\n- Status och styrning för robotgräsklipparen, som vintervilar just nu\n- 3D-skrivaren: en smart plugg känner av när den skriver och räknar ut vad utskrifterna kostar i el\n- Prisstyrd värmepump som höjer temperaturen när elen är billig, med prisgränsen på ett reglage\n- Dagens ord: två nya svenska ord varje dag, plus repetition av gårdagens\n\nDet roligaste har varit att bygga den bit för bit och se den bli något hela familjen faktiskt tittar på.",
+    "link": "",
+    "image": "images/2026-11-30-julstamning-pa-vaggen-min-ny-hemdash-zrxzn.jpg",
+    "draft": false
+  },
+  {
     "id": "fagelmatare-som-mjolkpaket-u4a6j",
     "kind": "inlagg",
     "tags": [
