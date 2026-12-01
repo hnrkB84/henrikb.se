@@ -624,9 +624,9 @@ function pcard(x, one) {
 const MS = {g: 'F'};
 function measuringStick(rows) {
   const g = MS.g, tp = TOP[g], name = GRPNAME[g];
-  // HV71:s bästa över hela säsongen (minst 200 minuter, som för SHL)
+  // HV71:s bästa över hela säsongen (minst 300 minuter, som för SHL)
   const all = new Set(G.map((_, i) => i));
-  const hv = SK.filter(s => s.grp === g).map(s => ({s, ...aggSk(s, all)})).filter(a => a.toi >= 200 * 60);
+  const hv = SK.filter(s => s.grp === g).map(s => ({s, ...aggSk(s, all)})).filter(a => a.toi >= 300 * 60);
   const hvBest = (fn, low) => { if (!hv.length) return null; const b = hv.reduce((p, c) => ((low ? fn(c) < fn(p) : fn(c) > fn(p)) ? c : p)); return {name: b.s.name, v: fn(b)}; };
   const short = n => n ? n.split(' ').slice(-1)[0] : '';
   const row = (label, avg, best, hvb, fmt) => `<div class="msrow"><div class="msl">${label}</div>
@@ -639,7 +639,7 @@ function measuringStick(rows) {
     ${row('Poäng per 60 min', tp.pts60.avg, tp.pts60.best, hvBest(a => a.pts / a.h), v => nf(v, 1))}
     ${row('Egna skott per 60', tp.xg60.avg, tp.xg60.best, hvBest(a => a.ixg / a.h), v => nf(v, 2))}
     ${row('Insläppta per 60', tp.ga60.avg, tp.ga60.best, hvBest(a => a.ga5 / a.h, true), v => nf(v, 1))}
-    <p class="msnote">Hela säsongen, ${name}s med minst 200 minuter. Egna skott = förväntade mål av hans skott. Insläppta = mål emot med honom på isen, 5 mot 5. Bäst = flest, utom insläppta där färst är bäst.</p></div>`;
+    <p class="msnote">Hela säsongen, ${name}s med minst 300 minuter (snitt: minst 100). Egna skott = förväntade mål av hans skott. Insläppta = mål emot med honom på isen, 5 mot 5. Bäst = flest, utom insläppta där färst är bäst.</p></div>`;
 }
 function secOverview(rows, one) {
   OS.n = gameSet().length;
@@ -847,7 +847,7 @@ function secMetod() {
   return `<section class="part" id="metod"><h2>Så räknar vi</h2>
     <details><summary>Siffrorna på korten</summary><div class="prose">
       <p><b>Poäng per 60:</b> mål och assist per 60 minuter på isen. <b>Egna skott per 60:</b> förväntade mål av spelarens egna skott – varje skott får en chans att bli mål ur avstånd, vinkel, retur och spelläge. <b>Insläppta per 60:</b> mål emot i 5 mot 5 med spelaren på isen, per 60 minuter istid. Påverkas också av lagkamrater och målvakt. SHL ger bara total istid, så minuterna är all istid.</p>
-      <p>Allt räknas per 60 minuter så att den som spelar mycket och den som spelar lite kan jämföras. Måttstocken visar SHL-snittet bland ${TOP.F.n} forwards och ${TOP.D.n} backar med minst ${CONFIG.minToi} minuter, och vem som är bäst bland dem med minst 200 minuter.</p></div></details>
+      <p>Allt räknas per 60 minuter så att den som spelar mycket och den som spelar lite kan jämföras. Måttstocken visar SHL-snittet bland ${TOP.F.n} forwards och ${TOP.D.n} backar med minst ${CONFIG.minToi} minuter, och vem som är bäst bland dem med minst 300 minuter.</p></div></details>
     <details><summary>När visas en pil?</summary><div class="prose">
       <p>Siffror över några matcher innehåller mycket slump. För varje mått räknar vi ut hur mycket spelarna i SHL verkligen skiljer sig åt och hur mycket som är slump (empirisk Bayes). Varje spelares siffra dras mot ligasnittet – mer ju osäkrare den är – och en pil visas bara om skillnaden mot snittet ändå är större än slumpen förklarar (90 %). Ingen pil betyder att det inte går att skilja spelaren från snittet, inte att han är dålig.</p>
       <p>Under ${CONFIG.minToi} minuter i urvalet (målvakter: ${CONFIG.minShotsGk} skott emot) visas aldrig pilar.</p></div></details>
