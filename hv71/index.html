@@ -88,6 +88,7 @@ tr:last-child td{border-bottom:0}
 tr.me td{background:rgba(252,210,19,.09)}
 tr.me td:first-child{box-shadow:inset 4px 0 0 var(--sun)}
 td.l,th.l{text-align:left}
+.wrapfirst td:first-child{white-space:normal;min-width:150px}
 .pos{color:#8FD19E}.neg{color:#F0A0A0}
 .bar{display:inline-block;height:6px;border-radius:3px;background:var(--c-hv);vertical-align:middle;margin-right:8px}
 .bartrack{display:inline-block;width:64px;height:6px;border-radius:3px;background:var(--raise2);vertical-align:middle;margin-right:8px;overflow:hidden}
@@ -216,7 +217,7 @@ function secPrognos(d) {
 
 function drawPosChart(d) {
   const me = d.table.find(t => t.hv), host = $('posChart');
-  const W = 820, H = 230, L = 40, R = 8, T = 14, B = 46;
+  const W = Math.max(320, host.clientWidth - 32), H = 230, L = 40, R = 8, T = 14, B = 46;
   const n = me.pos_dist.length, bw = (W - L - R) / n;
   const max = Math.max(0.05, ...me.pos_dist);
   const step = max > .4 ? .1 : max > .2 ? .05 : .02;
@@ -228,7 +229,7 @@ function drawPosChart(d) {
   d.zones.forEach((z, i) => {
     const x0 = L + (z[0] - 1) * bw, x1 = L + z[1] * bw;
     g += S('line', {x1: x0 + 3, x2: x1 - 3, y1: H - B + 26, y2: H - B + 26, stroke: css('--line'), 'stroke-width': 1});
-    g += S('text', {x: (x0 + x1) / 2, y: H - 4, 'text-anchor': 'middle', 'font-size': 12.5}, esc(z[2]));
+    g += S('text', {x: (x0 + x1) / 2, y: H - 4, 'text-anchor': 'middle', 'font-size': W < 500 ? 10.5 : 12.5}, esc(W < 420 && z[2] === 'Kvartsfinal' ? 'Kvartsf.' : z[2]));
   });
   me.pos_dist.forEach((p, i) => {
     const w = Math.min(24, bw - 6), x = L + i * bw + (bw - w) / 2;
@@ -269,8 +270,11 @@ function verdict(d) {
   const s = d.hv.summary, out = [];
   const xg = s.xgfp5, pdo = s.pdo5, gf = s.gfp;
   if (xg != null) {
-    if (xg >= 52) out.push(`HV71 skapar klart mer än motståndarna 5 mot 5 (${nf(xg)} % av chanserna). Det brukar hålla över en säsong.`);
-    else if (xg <= 48) out.push(`HV71 släpper till mer än laget skapar 5 mot 5 (${nf(xg)} % av chanserna). Det är det viktigaste att vända.`);
+    const lo = s.xgfp5_ci && s.xgfp5_ci[0], hi = s.xgfp5_ci && s.xgfp5_ci[1];
+    if (lo != null && lo > 50) out.push(`HV71 skapar klart mer än motståndarna 5 mot 5 (${nf(xg)} % av chanserna, och hela osäkerhetsintervallet ligger över 50). Det brukar hålla över en säsong.`);
+    else if (hi != null && hi < 50) out.push(`HV71 släpper till klart mer än laget skapar 5 mot 5 (${nf(xg)} % av chanserna). Det är det viktigaste att vända.`);
+    else if (xg >= 51) out.push(`HV71 har något mer av chanserna 5 mot 5 (${nf(xg)} %), men osäkerhetsintervallet når ner under 50, så det är inte säkert än.`);
+    else if (xg <= 49) out.push(`HV71 har något mindre av chanserna 5 mot 5 (${nf(xg)} %), men det kan fortfarande vara slumpen.`);
     else out.push(`Chanserna 5 mot 5 är ungefär jämnt fördelade (${nf(xg)} %).`);
   }
   if (pdo != null) {
@@ -296,7 +300,7 @@ function secForm(d) {
 function drawForm(d) {
   const host = $('formChart'), rows = d.hv.rolling.filter(r => r.xgfp5 != null);
   if (rows.length < 2) { host.insertAdjacentHTML('beforeend', '<p class="note">Kommer efter några matcher.</p>'); return; }
-  const Wd = 820, H = 260, L = 40, R = 14, T = 12, B = 28;
+  const Wd = Math.max(320, host.clientWidth - 32), H = 260, L = 40, R = 14, T = 12, B = 28;
   const vals = rows.flatMap(r => [r.xgfp5, r.gfp5]).filter(v => v != null);
   let lo = Math.min(35, ...vals), hi = Math.max(65, ...vals);
   lo = Math.floor(lo / 5) * 5; hi = Math.ceil(hi / 5) * 5;
@@ -304,8 +308,8 @@ function drawForm(d) {
   const y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
   let g = '';
   for (let v = lo; v <= hi; v += 5) g += S('line', {x1: L, x2: Wd - R, y1: y(v), y2: y(v), stroke: v === 50 ? 'rgba(244,246,250,.35)' : css('--grid')}) + S('text', {x: L - 8, y: y(v) + 4, 'text-anchor': 'end'}, v + ' %');
-  const lab = Math.max(1, Math.round(rows.length / 7));
-  rows.forEach((r, i) => { if (i % lab === 0 || i === rows.length - 1) g += S('text', {x: x(i), y: H - 6, 'text-anchor': 'middle'}, dShort(r.date)); });
+  const lab = Math.max(1, Math.ceil(rows.length / Math.max(3, Math.floor(Wd / 90))));
+  rows.forEach((r, i) => { const lastI = rows.length - 1; if ((i % lab === 0 && lastI - i >= lab / 2) || i === lastI) g += S('text', {x: x(i), y: H - 6, 'text-anchor': 'middle'}, dShort(r.date)); });
   const line = (k, c) => S('path', {d: rows.map((r, i) => r[k] == null ? '' : `${i && rows[i - 1][k] != null ? 'L' : 'M'}${x(i).toFixed(1)},${y(r[k]).toFixed(1)}`).join(''), fill: 'none', stroke: c, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round'});
   g += line('gfp5', css('--c-opp')) + line('xgfp5', css('--c-hv'));
   const last = rows[rows.length - 1];
@@ -334,8 +338,8 @@ function secMatcher(d) {
   const winBar = p => `<span class="bartrack" title="${pc(p)}"><span class="bar" style="width:${Math.round(p * 100)}%"></span></span>${pc(p)}`;
   return `<section id="matcher">
     <h2>Matcherna</h2>
-    <p class="lead">xG är summan av chanserna: hur många mål ett snittlag hade gjort på exakt de skotten. <b style="color:var(--cream)">Rättvis vinstchans</b> får man genom att spela om matchen 10 000 gånger med samma skott, där varje skott går in med sin xG-sannolikhet. Den visar vem som förtjänade att vinna, oavsett vad tavlan sa.</p>
-    ${up.length ? `<h3>Kommande</h3><div class="tablewrap"><table>
+    <p class="lead">xG är summan av chanserna: hur många mål ett snittlag hade gjort på exakt de skotten. <b style="color:var(--cream)">Rättvis vinstchans</b> får man genom att spela om matchen 10&nbsp;000 gånger med samma skott, där varje skott går in med sin xG-sannolikhet. Den visar vem som förtjänade att vinna, oavsett vad tavlan sa.</p>
+    ${up.length ? `<h3>Kommande</h3><div class="tablewrap"><table class="wrapfirst">
       <thead><tr><th class="l">Match</th><th>Vinstchans</th><th class="hide-s">Väntade mål</th></tr></thead>
       <tbody>${up.map(u => `<tr><td>${esc(tz(u.iso))} · ${u.home ? 'hemma mot' : 'borta mot'} <b>${esc(u.opp)}</b></td><td>${winBar(u.p_win)}</td><td class="hide-s">${nf(u.xg_hv)}–${nf(u.xg_opp)}</td></tr>`).join('')}</tbody></table></div>` : ''}
     <h3>Spelade</h3>
@@ -433,13 +437,15 @@ function secLeague(d) {
 }
 
 function secMethod(d) {
-  const m = d.model, t = m.test, tr = m.train;
+  const m = d.model, t = m.test, pr = m.prior, po = m.prior_on_current;
   return `<section id="metod">
     <h2>Så räknar vi</h2>
     <p class="lead">Allt kommer från SHL:s egen matchdata, där varje skott har en position på isen. Ingen gissning eller handplock. Här är det nördiga, för den som vill granska.</p>
     <details open><summary>Väntade mål (xG) och hur bra modellen är</summary><div class="prose">
       <p>Varje skott som inte blockeras får en sannolikhet att bli mål. Den kommer från en <strong>logistisk regression</strong> på avstånd, vinkel, om skottet kommer bakom mållinjen, om det är en retur (inom ${m.rebound_sec} sekunder efter förra skottet) och spelläget (powerplay, boxplay).</p>
-      <p>Modellen tränas på ${tr.seasons.join(' och ')} (${nf(tr.n, 0)} skott, ${tr.games} matcher) och testas på den här säsongen, som den aldrig sett. ${t ? `I testet: ${nf(t.n, 0)} skott blev ${t.goals} mål, modellen förväntade sig ${nf(t.xg, 1)}. AUC är ${nf(t.auc, 3)} (0,5 = slumpen, 1 = perfekt) och log loss är ${nf((1 - t.logloss / t.logloss_base) * 100, 1)} % bättre än att ge alla skott samma chans.` : ''}</p>
+      ${m.mode === 'cv' ? `<p>Modellen tränas på <strong>årets matcher med ${m.folds}-faldig korsvalidering</strong>: matcherna delas i ${m.folds} grupper och varje match får sin xG från en modell som tränats på de andra grupperna. Så bedöms inget skott av en modell som sett det. Det behövs eftersom SHL registrerar skottpositioner annorlunda i år än tidigare säsonger.${po ? ` En modell tränad på ${pr.seasons.join(' och ')} hade i år väntat sig ${nf(po.xg, 0)} mål där det blev ${po.goals}.` : ''}</p>`
+        : `<p>Modellen tränas på ${pr.seasons.join(' och ')} (${nf(pr.n, 0)} skott, ${pr.games} matcher) och testas på den här säsongen, som den aldrig sett.</p>`}
+      ${t ? `<p>Resultat på skott modellen inte sett: ${nf(t.n, 0)} skott blev ${t.goals} mål, modellen väntade sig ${nf(t.xg, 1)}. AUC är ${nf(t.auc, 3)} (0,5 = slumpen, 1 = perfekt) och log loss är ${nf((1 - t.logloss / t.logloss_base) * 100, 1)} % bättre än att ge alla skott samma chans.</p>` : ''}
       <p>Straffar räknas som ${nf(m.ps_xg * 100, 0)} % (SHL:s utfall de senaste säsongerna). Skott mot tom kasse räknas inte.</p>
     </div>
     ${t ? `<div class="chart" id="calChart" style="margin:6px 0 16px"><div class="legend"><span><i class="dot" style="background:var(--c-hv)"></i>Skott sorterade i tio lika stora grupper efter xG</span></div></div>` : ''}
@@ -462,7 +468,7 @@ function secMethod(d) {
 
 function drawCal(d) {
   const host = $('calChart'); if (!host) return;
-  const c = d.model.test.calib, W = 820, H = 260, L = 44, R = 14, T = 12, B = 34;
+  const c = d.model.test.calib, W = Math.max(320, host.clientWidth - 32), H = 260, L = 44, R = 14, T = 12, B = 34;
   const top = Math.ceil(Math.max(...c.map(p => Math.max(p.pred, p.obs))) * 20) / 20;
   const x = v => L + (W - L - R) * v / top, y = v => T + (H - T - B) * (1 - v / top);
   let g = '';

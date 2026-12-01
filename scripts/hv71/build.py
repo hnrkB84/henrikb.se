@@ -122,8 +122,11 @@ def schedule(season, series, regular):
 
 def team_ref(t):
     n = t.get('names') or {}
+    nm = (n.get('shortSite') or n.get('short') or n.get('long') or '').strip()
+    if nm.endswith(' Herr'):
+        nm = nm[:-5]
     return {'uuid': t['uuid'], 'code': t.get('code') or n.get('code'),
-            'name': (n.get('shortSite') or n.get('short') or n.get('long') or '').strip(),
+            'name': nm,
             'long': (n.get('long') or '').strip()}
 
 
@@ -1056,7 +1059,19 @@ def main():
             'players': pl_out, 'goalies': gk_out, 'shots': shotmap,
         },
     }
-    save_json(os.path.join(ROOT, CONFIG['out_file']), out)
+    # skriv bara om något faktiskt ändrats (annars blir det en commit per körning i onödan)
+    path = os.path.join(ROOT, CONFIG['out_file'])
+    try:
+        with open(path, encoding='utf-8') as f:
+            old = json.load(f)
+        old.pop('updated', None)
+        same = json.loads(json.dumps({k: v for k, v in out.items() if k != 'updated'}, ensure_ascii=False)) == old
+    except Exception:  # noqa: BLE001
+        same = False
+    if same:
+        log('Inga förändringar i statistiken.')
+        return
+    save_json(path, out)
     log('Klart:', CONFIG['out_file'], f'({len(hv_games)} HV71-matcher, {len(eval_y)} skott i testet)')
     if model_eval:
         log(f"xG test: logloss {model_eval['logloss']} (bas {model_eval['logloss_base']}), AUC {model_eval['auc']}")
