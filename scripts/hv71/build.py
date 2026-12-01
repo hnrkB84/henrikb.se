@@ -327,7 +327,7 @@ def build_attempts(g):
     for e in shots:
         side, opp = e['s'], 'a' if e['s'] == 'h' else 'h'
         T = e['T']
-        if e['p'] >= 5:          # straffläggning räknas inte
+        if e['p'] >= 5 or e['p'] <= 0:   # straffläggning räknas inte (SHL lägger ibland avgörande straffmål i "period 0")
             continue
         own_pen, opp_pen = len(active(side, T)), len(active(opp, T))
         if opp_pen > own_pen:
@@ -723,6 +723,7 @@ def main():
     T = {t: blank() for t in teams}
     eval_pred, eval_y = [], []
     hv_games, players, goalies = [], {}, {}
+    hv_ctx_games = []                        # HV71:s matcher med skott, för spelarsidan
     shotmap = {'for': [], 'against': []}
     # Händelser i HV71:s matcher, en rad per skottförsök, så att sidan kan filtrera själv.
     # [match, tid (s), HV71=1/motst=0, xG, flaggor, spelläge, x, y, spelare/målvakt, assist1, assist2]
@@ -920,6 +921,7 @@ def main():
                 'ppo': g['pp_opps'][side], 'ppoa': g['pp_opps'][o],
             })
             gi = len(hv_games) - 1
+            hv_ctx_games.append({'g': g, 'att': att, 'side': side})
             for a in att:
                 mine_ = a['side'] == side
                 fl = (1 if a['goal'] else 0) | (2 if a['on_goal'] else 0) | (4 if a['blocked'] else 0) \
@@ -1149,6 +1151,13 @@ def main():
         matchup.run(out, ctx, os.path.join(ROOT, 'data', 'posts.json'), log)
     except Exception as e:  # noqa: BLE001  (statistiken ska uppdateras även om inlägget strular)
         log('Inför-inlägget kunde inte skapas:', type(e).__name__, e)
+
+    # --- Spelarsidan: data/hv71/players.json (istid, ixG, mål på isen, målvakter per match)
+    try:
+        import players as players_mod
+        players_mod.run(sys.modules[__name__], {'season_code': cur['code'], 'games': hv_ctx_games}, out, log)
+    except Exception as e:  # noqa: BLE001  (statistiksidan ska uppdateras även om spelarsidan strular)
+        log('Spelarsidan kunde inte byggas:', type(e).__name__, e)
 
     # skriv bara om något faktiskt ändrats (annars blir det en commit per körning i onödan)
     path = os.path.join(ROOT, CONFIG['out_file'])

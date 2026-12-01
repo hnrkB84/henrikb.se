@@ -138,6 +138,10 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px;display:flex;justify
 .frow button:hover{background:var(--sun);color:var(--night)}
 .fstatus{font-size:13.5px;color:var(--sage);margin-top:8px}
 .fstatus b{color:var(--cream);font-weight:600}
+.pagetabs{display:flex;gap:6px;margin:0 0 6px}
+.pagetabs a{font:600 14.5px/1 var(--sans);text-decoration:none;color:var(--sage);border:1px solid var(--line);border-radius:999px;padding:8px 14px}
+.pagetabs a[aria-current="page"]{background:var(--sun);color:var(--night);border-color:var(--sun)}
+.pagetabs a:not([aria-current]):hover{color:var(--cream);border-color:var(--sage)}
 .warn{display:inline-block;margin-left:8px;color:#F3C969}
 .tctl{margin:0 0 12px}
 .tctl label.chk{flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--cream);min-height:36px}
@@ -188,6 +192,7 @@ body.noscroll{overflow:hidden}
   </header>
 
   <div class="pagehead">
+    <nav class="pagetabs" aria-label="HV71 i siffror"><a href="./" aria-current="page">Laget</a><a href="spelare/">Spelarna</a></nav>
     <h1>HV71 i siffror</h1>
     <p>Vad säger skotten, chanserna och målvakterna om säsongen? Allt räknas om automatiskt efter varje matchkväll, direkt från SHL:s egen data.</p>
     <p class="stamp" id="stamp">Laddar…</p>
@@ -705,6 +710,7 @@ function openMatch(i) {
     <div class="two" style="margin-top:14px">
       <div><h3>Skotten</h3><div class="chart"><div class="legend"><span><i class="dot" style="background:${css('--c-hv')}"></i>HV71</span><span><i class="dot" style="background:${css('--c-opp')}"></i>${esc(m.opp)}</span><span>Ifylld = mål</span></div><div id="mRink"></div></div></div>
       <div><h3>HV71:s spelare</h3><div class="tablewrap">${pl.length ? `<table><thead><tr><th class="l">Spelare</th><th>Mål</th><th>Ass</th><th>Skott</th><th>ixG</th></tr></thead><tbody>${pl.map(p => `<tr><td class="l">${esc(p.name)}</td><td>${p.g}</td><td>${p.a}</td><td>${p.sog}</td><td>${nf(p.ixg, 2)}</td></tr>`).join('')}</tbody></table>` : '<p class="note" style="padding:14px 16px">Inga spelardata.</p>'}</div>
+        <a class="lvlink" href="spelare/#g=${esc(m.uuid)}">Istid och spelare i matchen →</a>
         ${gk.length ? `<h3>Målvakt</h3><div class="tablewrap"><table><thead><tr><th class="l">Målvakt</th><th>Skott</th><th>Mål</th><th>GSAx</th></tr></thead><tbody>${gk.map(p => `<tr><td class="l">${esc(p.name)}</td><td>${p.sa}</td><td>${p.ga}</td><td class="${cls(p.gsax)}">${sg(p.gsax, 1)}</td></tr>`).join('')}</tbody></table></div>` : ''}
       </div>
     </div>`;
@@ -887,10 +893,12 @@ async function start() {
       <div class="chart"><div class="legend" id="shotLegend"></div><div class="rink" id="rink"></div><p class="note" id="shotNote"></p></div><div id="shotRead"></div></section>
     <section id="spelare"><h2>Spelarna</h2>
       <p class="lead">ixG är hur många mål spelarens egna skott borde ha gett. Den som ligger långt över har ett vasst skott eller tur, och det är svårt att skilja på efter en halv säsong. Klicka på en rubrik för att sortera.</p>
-      <div class="tablewrap" id="plTable"></div><div id="plRead"></div></section>
+      <div class="tablewrap" id="plTable"></div><div id="plRead"></div>
+      <a class="lvlink" href="spelare/">Istid, form och mer om varje spelare på spelarsidan →</a></section>
     <section id="malvakter"><h2>Målvakterna</h2>
       <p class="lead">GSAx tar hänsyn till hur svåra skotten var: hur många fler mål än väntat målvakten räddat.</p>
-      <div class="tablewrap" id="gkTable"></div><div id="gkRead"></div></section>
+      <div class="tablewrap" id="gkTable"></div><div id="gkRead"></div>
+      <a class="lvlink" href="spelare/#malvakter">Målvakterna match för match på spelarsidan →</a></section>
     ${secLeague()}${secMethod(d)}`;
 
   drawPosChart(d); drawCal(d); bindFilters(); loadLive();
