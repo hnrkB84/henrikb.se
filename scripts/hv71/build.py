@@ -126,8 +126,18 @@ def team_ref(t):
 
 
 def clock(s):
-    m, sec = (s or '0:0').split(':')
-    return int(m) * 60 + int(sec)
+    try:
+        m, sec = str(s or '0:0').split(':')[:2]
+        return int(m) * 60 + int(float(sec))
+    except ValueError:
+        return 0
+
+
+def period(p):
+    try:
+        return int(p)
+    except (TypeError, ValueError):
+        return {'OT': 4, 'SO': 5, 'PS': 5}.get(str(p).upper(), 0)
 
 
 def compact_pbp(events):
@@ -135,7 +145,7 @@ def compact_pbp(events):
     out = []
     for e in events or []:
         t = e.get('type')
-        per = e.get('period') or 0
+        per = period(e.get('period'))
         place = (e.get('eventTeam') or {}).get('place')
         side = 'h' if place == 'home' else 'a' if place == 'away' else None
         if t in ('shot', 'goal') and side:
@@ -238,10 +248,23 @@ def game_time(p, t):
     return (p - 1) * 1200 + t
 
 
+SKIPPED = []
+
+
+def attempts_safe(g):
+    try:
+        return build_attempts(g)
+    except Exception as e:  # noqa: BLE001
+        SKIPPED.append(g['uuid'])
+        log('  hoppar över match', g['uuid'], type(e).__name__, e)
+        return None
+
+
 def build_attempts(g):
     """Gör om en matchs händelser till en lista skottförsök med spelläge, retur och målvakt."""
     ev = g['data']['ev']
     for e in ev:
+        e['p'] = period(e['p'])
         e['T'] = game_time(e['p'], e['t'])
 
     # Utvisningar -> intervall. Lika många samtidiga utvisningar på båda lagen tar ut varandra.
@@ -626,6 +649,8 @@ def rank_of(values, key, higher_better=True):
 
 def main():
     rng = random.Random(CONFIG['seed'])
+    if len(sys.argv) > 1 and sys.argv[1] == '--sims':
+        CONFIG['sims'] = int(sys.argv[2])
     series, regular, seasons = seasons_info()
     cur = seasons[0]
     log('Säsong:', cur['label'], '| tränar xG på:', ', '.join(s['label'] for s in seasons[1:]))
@@ -638,8 +663,11 @@ def main():
         for g in games:
             if not g.get('data'):
                 continue
+            att = attempts_safe(g)
+            if att is None:
+                continue
             train_games += 1
-            for a in build_attempts(g):
+            for a in att:
                 if a['ps']:
                     ps_n += 1
                     ps_goals += a['goal']
@@ -696,7 +724,9 @@ def main():
                 t['pts'] += 1 if extra else 0
         if not g.get('data'):
             continue
-        att = build_attempts(g)
+        att = attempts_safe(g)
+        if att is None:
+            continue
         per_side = {s: {k: 0.0 for k in ('c', 'f', 's', 'g', 'xg', 'c5', 'f5', 's5', 'g5', 'xg5', 'reg_g', 'reg_xg')}
                     for s in 'ha'}
         xg_list = {'h': [], 'a': []}
@@ -957,7 +987,7 @@ def main():
         'updated': dt.datetime.now(dt.timezone.utc).isoformat(timespec='minutes'),
         'season': cur['label'], 'team': teams_ref[hv]['long'] or teams_ref[hv]['name'],
         'games_played_league': len(played), 'games_total_league': len(games),
-        'zones': CONFIG['zones'], 'sims': CONFIG['sims'],
+        'zones': CONFIG['zones'], 'sims': CONFIG['sims'], 'skipped_games': len(SKIPPED),
         'model': {
             'features': FEATURES, 'coef': [r(c, 4) for c in coef],
             'train': {'seasons': [s['label'] for s in seasons[1:]], 'games': train_games, **(train_eval or {})},
