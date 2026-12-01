@@ -7,8 +7,6 @@ on:
     - cron: '43 4 * * *'      # varje natt
     - cron: '41 21 * * 1-5'   # vardagar, efter kvällsmatcherna (19.00)
     - cron: '23 17 * * 6,0'   # helger, efter eftermiddagsmatcherna (15.15)
-  push:                       # TILLFÄLLIGT för test
-    branches: [hv71-statistik]
   workflow_dispatch:           # knapp för att köra direkt: Actions > HV71-statistik > Run workflow
 
 permissions:
