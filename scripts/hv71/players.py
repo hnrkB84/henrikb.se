@@ -212,11 +212,16 @@ def run(B, ctx, out, log):
         pdata[g['uuid']] = pd
         for side in ('h', 'a'):
             per, onice, team5, gstat, _gtoi, _chk = game_parts(g, att, pd, side)
+            team_name = (g.get('home' if side == 'h' else 'away') or {}).get('name', '')
             for r in pd['sk'].get(side) or []:
                 if r['pos'] == 'GK' or r['toi'] <= 0:
                     continue
                 s = L.setdefault(r['pid'], {'pos': {}, 'toi': 0, 'ixg': 0.0, 'c': 0, 'p1': 0, 'gx': 0, 'sxg': 0.0, 'n': 0,
-                                            'gf5': 0, 'ga5': 0, 'tgf5': 0, 'tga5': 0, 'xga5': 0.0, 'xs2': 0.0})
+                                            'gf5': 0, 'ga5': 0, 'tgf5': 0, 'tga5': 0, 'xga5': 0.0, 'xs2': 0.0,
+                                            'pts': 0, 'gp': 0, 'name': '', 'team': ''})
+                s['name'] = r['name'] or s['name']
+                s['team'] = team_name or s['team']
+                s['gp'] += 1
                 s['pos'][r['pos']] = s['pos'].get(r['pos'], 0) + 1
                 p = per.get(r['pid'], blank_shooter())
                 o = onice.get(r['pid'], [0, 0, 0, 0])
@@ -224,6 +229,7 @@ def run(B, ctx, out, log):
                 s['ixg'] += p['ixg']
                 s['c'] += p['c']
                 s['p1'] += p['g'] + p['a1']
+                s['pts'] += p['g'] + p['a1'] + p['a2']
                 s['gx'] += p['gx']
                 s['sxg'] += sum(p['xs'])
                 s['n'] += len(p['xs'])
@@ -233,8 +239,11 @@ def run(B, ctx, out, log):
                 s['tgf5'] += team5[0]
                 s['tga5'] += team5[1]
                 s['xga5'] += team5[1] * r['toi'] / 3600   # förväntade insläppta på isen: lagets 5v5-mål emot × hans andel av matchen
+            gnames = {x['pid']: x['name'] for x in pd['gk'].get(side) or []}
             for pid, x in gstat.items():
-                k = LG.setdefault(pid, {'sa': 0, 'ga': 0, 'xga': 0.0, 'var': 0.0})
+                k = LG.setdefault(pid, {'sa': 0, 'ga': 0, 'xga': 0.0, 'var': 0.0, 'name': '', 'team': ''})
+                k['name'] = gnames.get(pid) or k['name']
+                k['team'] = team_name or k['team']
                 k['sa'] += x['sa']
                 k['ga'] += x['ga']
                 k['xga'] += x['xga']
@@ -278,20 +287,42 @@ def run(B, ctx, out, log):
         noise = sum(v for _, v in pairs) / n
         tau2 = max(var - noise, var * 0.02)
         return {'mu': round(m, 5), 'tau': round(tau2 ** 0.5, 5), 'n': n, 'rel': round(tau2 / var, 3)}
-    ebo = {}
+    ebo, top = {}, {}
+    MIN_BEST = 300 * 60    # minst så här mycket istid för att kunna vara "bäst i SHL" (mindre ger turvinnare)
     for grp in ('F', 'D'):
         allp = [s for s in L.values() if grp_of(s['pos'])[1] == grp]
-        c = sum(s['ga5'] for s in allp) / max(1e-9, sum(s['xga5'] for s in allp))   # kalibrering: snittspelaren = förväntat
         rows = [s for s in allp if s['toi'] >= MIN_TOI]
         h = lambda s: s['toi'] / 3600   # noqa: E731
+        H = sum(h(s) for s in rows)
+        avg = {'pts60': sum(s['pts'] for s in rows) / H, 'xg60': sum(s['ixg'] for s in rows) / H,
+               'ga60': sum(s['ga5'] for s in rows) / H, 'toi': sum(s['toi'] / s['gp'] for s in rows) / len(rows)}
         ebo[grp] = {
-            'c': round(c, 4),
+            'pts': eb([(s['pts'] / h(s), avg['pts60'] / h(s)) for s in rows]),
             'off': eb([(s['ixg'] / h(s), s['xs2'] / h(s) ** 2) for s in rows]),
-            'pts': eb([(s['p1'] / h(s), mu[grp]['p1'] / h(s)) for s in rows]),
-            'def': eb([((c * s['xga5'] - s['ga5']) / h(s), c * s['xga5'] / h(s) ** 2) for s in rows]),
+            'ga': eb([(s['ga5'] / h(s), avg['ga60'] / h(s)) for s in rows]),
+        }
+        cand = [s for s in allp if s['toi'] >= MIN_BEST]
+
+        def best(fn, low=False):
+            if not cand:
+                return None
+            b = (min if low else max)(cand, key=fn)
+            return {'name': b['name'], 'team': b['team'], 'v': round(fn(b), 3)}
+        top[grp] = {
+            'toi': {'avg': round(avg['toi'], 1), 'best': best(lambda s: s['toi'] / s['gp'])},
+            'pts60': {'avg': round(avg['pts60'], 3), 'best': best(lambda s: s['pts'] / h(s))},
+            'xg60': {'avg': round(avg['xg60'], 3), 'best': best(lambda s: s['ixg'] / h(s))},
+            'ga60': {'avg': round(avg['ga60'], 3), 'best': best(lambda s: s['ga5'] / h(s), low=True)},
+            'n': len(rows),
         }
     gk_rows = [k for k in LG.values() if k['sa'] >= MIN_SOG_GK]
     ebo['G'] = {'sv': eb([(100 * (k['xga'] - k['ga']) / k['sa'], 1e4 * k['var'] / k['sa'] ** 2) for k in gk_rows])}
+    gbest = [k for k in LG.values() if k['sa'] >= 2 * MIN_SOG_GK]
+    sa_tot = sum(k['sa'] for k in gk_rows)
+    top['G'] = {'sv': {'avg': round(100 - 100 * sum(k['ga'] for k in gk_rows) / sa_tot, 2) if sa_tot else None,
+                       'best': ({'name': b['name'], 'team': b['team'], 'v': round(100 - 100 * b['ga'] / b['sa'], 2)}
+                                if (b := max(gbest, key=lambda k: 1 - k['ga'] / k['sa'], default=None)) else None)},
+                'n': len(gk_rows)}
     ref['G'] = {'svax': pctile_list(100 * (k['xga'] - k['ga']) / (k['sa'] + PRIOR_SHOTS) for k in LG.values() if k['sa'] >= MIN_SOG_GK)}
     ref['G']['n'] = len(ref['G']['svax'])
 
@@ -356,7 +387,7 @@ def run(B, ctx, out, log):
     res = {
         'updated': out['updated'], 'season': out['season'], 'team': out['team'],
         'games': games, 'skaters': sk_out, 'goalies': gk_out, 'missing_games': missing,
-        'league': {'games': len(pdata), 'eb': ebo, 'mu': {k: {kk: round(vv, 4) for kk, vv in v.items()} for k, v in mu.items()},
+        'league': {'games': len(pdata), 'eb': ebo, 'top': top, 'mu': {k: {kk: round(vv, 4) for kk, vv in v.items()} for k, v in mu.items()},
                    'ref': ref, 'prior': {'min': PRIOR_MIN, 'shots': PRIOR_SHOTS, 'goals': PRIOR_GOALS},
                    'min_toi': MIN_TOI // 60, 'min_sog_gk': MIN_SOG_GK},
         'xg_model': {'mode': out['model']['mode'], 'auc': (out['model'].get('test') or {}).get('auc')},
