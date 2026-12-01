@@ -267,7 +267,7 @@ def run(out, ctx, posts_path, log=print):
     post = {'id': pid, 'kind': 'inlagg', 'tags': ['HV71'], 'title': title,
             'date': old['date'] if old else today, 'text': text,
             'auto': {'game': up['uuid'], 'sig': sig, 'hash': digest(text)}}
-    posts = [x for x in posts if x.get('id') != pid] + [post]
+    posts = [post] + [x for x in posts if x.get('id') != pid]   # nyast först vid samma datum
     posts.sort(key=lambda x: x.get('date', ''), reverse=True)
     tmp = posts_path + '.tmp'
     with open(tmp, 'w', encoding='utf-8') as f:

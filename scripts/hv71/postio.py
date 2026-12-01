@@ -50,7 +50,7 @@ def hand_edited(post):
 
 
 def save(path, post):
-    posts = [x for x in load(path) if x.get('id') != post['id']] + [post]
+    posts = [post] + [x for x in load(path) if x.get('id') != post['id']]   # nyast först vid samma datum
     posts.sort(key=lambda x: x.get('date', ''), reverse=True)
     tmp = path + '.tmp'
     with open(tmp, 'w', encoding='utf-8') as f:

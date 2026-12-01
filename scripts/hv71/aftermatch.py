@@ -148,18 +148,14 @@ def build(out, old, gi):
     # vad matchen betydde
     me_new = next(r for r in out['table'] if r['hv'])
     me_old = next((r for r in (old or {}).get('table', []) if r.get('hv')), None)
-    L.append('## Vad matchen betydde')
     if me_old:
         def slut(r):
             return r['zones'][0] + r['zones'][1]
-        a, b = slut(me_old), slut(me_new)
-        po_a, po_b = me_old['zones'][-1], me_new['zones'][-1]
-        L.append(f'- **Chansen att nå slutspel:** från {P.pct(a)} till {P.pct(b)}')
-        L.append(f'- **Risken för Play Out:** från {P.pct(po_a)} till {P.pct(po_b)}')
+        L.append('## Vad matchen betydde')
+        L.append(f'- **Chansen att nå slutspel:** från {P.pct(slut(me_old))} till {P.pct(slut(me_new))}')
+        L.append(f'- **Risken för Play Out:** från {P.pct(me_old["zones"][-1])} till {P.pct(me_new["zones"][-1])}')
         L.append(f'- **Tabellen:** HV71 är {me_new["pos"]}:{"a" if me_new["pos"] in (1, 2) else "e"} med {me_new["pts"]} poäng.')
-    else:
-        L.append(f'- HV71 är {me_new["pos"]}:{"a" if me_new["pos"] in (1, 2) else "e"} i tabellen med {me_new["pts"]} poäng.')
-    L.append('')
+        L.append('')
 
     if won:
         read = ('Ett resultat som håller: HV71 vann på spel, inte på tur.' if pw >= .6 else
