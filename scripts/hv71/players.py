@@ -15,11 +15,11 @@ per period eller spelläge. Därför räknas inga skott- eller xG-mått "på ise
 Allt som beror på urvalet (filter, form) räknas i webbläsaren ur matchloggarna här.
 Jämförelsen med ligan (bra/medel/dålig) använder samma formler här och i webbläsaren:
   krympt takt per 60 = (x + snitt·K) / (timmar + K), K = PRIOR_MIN/60
-  avslut             = 100·(mål − väntade) / (skott + PRIOR_SHOTS)
+  avslut             = 100·(mål − förväntade) / (skott + PRIOR_SHOTS)
   mål på isen        = (MF + PRIOR_GOALS/2) / (MF + ME + PRIOR_GOALS) − lagets andel utan honom
-  målvakt            = 100·(väntade − insläppta) / (skott på mål + PRIOR_SHOTS)
-  defensiv           = 100·(väntade − insläppta på isen) / (väntade + PRIOR_GOALS), 5 mot 5,
-                       väntade = lagets 5v5-mål emot i matchen × spelarens istid / 60 min
+  målvakt            = 100·(förväntade − insläppta) / (skott på mål + PRIOR_SHOTS)
+  defensiv           = 100·(förväntade − insläppta på isen) / (förväntade + PRIOR_GOALS), 5 mot 5,
+                       förväntade = lagets 5v5-mål emot i matchen × spelarens istid / 60 min
 """
 import json
 import os
@@ -232,7 +232,7 @@ def run(B, ctx, out, log):
                 s['ga5'] += o[3]
                 s['tgf5'] += team5[0]
                 s['tga5'] += team5[1]
-                s['xga5'] += team5[1] * r['toi'] / 3600   # väntade insläppta på isen: lagets 5v5-mål emot × hans andel av matchen
+                s['xga5'] += team5[1] * r['toi'] / 3600   # förväntade insläppta på isen: lagets 5v5-mål emot × hans andel av matchen
             for pid, x in gstat.items():
                 k = LG.setdefault(pid, {'sa': 0, 'ga': 0, 'xga': 0.0, 'var': 0.0})
                 k['sa'] += x['sa']
@@ -281,7 +281,7 @@ def run(B, ctx, out, log):
     ebo = {}
     for grp in ('F', 'D'):
         allp = [s for s in L.values() if grp_of(s['pos'])[1] == grp]
-        c = sum(s['ga5'] for s in allp) / max(1e-9, sum(s['xga5'] for s in allp))   # kalibrering: snittspelaren = väntat
+        c = sum(s['ga5'] for s in allp) / max(1e-9, sum(s['xga5'] for s in allp))   # kalibrering: snittspelaren = förväntat
         rows = [s for s in allp if s['toi'] >= MIN_TOI]
         h = lambda s: s['toi'] / 3600   # noqa: E731
         ebo[grp] = {

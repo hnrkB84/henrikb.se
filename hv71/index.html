@@ -467,8 +467,8 @@ function secLaget(s) {
       ${tileHtml(`Andel av chanserna (xG), ${st}`, nf(s.xgp) + '<small>%</small>', ci(s.xg_ci), rk(r.xgfp5))}
       ${tileHtml(`Andel av skottförsöken (Corsi), ${st}`, nf(s.cfp) + '<small>%</small>', ci(s.cf_ci), rk(r.cfp5))}
       ${tileHtml(`PDO, ${st}`, nf(s.pdo), `Skott ${nf(s.sh)} % + räddning ${nf(s.sv)} %. Snittet är alltid 100.`, rk(r.pdo5))}
-      ${tileHtml(`Målvakterna jämfört med väntat, ${st}`, sg(s.gsax) + '<small>mål</small>', 'Räddade mål över förväntan (GSAx). Plus är bra.', '')}
-      ${tileHtml(`Avslutarna jämfört med väntat, ${st}`, sg(s.fin) + '<small>mål</small>', 'Gjorda mål minus xG. Stora tal brukar inte hålla i längden.', '')}
+      ${tileHtml(`Målvakterna jämfört med förväntat, ${st}`, sg(s.gsax) + '<small>mål</small>', 'Räddade mål över förväntan (GSAx). Plus är bra.', '')}
+      ${tileHtml(`Avslutarna jämfört med förväntat, ${st}`, sg(s.fin) + '<small>mål</small>', 'Gjorda mål minus xG. Stora tal brukar inte hålla i längden.', '')}
       ${tileHtml('Powerplay', nf(s.ppp) + '<small>%</small>', `${s.ppg} mål på ${s.ppo} lägen`, rk(r.ppp))}
       ${tileHtml('Boxplay', nf(s.pkp) + '<small>%</small>', `${s.ppga} insläppta på ${s.ppoa} lägen`, rk(r.pkp))}`;
 }
@@ -559,7 +559,7 @@ const winBar = p => `<span class="bartrack"><span class="bar" style="width:${Mat
 function secUpcoming() {
   const up = D.hv.upcoming || [];
   return up.length ? `<h3>Kommande</h3><div class="tablewrap"><table class="wrapfirst">
-      <thead><tr><th class="l">Match</th><th>Vinstchans</th><th class="hide-s">Väntade mål</th></tr></thead>
+      <thead><tr><th class="l">Match</th><th>Vinstchans</th><th class="hide-s">Förväntade mål</th></tr></thead>
       <tbody>${up.map(u => `<tr><td>${esc(tz(u.iso))} · ${u.home ? 'hemma mot' : 'borta mot'} <b>${esc(u.opp)}</b></td><td>${winBar(u.p_win)}</td><td class="hide-s">${nf(u.xg_hv)}–${nf(u.xg_opp)}</td></tr>`).join('')}</tbody></table></div>` : '';
 }
 function matchTable(idx) {
@@ -615,7 +615,7 @@ function drawShots(idx) {
   $('rink').innerHTML = r.svg; bindShots($('rink'), r.list);
   const goals = items.filter(s => s.goal).length, xg = items.reduce((a, s) => a + s.xg, 0);
   $('shotLegend').innerHTML = `<span><i class="dot" style="background:${col}"></i>Mål</span><span><i class="dot" style="border:1.5px solid ${col};background:none"></i>Skott, storlek = xG</span>`;
-  $('shotNote').textContent = `${items.length} skott, ${goals} mål, ${nf(xg, 1)} väntade mål (xG). Utan blockerade skott, tom kasse och straffar.`;
+  $('shotNote').textContent = `${items.length} skott, ${goals} mål, ${nf(xg, 1)} förväntade mål (xG). Utan blockerade skott, tom kasse och straffar.`;
 }
 function readShots(idx) {
   const f = shotItems(idx, 1, ''), a = shotItems(idx, 0, '');
@@ -648,15 +648,15 @@ function readPlayers(rows) {
   if (!rows.length) return '';
   const top = [...rows].sort((a, b) => b.ixg - a.ixg)[0];
   const cold = rows.filter(x => x.ixg >= 2).sort((a, b) => a.gax - b.gax)[0], hot = rows.filter(x => x.ixg >= 2).sort((a, b) => b.gax - a.gax)[0];
-  let t = `Mest chanser skapar ${esc(top.name)} (${nf(top.ixg)} väntade mål).`;
+  let t = `Mest chanser skapar ${esc(top.name)} (${nf(top.ixg)} förväntade mål).`;
   if (cold && cold.gax <= -2) t += ` ${esc(cold.name)} har gjort ${nf(-cold.gax, 0)} mål färre än chanserna, och sådana glapp brukar vända.`;
   if (hot && hot.gax >= 3) t += ` ${esc(hot.name)} ligger ${nf(hot.gax, 0)} mål över och kan svalna.`;
   return t;
 }
 function readGoalies(s) {
-  return s.gsax <= -3 ? `Målvakterna har släppt in ${nf(-s.gsax, 0)} fler mål än väntat. Det förklarar en stor del av de tappade poängen.`
-       : s.gsax >= 3 ? `Målvakterna har räddat ${nf(s.gsax, 0)} mål mer än väntat och hållit laget uppe.`
-       : 'Målvakterna har gjort ungefär vad som kan väntas av dem.';
+  return s.gsax <= -3 ? `Målvakterna har släppt in ${nf(-s.gsax, 0)} fler mål än förväntat. Det förklarar en stor del av de tappade poängen.`
+       : s.gsax >= 3 ? `Målvakterna har räddat ${nf(s.gsax, 0)} mål mer än förväntat och hållit laget uppe.`
+       : 'Målvakterna har gjort ungefär vad som kan förväntas av dem.';
 }
 function sortable(id, rows, cols, defKey, rowCls, defAsc = false) {
   const host = $(id); if (!host) return; let key = defKey, asc = defAsc;
@@ -673,7 +673,7 @@ const PL_COLS = [
   {h: 'Spelare', k: 'name', l: 1, f: r => esc(r.name)}, {h: 'M', k: 'gp', hide: 1, t: 'Matcher', f: r => r.gp},
   {h: 'Mål', k: 'g', f: r => r.g}, {h: 'Ass', k: 'a', f: r => r.a}, {h: 'P', k: 'pts', f: r => r.pts},
   {h: 'Skott', k: 'sog', hide: 1, t: 'Skott på mål', f: r => r.sog},
-  {h: 'ixG', k: 'ixg', t: 'Väntade mål på egna skott', f: r => nf(r.ixg, 1)},
+  {h: 'ixG', k: 'ixg', t: 'Förväntade mål på egna skott', f: r => nf(r.ixg, 1)},
   {h: 'Mål − ixG', k: 'gax', t: 'Mål (utan tom kasse) minus ixG', f: r => sg(r.gax, 1), cl: r => cls(r.gax)},
   {h: 'xG/skott', k: 'xps', hide: 1, t: 'Hur farliga skottförsöken är i snitt', f: r => nf(r.xps, 3)}];
 const GK_COLS = [
@@ -699,7 +699,7 @@ function openMatch(i) {
                                       : (m.p_win >= .6 ? 'HV71 förlorade trots att laget hade mer av chanserna.' : m.p_win <= .4 ? 'Motståndarna förtjänade segern enligt chanserna.' : 'En jämn match som HV71 förlorade.');
   box.innerHTML = `<div class="mhead"><div><div class="mdate">${dShort(m.date)} · ${m.home ? 'hemma' : 'borta'}</div><h2 id="mTitle">${head} ${score}${ext}</h2></div><button type="button" class="close" id="mClose" aria-label="Stäng">×</button></div>
     <div class="tiles small">
-      ${tileHtml('Väntade mål (xG)', `${nf(m.xgf)}–${nf(m.xga)}`, 'HV71 först, alla spellägen', '')}
+      ${tileHtml('Förväntade mål (xG)', `${nf(m.xgf)}–${nf(m.xga)}`, 'HV71 först, alla spellägen', '')}
       ${tileHtml('Rättvis vinstchans', pc(m.p_win), 'Om matchen spelats om med samma chanser', '')}
       ${tileHtml('Skott på mål', `${m.sf}–${m.sa}`, `Skottförsök ${all.cf}–${all.ca}`, '')}
       ${tileHtml('Andel av chanserna 5 mot 5', nf(share(five.xgf, five.xga)) + '<small>%</small>', `Powerplay ${m.ppo} lägen, boxplay ${m.ppoa}`, '')}
@@ -746,7 +746,7 @@ function drawFlow(i, lastT) {
   const goals = [];
   ev.forEach(e => { if (e[4] & GOAL) { const pts = e[2] ? hvP : opP; const v = pts.filter(p => p[0] <= e[1]).pop()[1]; goals.push({e, v}); } });
   goals.forEach((gl, k) => g += S('circle', {cx: x(gl.e[1]).toFixed(1), cy: y(gl.v).toFixed(1), r: 6, fill: gl.e[2] ? css('--c-hv') : css('--c-opp'), stroke: css('--raise'), 'stroke-width': 2, 'data-k': k, class: 'goal'}));
-  host.innerHTML = `<div class="legend"><span><i style="background:${css('--c-hv')}"></i>HV71, summerad xG</span><span><i style="background:${css('--c-opp')}"></i>${esc(m.opp)}</span><span><i class="dot" style="background:var(--cream)"></i>Mål</span></div>` + S('svg', {viewBox: `0 0 ${Wd} ${H}`, role: 'img', 'aria-label': 'Summerade väntade mål under matchen'}, g);
+  host.innerHTML = `<div class="legend"><span><i style="background:${css('--c-hv')}"></i>HV71, summerad xG</span><span><i style="background:${css('--c-opp')}"></i>${esc(m.opp)}</span><span><i class="dot" style="background:var(--cream)"></i>Mål</span></div>` + S('svg', {viewBox: `0 0 ${Wd} ${H}`, role: 'img', 'aria-label': 'Summerade förväntade mål under matchen'}, g);
   host.querySelectorAll('.goal').forEach(c => { const gl = goals[+c.dataset.k], e = gl.e, min = Math.floor(e[1] / 60), sec = e[1] % 60;
     const who = e[2] ? (e[8] >= 0 ? NAMES[e[8]] : 'HV71') : m.opp;
     const ass = e[2] ? [e[9], e[10]].filter(k => k >= 0).map(k => NAMES[k]) : [];
@@ -771,11 +771,11 @@ function secMethod(d) {
   return `<section id="metod">
     <h2>Så räknar vi</h2>
     <p class="lead">Allt kommer från SHL:s egen matchdata, där varje skott har en position på isen. Här är det nördiga, för den som vill granska.</p>
-    <details open><summary>Väntade mål (xG) och hur bra modellen är</summary><div class="prose">
+    <details open><summary>Förväntade mål (xG) och hur bra modellen är</summary><div class="prose">
       <p>Varje skott som inte blockeras får en sannolikhet att bli mål. Den kommer från en <strong>logistisk regression</strong> på avstånd, vinkel, om skottet kommer bakom mållinjen, om det är en retur (inom ${m.rebound_sec} sekunder efter förra skottet) och spelläget (powerplay, boxplay).</p>
-      ${m.mode === 'cv' ? `<p>Modellen tränas på <strong>årets matcher med ${m.folds}-faldig korsvalidering</strong>: varje match får sin xG från en modell som tränats på de andra matcherna. Det behövs eftersom SHL registrerar skottpositioner annorlunda i år än tidigare säsonger.${po ? ` En modell tränad på ${pr.seasons.join(' och ')} hade i år väntat sig ${nf(po.xg, 0)} mål där det blev ${po.goals}.` : ''}</p>`
+      ${m.mode === 'cv' ? `<p>Modellen tränas på <strong>årets matcher med ${m.folds}-faldig korsvalidering</strong>: varje match får sin xG från en modell som tränats på de andra matcherna. Det behövs eftersom SHL registrerar skottpositioner annorlunda i år än tidigare säsonger.${po ? ` En modell tränad på ${pr.seasons.join(' och ')} hade i år förväntat sig ${nf(po.xg, 0)} mål där det blev ${po.goals}.` : ''}</p>`
         : `<p>Modellen tränas på ${pr.seasons.join(' och ')} (${nf(pr.n, 0)} skott, ${pr.games} matcher) och testas på den här säsongen, som den aldrig sett.</p>`}
-      ${t ? `<p>På skott modellen inte sett: ${nf(t.n, 0)} skott blev ${t.goals} mål, modellen väntade sig ${nf(t.xg, 1)}. AUC är ${nf(t.auc, 3)} (0,5 = slumpen, 1 = perfekt) och log loss är ${nf((1 - t.logloss / t.logloss_base) * 100, 1)} % bättre än att ge alla skott samma chans.</p>` : ''}
+      ${t ? `<p>På skott modellen inte sett: ${nf(t.n, 0)} skott blev ${t.goals} mål, modellen förväntade sig ${nf(t.xg, 1)}. AUC är ${nf(t.auc, 3)} (0,5 = slumpen, 1 = perfekt) och log loss är ${nf((1 - t.logloss / t.logloss_base) * 100, 1)} % bättre än att ge alla skott samma chans.</p>` : ''}
       <p>Straffar räknas som ${nf(m.ps_xg * 100, 0)} %. Skott mot tom kasse räknas inte.</p>
     </div>
     ${t ? `<div class="chart" id="calChart" style="margin:6px 0 16px"><div class="legend"><span><i class="dot" style="background:var(--c-hv)"></i>Skott sorterade i tio lika stora grupper efter xG</span></div></div>` : ''}
@@ -824,7 +824,7 @@ async function loadLive() {
   if (L.status === 'live') {
     body = `<div class="lvrow"><span class="badge">Pågår</span><b>${head} ${sc}</b><span class="lvsub">efter ${ORDP[L.periods_done - 1]} perioden</span></div>
       <div class="tiles small">
-        ${tileHtml('Väntade mål (xG)', `${nf(L.xg[0])}–${nf(L.xg[1])}`, 'HV71 först', '')}
+        ${tileHtml('Förväntade mål (xG)', `${nf(L.xg[0])}–${nf(L.xg[1])}`, 'HV71 först', '')}
         ${tileHtml('Skott på mål', `${L.sog[0]}–${L.sog[1]}`, '', '')}
         ${tileHtml('Vinstchans just nu', pc(L.p_win_now), `Före matchen ${pc(L.pre_p_win)}`, '')}
       </div>
@@ -896,7 +896,7 @@ async function start() {
       <div class="tablewrap" id="plTable"></div><div id="plRead"></div>
       <a class="lvlink" href="spelare/">Istid, form och mer om varje spelare på spelarsidan →</a></section>
     <section id="malvakter"><h2>Målvakterna</h2>
-      <p class="lead">GSAx tar hänsyn till hur svåra skotten var: hur många fler mål än väntat målvakten räddat.</p>
+      <p class="lead">GSAx tar hänsyn till hur svåra skotten var: hur många fler mål än förväntat målvakten räddat.</p>
       <div class="tablewrap" id="gkTable"></div><div id="gkRead"></div>
       <a class="lvlink" href="spelare/#malvakter">Målvakterna match för match på spelarsidan →</a></section>
     ${secLeague()}${secMethod(d)}`;

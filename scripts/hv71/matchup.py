@@ -112,7 +112,7 @@ def build_text(out, ctx, up, note):
     L.append('## Vinstchans')
     L.append(f'- **HV71 vinner:** {round(p * 100)} % (inklusive övertid och straffar)')
     L.append(f'- **Matchen går till övertid:** {round(up["p_ot"] * 100)} %')
-    L.append(f'- **Väntade mål:** HV71 {sv(up["xg_hv"])} – {on} {sv(up["xg_opp"])}')
+    L.append(f'- **Förväntade mål:** HV71 {sv(up["xg_hv"])} – {on} {sv(up["xg_opp"])}')
     L.append('')
 
     L.append('## Lagen sida vid sida')
@@ -127,7 +127,7 @@ def build_text(out, ctx, up, note):
     L.append(f'- **Andel av skottförsöken 5 mot 5:** HV71 {sv(H["cfp5"])} % · {on} {sv(O["cfp5"])} %. {edge(H["cfp5"], O["cfp5"], 2)}')
     L.append(f'- **Powerplay:** HV71 {sv(H["ppp"])} % · {on} {sv(O["ppp"])} %. {edge(H["ppp"], O["ppp"], 3)}')
     L.append(f'- **Boxplay:** HV71 {sv(H["pkp"])} % · {on} {sv(O["pkp"])} %. {edge(H["pkp"], O["pkp"], 3)}')
-    L.append(f'- **Målvakterna jämfört med väntat:** HV71 {sg(gk_sum[hv])} mål · {on} {sg(gk_sum[opp])} mål. {edge(gk_sum[hv], gk_sum[opp], 3)}')
+    L.append(f'- **Målvakterna jämfört med förväntat:** HV71 {sg(gk_sum[hv])} mål · {on} {sg(gk_sum[opp])} mål. {edge(gk_sum[hv], gk_sum[opp], 3)}')
     L.append(f'- **PDO (tur, snittet är 100):** HV71 {sv(H["pdo5"])} · {on} {sv(O["pdo5"])}')
     L.append('')
 
@@ -161,7 +161,7 @@ def build_text(out, ctx, up, note):
             svp = 100 * (gl['sa'] - gl['ga']) / gl['sa']
             gs = gl['xga'] - gl['ga']
             L.append(f"- **{name}:** {st['name']} stod i mål senast. Räddningsprocent {sv(svp)} %, "
-                     f"{sv(abs(gs))} mål {'bättre' if gs >= 0 else 'sämre'} än väntat på {len(gl['games'])} matcher.")
+                     f"{sv(abs(gs))} mål {'bättre' if gs >= 0 else 'sämre'} än förväntat på {len(gl['games'])} matcher.")
         else:
             L.append(f"- **{name}:** {st['name']} stod i mål senast.")
     L.append('')
@@ -170,8 +170,8 @@ def build_text(out, ctx, up, note):
     for name, t in ((hn, hv), (on, opp)):
         top = sorted(ctx['players'][t].values(), key=lambda x: -x['ixg'])[:3]
         if top:
-            L.append(f'- **{name}:** ' + ', '.join(f"{x['name']} ({x['g']} mål, {sv(x['ixg'])} väntade)" for x in top))
-    L.append('Väntade mål (ixG) är vad skyttens egna chanser borde ha gett. Den som ligger under brukar komma ikapp.')
+            L.append(f'- **{name}:** ' + ', '.join(f"{x['name']} ({x['g']} mål, {sv(x['ixg'])} förväntade)" for x in top))
+    L.append('Förväntade mål (ixG) är vad skyttens egna chanser borde ha gett. Den som ligger under brukar komma ikapp.')
     L.append('')
 
     # --- Var matchen avgörs: välj de största skillnaderna
@@ -197,7 +197,7 @@ def build_text(out, ctx, up, note):
     gd = gk_sum[hv] - gk_sum[opp]
     if abs(gd) >= 5:
         better, worse = (hn, on) if gd > 0 else (on, hn)
-        keys.append((abs(gd), f'Målvakterna skiljer sig: {gen(better)} har räddat klart mer än väntat, {gen(worse)} inte.'))
+        keys.append((abs(gd), f'Målvakterna skiljer sig: {gen(better)} har räddat klart mer än förväntat, {gen(worse)} inte.'))
     if H['pdo5'] is not None and H['pdo5'] <= 98.5:
         keys.append((2 * (100 - H['pdo5']), f'HV71 har haft otur i avsluten och i målet (PDO {sv(H["pdo5"])}). Spelar laget som vanligt finns det mål att hämta.'))
     if O['pdo5'] is not None and O['pdo5'] >= 101.5:

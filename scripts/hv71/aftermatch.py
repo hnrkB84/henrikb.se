@@ -47,7 +47,7 @@ def build(out, old, gi):
 
     L.append('## Matchen i siffror')
     L.append(f'- **Rättvis vinstchans:** {P.pct(pw)}. Så ofta hade HV71 vunnit om matchen spelats om med samma chanser.')
-    L.append(f'- **Väntade mål (xG):** HV71 {P.sv(g["xgf"])} – {opp} {P.sv(g["xga"])}')
+    L.append(f'- **Förväntade mål (xG):** HV71 {P.sv(g["xgf"])} – {opp} {P.sv(g["xga"])}')
     L.append(f'- **Skott på mål:** {g["sf"]}–{g["sa"]}. Skottförsök {g["cf"]}–{g["ca"]}.')
     s5 = 100 * g['xgf5'] / (g['xgf5'] + g['xga5']) if g['xgf5'] + g['xga5'] else None
     if s5 is not None:
@@ -125,7 +125,7 @@ def build(out, old, gi):
             if p['a']:
                 parts.append(f'{p["a"]} {"assist" if p["a"] == 1 else "assists"}')
             parts.append(f'{p["s"]} skott på mål')
-            parts.append(f'{P.sv(p["x"], 2)} väntade mål')
+            parts.append(f'{P.sv(p["x"], 2)} förväntade mål')
             L.append(f'- **{names[k]}:** {", ".join(parts)}')
         L.append('')
 
@@ -142,7 +142,7 @@ def build(out, old, gi):
         for k, q in gk.items():
             gs = q['x'] - q['ga']
             L.append(f'- **{names[k]}:** {q["sa"] - q["ga"]} räddningar på {q["sa"]} skott, '
-                     f'{P.sv(abs(gs))} mål {"bättre" if gs >= 0 else "sämre"} än väntat.')
+                     f'{P.sv(abs(gs))} mål {"bättre" if gs >= 0 else "sämre"} än förväntat.')
         L.append('')
 
     # vad matchen betydde

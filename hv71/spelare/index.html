@@ -469,7 +469,7 @@ function aggSk(s, set) {
   a.line = Object.keys(a.lines).sort((x, y) => a.lines[y] - a.lines[x])[0];
   a.pts = a.g + a.a1 + a.a2; a.p1 = a.g + a.a1;
   a.xs2 = a.xs.reduce((t, x) => t + x * x, 0);
-  a.xga5 *= EB && EB[s.grp] ? EB[s.grp].c : 1;   // väntat = vad en snittspelare i SHL släpper in med samma istid
+  a.xga5 *= EB && EB[s.grp] ? EB[s.grp].c : 1;   // förväntat = vad en snittspelare i SHL släpper in med samma istid
   return a;
 }
 function aggGk(k, set) {
@@ -590,7 +590,7 @@ function pcard(x, one) {
     <span class="phd">${nrOf(x.s)}<span class="pnm">${esc(x.name)}</span><span class="ppos">${esc(POSNAME[x.s.pos] || GRPNAME[x.s.grp])}</span></span>
     <span class="prow"><span class="pl">Roll</span><span>${roleTxt(x, one)}${one || x.gp >= OS.n ? '' : `<span class="dim"> · ${x.gp} av ${OS.n} matcher</span>`}</span></span>
     <span class="prow"><span class="pl">Offensiv</span><span>${badge(x.pIxg, x.ok)} ${plural(x.g, 'mål', 'mål')}, ${plural(x.a1 + x.a2, 'assist', 'assist')}</span></span>
-    <span class="prow"><span class="pl">Defensiv</span><span>${defReady(x.s.grp) ? badge(x.pDef, x.ok) + ' ' : ''}${x.ga5} insläppta, väntat ${Math.round(x.xga5)}</span></span>
+    <span class="prow"><span class="pl">Defensiv</span><span>${defReady(x.s.grp) ? badge(x.pDef, x.ok) + ' ' : ''}${x.ga5} insläppta, förväntat ${Math.round(x.xga5)}</span></span>
     ${x.ok ? '' : `<span class="lownote">${one ? 'En match räcker inte för en nivå' : 'För lite istid för en nivå'}</span>`}
   </button>`;
 }
@@ -719,8 +719,8 @@ function secForm() {
     if (f.xSig) w.push(`${arrow(f.xSig)} ${f.xSig > 0 ? 'fler' : 'färre'} egna chanser: ${nf(f.xR, 2)} per 60 min, tidigare ${nf(f.xE, 2)}`);
     let t = w.join('<br>');
     if (f.xSig > 0 && f.pR <= f.pE) t += `<br><b>Het men osynlig:</b> fler chanser men inte fler poäng än tidigare`;
-    if (f.cold) t += `${t ? '<br>' : ''}Färre mål än chanserna säger, mer än slumpen brukar ge (${f.recGx} mål på ${nf(f.recIxg, 1)} väntade) – brukar vända om chanserna fortsätter`;
-    if (f.hot) t += `${t ? '<br>' : ''}Fler mål än chanserna motiverar (${f.recGx} på ${nf(f.recIxg, 1)} väntade) – räkna med att det mattas av`;
+    if (f.cold) t += `${t ? '<br>' : ''}Färre mål än chanserna säger, mer än slumpen brukar ge (${f.recGx} mål på ${nf(f.recIxg, 1)} förväntade) – brukar vända om chanserna fortsätter`;
+    if (f.hot) t += `${t ? '<br>' : ''}Fler mål än chanserna motiverar (${f.recGx} på ${nf(f.recIxg, 1)} förväntade) – räkna med att det mattas av`;
     return t;
   };
   const score = f => f.toiSig + f.xSig;
@@ -747,22 +747,22 @@ function secMalvakter(idx, set) {
   }).filter(r => r.gp > 0 || r.toi > 0).sort((a, b) => b.toi - a.toi);
   const cards = rs.map(x => {
     const d = Math.round(Math.abs(x.gsax) * 10) / 10;
-    const txt = Math.abs(x.gsax) < 0.05 ? 'lika många mål som väntat' : `${nf(d, 1)} ${x.gsax > 0 ? 'färre' : 'fler'} mål än väntat`;
+    const txt = Math.abs(x.gsax) < 0.05 ? 'lika många mål som förväntat' : `${nf(d, 1)} ${x.gsax > 0 ? 'färre' : 'fler'} mål än förväntat`;
     return `<div class="pcard static${x.ok ? '' : ' low'}">
       <span class="phd">${nrOf(x.s)}<span class="pnm">${esc(x.name)}</span><span class="ppos">målvakt</span></span>
       <span class="prow"><span class="pl">Roll</span><span>${plural(x.gp, 'match', 'matcher')} · ${Math.round(x.toi / 60)} min</span></span>
-      <span class="prow"><span class="pl">Räddningar</span><span>${badge(x.pSv, x.ok)} ${x.sa ? nf(100 - 100 * x.ga / x.sa, 1) + ' %' : '–'} <span class="dim">(väntat ${x.sa ? nf(100 - 100 * x.xga / x.sa, 1) + ' %' : '–'})</span></span></span>
+      <span class="prow"><span class="pl">Räddningar</span><span>${badge(x.pSv, x.ok)} ${x.sa ? nf(100 - 100 * x.ga / x.sa, 1) + ' %' : '–'} <span class="dim">(förväntat ${x.sa ? nf(100 - 100 * x.xga / x.sa, 1) + ' %' : '–'})</span></span></span>
       <span class="prow"><span class="pl">Insläppta</span><span>${txt}</span></span>
       ${x.ok ? '' : `<span class="lownote">Under ${CONFIG.minShotsGk} skott emot – ingen nivå</span>`}
     </div>`;
   }).join('');
   const ok = rs.filter(r => r.ok);
   const okp = ok.filter(r => r.pSv != null);
-  const txt = okp.length ? okp.map(r => `<b>${esc(r.name)}</b> är ${LVL[lvlKey(r.pSv)].toLowerCase()} jämfört med ligans ${EB.G.sv.n} målvakter`).join('. ') + '. "Väntat" är vad en snittmålvakt i SHL hade räddat på exakt samma skott.' :
+  const txt = okp.length ? okp.map(r => `<b>${esc(r.name)}</b> är ${LVL[lvlKey(r.pSv)].toLowerCase()} jämfört med ligans ${EB.G.sv.n} målvakter`).join('. ') + '. "Förväntat" är vad en snittmålvakt i SHL hade räddat på exakt samma skott.' :
     'För få skott i urvalet för att ge någon målvakt en nivå.';
   return `<section class="part" id="malvakter"><h2><span class="secnum">3</span>Målvakter</h2>
     <div class="pgrid">${cards}</div>
-    ${idx.length > 1 ? `<h3>Räddade mål över väntat, säsongen i följd</h3><div class="chart" id="gkchart"></div>` : ''}
+    ${idx.length > 1 ? `<h3>Räddade mål över förväntat, säsongen i följd</h3><div class="chart" id="gkchart"></div>` : ''}
     ${readit(txt)}</section>`;
 }
 function gkChart() {
@@ -772,7 +772,7 @@ function gkChart() {
     let c = 0; const by = {}; k.log.forEach(r => by[r[0]] = r);
     return {name: k.name, col: cols[j % 3], dash: j === 1 ? '6 4' : '', pts: idx.map((i, n) => { if (by[i]) c += by[i][5] - by[i][4]; return by[i] ? [n, c] : null; })};
   }).filter(s => s.pts.some(Boolean));
-  return lineSvg(series, idx.map(i => dShort(G[i].date)), 'räddade över väntat (mål)', v => sg(v), idx);
+  return lineSvg(series, idx.map(i => dShort(G[i].date)), 'räddade över förväntat (mål)', v => sg(v), idx);
 }
 function lineSvg(series, labels, ylab, fmt, idx) {
   const W = chartW(), H = W < 600 ? 240 : 280, m = {l: 46, r: 16, t: 14, b: 34};
@@ -812,8 +812,8 @@ function secMetod() {
     <details><summary>Offensiv</summary><div class="prose">
       <p>Hur mycket målchans spelaren själv skapar per 60 minuter istid (ixG/60): varje skott får en chans att bli mål ur avstånd, vinkel, retur och spelläge, och chanserna summeras. Så räknas skotten oavsett om de gick in, vilket säger mer om framtiden än antal mål. Siffran i diagrammet under Fler siffror är krympt mot snittet så att lite istid inte ger extrema värden.</p></div></details>
     <details><summary>Defensiv</summary><div class="prose">
-      <p>Hur många mål laget släppt in i 5 mot 5 medan spelaren var på isen, jämfört med väntat. Väntat = lagets insläppta 5 mot 5-mål i matchen × spelarens istid / 60 minuter. Exempel: laget släpper in 3 mål och han spelar 20 minuter – då väntas 1 av dem med honom på isen. Väntat är justerat så att en snittspelare i SHL släpper in exakt väntat.</p>
-      <p>Reservation: SHL ger bara total istid, inte istid i 5 mot 5. Den som spelar mycket boxplay får därför ett lite för högt väntat värde. Det gäller alla spelare i ligan på samma sätt. Lagkamrater och motståndare påverkar också måttet.</p></div></details>
+      <p>Hur många mål laget släppt in i 5 mot 5 medan spelaren var på isen, jämfört med förväntat. Förväntat = lagets insläppta 5 mot 5-mål i matchen × spelarens istid / 60 minuter. Exempel: laget släpper in 3 mål och han spelar 20 minuter – då förväntas 1 av dem med honom på isen. Förväntat är justerat så att en snittspelare i SHL släpper in exakt förväntat.</p>
+      <p>Reservation: SHL ger bara total istid, inte istid i 5 mot 5. Den som spelar mycket boxplay får därför ett lite för högt förväntat värde. Det gäller alla spelare i ligan på samma sätt. Lagkamrater och motståndare påverkar också måttet.</p></div></details>
     <details><summary>Form och målvakter</summary><div class="prose">
       <p>Form: de senaste matcherna jämförs med resten av säsongen. Bara skillnader som är för stora för att vara slump räknas (90 %): istid med Welchs t-intervall och minst en minuts skillnad, chanser med bootstrap över matcherna.</p>
       <p>Målvakter: räddningsprocenten jämförs med vad en snittmålvakt hade klarat på exakt samma skott. Istiden räknas ur SHL:s målvaktsbyten.</p></div></details>
@@ -845,21 +845,21 @@ function openPlayer(pid) {
     <div class="tiles small">
       <div class="tile"><div class="lbl">Roll</div><div class="val">${mmss(a.toi / a.gp)}</div><div class="sub">per match${se ? ` · PP ${mmss(se.pp)} · BP ${mmss(se.sh)}` : ''}</div></div>
       <div class="tile"><div class="lbl">Offensiv</div><div class="val">${a.ok ? `<span class="lvl ${lvlKey(pX)}">${LVL[lvlKey(pX)]}</span>` : '–'}</div><div class="sub">${a.g} mål, ${a.a1 + a.a2} assist${a.ok ? ` · bättre än ${Math.round(100 * pX)} %` : ''}</div></div>
-      <div class="tile"><div class="lbl">Defensiv</div><div class="val">${defReady(s.grp) && a.ok && pD != null ? `<span class="lvl ${lvlKey(pD)}">${LVL[lvlKey(pD)]}</span>` : `${a.ga5}<small>/ ${Math.round(a.xga5)}</small>`}</div><div class="sub">${defReady(s.grp) ? `${a.ga5} insläppta, väntat ${Math.round(a.xga5)}${a.ok && pD != null ? ` · bättre än ${Math.round(100 * pD)} %` : ''}` : 'insläppta / väntat, 5 mot 5'}</div></div>
-      <div class="tile"><div class="lbl">Mål mot väntat</div><div class="val">${a.gx}<small>/ ${nf(cx, 1)}</small></div><div class="sub">mål på hans skott / väntat</div></div>
+      <div class="tile"><div class="lbl">Defensiv</div><div class="val">${defReady(s.grp) && a.ok && pD != null ? `<span class="lvl ${lvlKey(pD)}">${LVL[lvlKey(pD)]}</span>` : `${a.ga5}<small>/ ${Math.round(a.xga5)}</small>`}</div><div class="sub">${defReady(s.grp) ? `${a.ga5} insläppta, förväntat ${Math.round(a.xga5)}${a.ok && pD != null ? ` · bättre än ${Math.round(100 * pD)} %` : ''}` : 'insläppta / förväntat, 5 mot 5'}</div></div>
+      <div class="tile"><div class="lbl">Mål mot förväntat</div><div class="val">${a.gx}<small>/ ${nf(cx, 1)}</small></div><div class="sub">mål på hans skott / förväntat</div></div>
     </div>
     ${a.ok ? '' : `<p class="note">Under ${CONFIG.minToi} minuters istid totalt – siffrorna ovan bedöms inte.</p>`}
     <h3>Istid match för match</h3><div class="chart" id="pToi"></div>
     <p class="readit"><b>Så läser du det:</b> Varje punkt är istiden i en match; den heldragna linjen är snittet för de senaste fem. Stiger linjen får han mer förtroende.</p>
-    <h3>Mål och väntade mål, säsongen i följd</h3><div class="chart" id="pGoals"></div>
-    <p class="readit"><b>Så läser du det:</b> Ligger målen (ljus linje) över väntat (guld) har han gjort fler mål än chanserna säger. Ett glapp på några mål är vanligt och jämnar ofta ut sig.</p>
+    <h3>Mål och förväntade mål, säsongen i följd</h3><div class="chart" id="pGoals"></div>
+    <p class="readit"><b>Så läser du det:</b> Ligger målen (ljus linje) över förväntat (guld) har han gjort fler mål än chanserna säger. Ett glapp på några mål är vanligt och jämnar ofta ut sig.</p>
     <h3>Matcherna</h3><div class="tablewrap"><table><thead><tr><th>Match</th><th>Istid</th><th class="hide-s">Femma</th><th>Poäng</th><th>Skott</th><th>ixG</th><th title="5 mot 5, med honom på isen">Mål på isen</th></tr></thead><tbody>${logRows}</tbody></table></div>`;
   $('pToi').innerHTML = lineSvg([
     {name: 'Istid i matchen', col: css('--c-hv'), dash: '', pts: toiPts, dots: true},
     {name: 'Snitt senaste 5', col: css('--cream'), dash: '', pts: roll}], labels, 'minuter', v => nf(v, 1) + ' min', idx);
   $('pGoals').innerHTML = lineSvg([
     {name: 'Mål', col: css('--cream'), dash: '', pts: gPts},
-    {name: 'Väntade mål (ixG)', col: css('--c-hv'), dash: '6 4', pts: xPts}], labels, 'mål', v => nf(v, 1), idx);
+    {name: 'Förväntade mål (ixG)', col: css('--c-hv'), dash: '6 4', pts: xPts}], labels, 'mål', v => nf(v, 1), idx);
   $('pView').hidden = false; document.body.classList.add('noscroll');
   $('pClose').onclick = closePlayer; $('pClose').focus();
   wireHover($('pBox'));
