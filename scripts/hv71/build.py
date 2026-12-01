@@ -724,6 +724,19 @@ def main():
     eval_pred, eval_y = [], []
     hv_games, players, goalies = [], {}, {}
     shotmap = {'for': [], 'against': []}
+    # Händelser i HV71:s matcher, en rad per skottförsök, så att sidan kan filtrera själv.
+    # [match, tid (s), HV71=1/motst=0, xG, flaggor, spelläge, x, y, spelare/målvakt, assist1, assist2]
+    # flaggor: 1 mål, 2 på mål, 4 blockerat, 8 tom kasse, 16 straff. Spelläge: 0 5v5, 1 PP, 2 SH, 3 annat lika
+    events, names, name_idx = [], [], {}
+    ST = {'5v5': 0, 'PP': 1, 'SH': 2, 'EV': 3}
+
+    def nidx(pid, name):
+        if not pid or pid == '?':
+            return -1
+        if pid not in name_idx:
+            name_idx[pid] = len(names)
+            names.append(name)
+        return name_idx[pid]
     played = [g for g in games if g['state'] == 'post-game']
     played.sort(key=lambda g: g['start'])
     rating_obs = []
@@ -904,7 +917,22 @@ def main():
                 'gf5': int(per_side[side]['g5']), 'ga5': int(per_side[o]['g5']),
                 'p_win': round((wins + ties / 2) / n_rep, 3), 'p_reg_win': round(wins / n_rep, 3),
                 'p_tie': round(ties / n_rep, 3),
+                'ppo': g['pp_opps'][side], 'ppoa': g['pp_opps'][o],
             })
+            gi = len(hv_games) - 1
+            for a in att:
+                mine_ = a['side'] == side
+                fl = (1 if a['goal'] else 0) | (2 if a['on_goal'] else 0) | (4 if a['blocked'] else 0) \
+                    | (8 if a['en'] else 0) | (16 if a['ps'] else 0)
+                if mine_:
+                    who = nidx(a['pid'], a['pn'])
+                    ass = [nidx(pid, pn) for pid, pn in a['as'][:2]] if a['goal'] else []
+                else:
+                    who = nidx(a['gk'][0], a['gk'][1]) if a['gk'] else -1
+                    ass = []
+                ass += [-1] * (2 - len(ass))
+                events.append([gi, a['T'], 1 if mine_ else 0, round(a['xg'], 4), fl, ST[a['st']],
+                               r(a.get('x'), 1), r(a.get('y'), 1), who, ass[0], ass[1]])
             # spelare, målvakter, skottkarta
             for a in att:
                 if a['side'] == side:
@@ -1098,7 +1126,7 @@ def main():
         'table': table,
         'hv': {
             'summary': summary, 'games': hv_games, 'rolling': rolling, 'upcoming': upcoming,
-            'players': pl_out, 'goalies': gk_out, 'shots': shotmap,
+            'players': pl_out, 'goalies': gk_out, 'events': events, 'names': names,
         },
     }
     # --- Inför nästa match: inlägg i data/posts.json
