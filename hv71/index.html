@@ -118,6 +118,8 @@ details summary::before{content:"+";display:inline-block;width:20px;color:var(--
 details[open] summary::before{content:"−"}
 details .prose{font-size:16.5px;padding-bottom:8px}
 .empty{color:var(--sage);padding:40px 0}
+.readit{margin:16px 0 0;font-size:15.5px;line-height:1.55;color:var(--cream);max-width:66ch}
+.readit b{color:var(--sun);font-weight:600}
 
 footer{border-top:1px solid var(--line);padding:32px 0 48px;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;color:var(--sage);font-size:14.5px}
 .motto{font:600 15px/1 var(--serif);font-variant-caps:small-caps;letter-spacing:.14em;display:flex;align-items:center;gap:10px}
@@ -194,6 +196,60 @@ function colPath(x, y, w, h, r = 4) { // stapel med rundad topp, rak mot basen
 
 /* ===================== DELAR ===================== */
 
+const readit = txt => txt ? `<p class="readit"><b>Så läser du det:</b> ${txt.replace(/ %/g, "\u00a0%")}</p>` : '';
+const ord = n => n ? `${n}:${n === 1 || n === 2 ? 'a' : 'e'}` : '';
+
+function readPrognos(d) {
+  const me = d.table.find(t => t.hv), z = d.zones, p = me.zones;
+  const i = p.indexOf(Math.max(...p));
+  const po = p[p.length - 1], slut = p[0] + (p[1] || 0);
+  return `HV71 hamnar troligast i ${z[i][2].toLowerCase()} (${pc(p[i])}), men det är långt kvar. Chansen att nå slutspel (kvartsfinal eller play in) är ${pc(slut)}, och chansen att slippa Play Out är ${pc(1 - po)}.`;
+}
+function readForm(d) {
+  const r = d.hv.rolling.filter(x => x.xgfp5 != null); if (r.length < 6) return '';
+  const last = r[r.length - 1], prev = r[r.length - 6], dl = last.xgfp5 - prev.xgfp5, gap = last.gfp5 - last.xgfp5;
+  let a = dl >= 3 ? `Spelet har blivit bättre de senaste matcherna, från ${nf(prev.xgfp5)} till ${nf(last.xgfp5)} % av chanserna.`
+        : dl <= -3 ? `Spelet har blivit sämre de senaste matcherna, från ${nf(prev.xgfp5)} till ${nf(last.xgfp5)} % av chanserna.`
+        : `Spelet har legat stabilt kring ${nf(last.xgfp5)} % av chanserna.`;
+  let b = gap <= -8 ? ` Målen har inte följt med (${nf(last.gfp5)} % av målen), men den skillnaden brukar krympa.`
+        : gap >= 8 ? ` Målen har gått bättre än spelet (${nf(last.gfp5)} % av målen), och det brukar inte hålla.`
+        : ' Målen speglar spelet ganska väl.';
+  return a + b;
+}
+function readMatcher(d) {
+  const g = d.hv.games, unl = g.filter(m => m.res[0] === 'F' && m.p_win >= .6).length, luck = g.filter(m => m.res[0] === 'V' && m.p_win <= .4).length;
+  const t = unl > luck + 1 ? 'Tabellen är alltså elakare mot HV71 än spelet.' : luck > unl + 1 ? 'Tabellen är alltså snällare mot HV71 än spelet.' : 'Turen har jämnat ut sig ganska väl.';
+  return `HV71 har förlorat ${unl} ${unl === 1 ? 'match' : 'matcher'} där laget hade klart mest chanser, och vunnit ${luck} där motståndarna hade det. ${t}`;
+}
+function readShots(d) {
+  const avg = a => a.length ? a.reduce((s, x) => s + x[2], 0) / a.length : null;
+  const f = avg(d.hv.shots.for), a = avg(d.hv.shots.against); if (f == null || a == null) return '';
+  const cmp = f > a * 1.05 ? 'HV71 skjuter alltså från farligare lägen än motståndarna.' : f < a * .95 ? 'Motståndarna kommer alltså till farligare lägen än HV71.' : 'Lagen skjuter från ungefär lika farliga lägen.';
+  return `Ett skott från HV71 är i snitt värt ${nf(f, 3)} mål, ett skott mot HV71 ${nf(a, 3)}. ${cmp}`;
+}
+function readPlayers(d) {
+  const p = d.hv.players; if (!p.length) return '';
+  const top = [...p].sort((a, b) => b.ixg - a.ixg)[0];
+  const cold = [...p].filter(x => x.ixg >= 2).sort((a, b) => a.gax - b.gax)[0];
+  const hot = [...p].filter(x => x.ixg >= 2).sort((a, b) => b.gax - a.gax)[0];
+  let t = `Mest chanser skapar ${esc(top.name)} (${nf(top.ixg)} väntade mål).`;
+  if (cold && cold.gax <= -2) t += ` ${esc(cold.name)} har gjort ${nf(-cold.gax, 0)} mål färre än chanserna, och sådana glapp brukar vända.`;
+  if (hot && hot.gax >= 3) t += ` ${esc(hot.name)} ligger ${nf(hot.gax, 0)} mål över och kan svalna.`;
+  return t;
+}
+function readGoalies(d) {
+  const s = d.hv.summary.gsax; if (s == null) return '';
+  return s <= -3 ? `Målvakterna har släppt in ${nf(-s, 0)} fler mål än väntat. Det förklarar en stor del av de tappade poängen.`
+       : s >= 3 ? `Målvakterna har räddat ${nf(s, 0)} mål mer än väntat och hållit laget uppe.`
+       : 'Målvakterna har gjort ungefär vad som kan väntas av dem.';
+}
+function readLeague(d) {
+  const r = d.hv.summary.ranks, dif = (r.pts || 0) - (r.xgfp5 || 0);
+  return dif >= 4 ? `HV71 är ${ord(r.xgfp5)} bäst på chanser men ${ord(r.pts)} i tabellen. Ett så stort glapp brukar krympa under säsongen.`
+       : dif <= -4 ? `HV71 ligger högre i tabellen (${ord(r.pts)}) än chanserna motiverar (${ord(r.xgfp5)}). Det kan bli svårt att hålla.`
+       : 'Tabellplaceringen stämmer ganska bra med hur HV71 spelar.';
+}
+
 function tileHtml(lbl, val, sub, rank, big) {
   return `<div class="tile${big ? ' big' : ''}"><div class="lbl">${lbl}</div><div class="val">${val}</div>${sub ? `<div class="sub">${sub}</div>` : ''}${rank ? `<span class="rank">${rank}</span>` : ''}</div>`;
 }
@@ -212,6 +268,7 @@ function secPrognos(d) {
     <div class="tiles">${tiles}</div>
     <h3>Sannolikhet för varje slutplacering</h3>
     <div class="chart" id="posChart"></div>
+    ${readit(readPrognos(d))}
   </section>`;
 }
 
@@ -283,7 +340,7 @@ function verdict(d) {
     else out.push(`PDO ${nf(pdo)} ligger nära snittet, så resultaten speglar spelet ganska väl.`);
   }
   if (s.gp < 15) out.push(`Tidigt i säsongen är osäkerheten stor, titta på intervallen.`);
-  return out.length ? `<p class="note" style="font-size:15.5px;color:var(--cream);margin-top:16px;max-width:66ch">${out.join(' ')}</p>` : '';
+  return readit(out.join(' '));
 }
 
 function secForm(d) {
@@ -294,6 +351,7 @@ function secForm(d) {
     <div class="chart" id="formChart">
       <div class="legend"><span><i style="background:var(--c-hv)"></i>Andel av chanserna (xG)</span><span><i style="background:var(--c-opp)"></i>Andel av målen</span></div>
     </div>
+    ${readit(readForm(d))}
   </section>`;
 }
 
@@ -352,11 +410,12 @@ function secMatcher(d) {
         <td>${nf(m.xgf)}–${nf(m.xga)}</td><td class="hide-s">${m.sf}–${m.sa}</td><td${swing}>${winBar(m.p_win)}</td></tr>`;}).join('')}</tbody>
     </table></div>
     <p class="note">V = vinst, F = förlust, ÖT = övertid, SL = straffläggning. @ = bortamatch. Skott = skott på mål.</p>
+    ${readit(readMatcher(d))}
   </section>`;
 }
 
 /* ---------- skottkartan ---------- */
-function secShots() {
+function secShots(d) {
   return `<section id="skott">
     <h2>Skottkartan</h2>
     <p class="lead">Varje prick är ett skott som inte blockerades, sett mot målet. Ju större prick, desto farligare chans. Ifyllda prickar blev mål. Skott från ytan framför mål är värda flera gånger mer än skott från blålinjen.</p>
@@ -365,6 +424,7 @@ function secShots() {
       <button type="button" data-v="against" aria-pressed="false">Skott mot HV71</button>
     </div>
     <div class="chart"><div class="legend" id="shotLegend"></div><div class="rink" id="rink"></div><p class="note" id="shotNote"></p></div>
+    ${readit(readShots(d))}
   </section>`;
 }
 function drawShots(d, view) {
@@ -414,17 +474,19 @@ function sortable(id, rows, cols, defKey, rowCls, defAsc = false) {
   render();
 }
 
-function secPlayers() {
+function secPlayers(d) {
   return `<section id="spelare">
     <h2>Spelarna</h2>
     <p class="lead">ixG är hur många mål spelarens egna skott borde ha gett. Den som ligger långt över har antingen ett vasst skott eller tur, och det är svårt att skilja på efter en halv säsong. Klicka på en rubrik för att sortera.</p>
     <div class="tablewrap" id="plTable"></div>
+    ${readit(readPlayers(d))}
     <p class="note">Bara spelare som skjutit eller gjort poäng syns. Matcher = matcher där spelaren syntes i statistiken.</p>
   </section>
   <section id="malvakter">
     <h2>Målvakterna</h2>
     <p class="lead">Räddningsprocent beror mycket på hur svåra skotten är. GSAx tar hänsyn till det: hur många fler mål än väntat målvakten räddat, givet var skotten kom ifrån.</p>
     <div class="tablewrap" id="gkTable"></div>
+    ${readit(readGoalies(d))}
   </section>`;
 }
 
@@ -433,6 +495,7 @@ function secLeague(d) {
     <h2>Hela ligan</h2>
     <p class="lead">Tabellen som den ser ut, med lagens underliggande siffror och prognos bredvid. Styrka är modellens bedömning av hur många mål laget gör mer eller färre än ett snittlag per match, mot ett snittlag.</p>
     <div class="tablewrap" id="lgTable"></div>
+    ${readit(readLeague(d))}
   </section>`;
 }
 
@@ -504,7 +567,7 @@ async function start() {
     $('main').innerHTML = `<p class="empty">Säsongen har inte börjat än. Statistiken fylls på efter första matchen.</p>` + secMethod(d);
     return;
   }
-  $('main').innerHTML = secPrognos(d) + secLaget(d) + secForm(d) + secMatcher(d) + secShots() + secPlayers() + secLeague(d) + secMethod(d);
+  $('main').innerHTML = secPrognos(d) + secLaget(d) + secForm(d) + secMatcher(d) + secShots(d) + secPlayers(d) + secLeague(d) + secMethod(d);
   drawPosChart(d); drawForm(d); drawCal(d);
 
   let view = 'for'; drawShots(d, view);

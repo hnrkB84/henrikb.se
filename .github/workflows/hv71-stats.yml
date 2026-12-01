@@ -7,6 +7,8 @@ on:
     - cron: '43 4 * * *'      # varje natt
     - cron: '41 21 * * 1-5'   # vardagar, efter kvällsmatcherna (19.00)
     - cron: '23 17 * * 6,0'   # helger, efter eftermiddagsmatcherna (15.15)
+  push:                       # TILLFÄLLIGT för test
+    branches: [hv71-statistik]
   workflow_dispatch:           # knapp för att köra direkt: Actions > HV71-statistik > Run workflow
 
 permissions:
@@ -34,7 +36,7 @@ jobs:
         run: |
           git config user.name "hv71-statistik"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/hv71
+          git add data/hv71 data/posts.json
           if git diff --cached --quiet; then
             echo "Inget nytt."
             exit 0

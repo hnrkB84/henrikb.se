@@ -757,6 +757,10 @@ def main():
     prior_on_current = evaluate([predict(prior_coef, a) for _, a in cur_rows], [int(a['goal']) for _, a in cur_rows], base_rate) if cur_rows else None
     log(f'xG-läge: {xg_mode}, {len(cur_rows)} skott i år')
     pp_check = [0, 0]
+    team_games = {t: [] for t in teams}      # matchlogg per lag (för form och inför-matcher)
+    players_all = {t: {} for t in teams}     # skyttar per lag
+    goalies_all = {t: {} for t in teams}     # målvakter per lag
+    starters = {}                            # senaste startmålvakt per lag
 
     for g in played:
         H, A = g['home']['uuid'], g['away']['uuid']
@@ -831,6 +835,44 @@ def main():
             w = CONFIG['goal_weight']
             rating_obs.append({'att': me, 'def': H if me == A else A, 'home': side == 'h',
                                'y': w * m['reg_g'] + (1 - w) * m['reg_xg']})
+
+        # --- samma grunddata för alla lag (används av inför-inläggen)
+        for side, me in (('h', H), ('a', A)):
+            o = 'a' if side == 'h' else 'h'
+            won = g['hwin'] if side == 'h' else not g['hwin']
+            team_games[me].append({
+                'date': g['start'][:10], 'home': side == 'h', 'opp': A if side == 'h' else H,
+                'gf': (g['hs'] if side == 'h' else g['as']), 'ga': (g['as'] if side == 'h' else g['hs']),
+                'won': won, 'ot': g['ot'] and not g['so'], 'so': g['so'],
+                'xgf': per_side[side]['xg'], 'xga': per_side[o]['xg'],
+                'xgf5': per_side[side]['xg5'], 'xga5': per_side[o]['xg5'],
+                'cf5': per_side[side]['c5'], 'ca5': per_side[o]['c5']})
+            first_in = sorted([e for e in g['data']['ev'] if e['k'] == 'K' and e['in'] and e['s'] == side],
+                              key=lambda e: e['T'])
+            if first_in:
+                starters[me] = {'name': first_in[0]['pn'], 'date': g['start'][:10]}
+        for a in att:
+            team = H if a['side'] == 'h' else A
+            dteam = A if a['side'] == 'h' else H
+            if a['pid']:
+                pl = players_all[team].setdefault(a['pid'], {'name': a['pn'], 'g': 0, 'a': 0, 'ixg': 0.0, 'sog': 0, 'games': set()})
+                pl['ixg'] += a['xg']
+                pl['sog'] += a['on_goal']
+                pl['g'] += a['goal']
+                pl['games'].add(g['uuid'])
+            if a['goal']:
+                for pid, pn in a['as'][:2]:
+                    if pid:
+                        pl = players_all[team].setdefault(pid, {'name': pn, 'g': 0, 'a': 0, 'ixg': 0.0, 'sog': 0, 'games': set()})
+                        pl['a'] += 1
+                        pl['games'].add(g['uuid'])
+            gk = a['gk']
+            if gk and gk[0] != '?' and not a['en'] and not a['blocked'] and not a['ps']:
+                gl = goalies_all[dteam].setdefault(gk[0], {'name': gk[1], 'sa': 0, 'ga': 0, 'xga': 0.0, 'games': set()})
+                gl['sa'] += a['on_goal']
+                gl['ga'] += a['goal']
+                gl['xga'] += a['xg']
+                gl['games'].add(g['uuid'])
 
         if hv in (H, A):
             side = 'h' if hv == H else 'a'
@@ -1032,7 +1074,7 @@ def main():
             p_home = pw + pt * lh / (lh + la)
             is_home = g['home']['uuid'] == hv
             opp = g['away'] if is_home else g['home']
-            upcoming.append({'date': g['start'][:16].replace('T', ' '), 'iso': g['start'], 'home': is_home, 'opp': opp['name'],
+            upcoming.append({'uuid': g['uuid'], 'opp_uuid': opp['uuid'], 'date': g['start'][:16].replace('T', ' '), 'iso': g['start'], 'home': is_home, 'opp': opp['name'],
                              'p_win': round(p_home if is_home else 1 - p_home, 3), 'p_ot': round(pt, 3),
                              'xg_hv': r(lh if is_home else la), 'xg_opp': r(la if is_home else lh)})
             if len(upcoming) >= 5:
@@ -1059,6 +1101,15 @@ def main():
             'players': pl_out, 'goalies': gk_out, 'shots': shotmap,
         },
     }
+    # --- Inför nästa match: inlägg i data/posts.json
+    try:
+        import matchup
+        ctx = {'team_games': team_games, 'players': players_all, 'goalies': goalies_all, 'starters': starters,
+               'teams_ref': teams_ref, 'hv': hv}
+        matchup.run(out, ctx, os.path.join(ROOT, 'data', 'posts.json'), log)
+    except Exception as e:  # noqa: BLE001  (statistiken ska uppdateras även om inlägget strular)
+        log('Inför-inlägget kunde inte skapas:', type(e).__name__, e)
+
     # skriv bara om något faktiskt ändrats (annars blir det en commit per körning i onödan)
     path = os.path.join(ROOT, CONFIG['out_file'])
     try:
