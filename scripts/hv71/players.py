@@ -288,7 +288,7 @@ def run(B, ctx, out, log):
         tau2 = max(var - noise, var * 0.02)
         return {'mu': round(m, 5), 'tau': round(tau2 ** 0.5, 5), 'n': n, 'rel': round(tau2 / var, 3)}
     ebo, top = {}, {}
-    MIN_BEST = 300 * 60    # minst så här mycket istid för att kunna vara "bäst i SHL"
+    MIN_BEST = 300 * 60    # minst så här mycket istid för att kunna vara "bäst i SHL" (mindre ger turvinnare)
     for grp in ('F', 'D'):
         allp = [s for s in L.values() if grp_of(s['pos'])[1] == grp]
         rows = [s for s in allp if s['toi'] >= MIN_TOI]
