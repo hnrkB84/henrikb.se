@@ -1,0 +1,45 @@
+name: HV71-period
+
+# Kollar var tionde minut på matchkvällar om en HV71-match pågår.
+# Ingen match: körningen avslutas på några sekunder utan att hämta något.
+# Under match: skriver inlägget efter varje period, och efter-inlägget när matchen är slut.
+# Tiderna är UTC och täcker både vinter- och sommartid.
+on:
+  schedule:
+    - cron: '*/10 15-21 * * 1-5'   # vardagar
+    - cron: '*/10 12-20 * * 6,0'   # helger
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hv71-stats
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Pågår en HV71-match?
+        run: python scripts/hv71/build.py --live
+
+      - name: Spara om något ändrats
+        run: |
+          git config user.name "hv71-statistik"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/hv71 data/posts.json
+          if git diff --cached --quiet; then
+            echo "Inget nytt."
+            exit 0
+          fi
+          git commit -m "HV71: matchuppdatering $(date -u +'%Y-%m-%d %H:%M') UTC"
+          git pull --rebase
+          git push

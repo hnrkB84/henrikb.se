@@ -1129,6 +1129,18 @@ def main():
             'players': pl_out, 'goalies': gk_out, 'events': events, 'names': names,
         },
     }
+    # --- Efter-inlägg för nya HV71-matcher (jämför med förra körningens statistik)
+    try:
+        with open(os.path.join(ROOT, CONFIG['out_file']), encoding='utf-8') as f:
+            old_out = json.load(f)
+    except Exception:  # noqa: BLE001
+        old_out = None
+    try:
+        import aftermatch
+        aftermatch.run(out, old_out, os.path.join(ROOT, 'data', 'posts.json'), log)
+    except Exception as e:  # noqa: BLE001
+        log('Efter-inlägget kunde inte skapas:', type(e).__name__, e)
+
     # --- Inför nästa match: inlägg i data/posts.json
     try:
         import matchup
@@ -1157,4 +1169,9 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    if '--live' in sys.argv:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import live
+        live.run(sys.modules[__name__])
+    else:
+        main()

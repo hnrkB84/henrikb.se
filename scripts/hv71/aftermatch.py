@@ -1,0 +1,200 @@
+"""
+Efter-inlägg: när en ny HV71-match har kommit in i statistiken skrivs inlägget
+"Efter HV71–X 2–3". Det ersätter periodinlägget för samma match (samma id).
+
+Bygger bara på statistiken (stats.json före och efter körningen), så inlägget blir
+detsamma oavsett om det skapas av periodkollen eller av nattkörningen.
+"""
+
+import postio as P
+
+ST_TXT = {1: ' i powerplay', 2: ' i boxplay'}
+ORD = ['1:a', '2:a', '3:e', 'Övertid']
+
+
+def per_of(t):
+    return min(4, max(1, (t - 1) // 1200 + 1)) if t > 0 else 1
+
+
+def clock(t):
+    p = per_of(t)
+    rel = t - (p - 1) * 1200
+    return f'{rel // 60:02d}:{rel % 60:02d} i {"övertid" if p == 4 else ORD[p - 1] + " perioden"}'
+
+
+def build(out, old, gi):
+    hv = out['hv']
+    g = hv['games'][gi]
+    names = hv['names']
+    ev = [e for e in hv['events'] if e[0] == gi]
+    opp = g['opp']
+    hs, as_ = (g['gf'], g['ga']) if g['home'] else (g['ga'], g['gf'])
+    won = g['res'][0] == 'V'
+    tail = ' efter övertid' if 'ÖT' in g['res'] else ' efter straffar' if 'SL' in g['res'] else ''
+    where = 'hemma' if g['home'] else 'borta'
+    L = []
+
+    # inledning
+    pw = g['p_win']
+    if won:
+        v = ('HV71 vann trots att motståndarna hade mer av chanserna.' if pw <= .4 else
+             'HV71 vann och förtjänade det enligt chanserna.' if pw >= .6 else 'En jämn match som HV71 vann.')
+    else:
+        v = ('HV71 förlorade trots att laget hade mer av chanserna.' if pw >= .6 else
+             f'{opp} förtjänade segern enligt chanserna.' if pw <= .4 else 'En jämn match som HV71 förlorade.')
+    L.append(f'HV71 {"vann" if won else "förlorade"} {g["gf"]}–{g["ga"]}{tail} {where} mot {opp}. {v}')
+    L.append('')
+
+    L.append('## Matchen i siffror')
+    L.append(f'- **Rättvis vinstchans:** {P.pct(pw)}. Så ofta hade HV71 vunnit om matchen spelats om med samma chanser.')
+    L.append(f'- **Väntade mål (xG):** HV71 {P.sv(g["xgf"])} – {opp} {P.sv(g["xga"])}')
+    L.append(f'- **Skott på mål:** {g["sf"]}–{g["sa"]}. Skottförsök {g["cf"]}–{g["ca"]}.')
+    s5 = 100 * g['xgf5'] / (g['xgf5'] + g['xga5']) if g['xgf5'] + g['xga5'] else None
+    if s5 is not None:
+        L.append(f'- **Andel av chanserna 5 mot 5:** {P.sv(s5)} %')
+    ppg = sum(1 for e in ev if e[2] and e[4] & 1 and e[5] == 1)
+    ppga = sum(1 for e in ev if not e[2] and e[4] & 1 and e[5] == 1)
+    L.append(f'- **Powerplay:** {ppg} mål på {g.get("ppo", 0)} lägen. Boxplay: {ppga} insläppta på {g.get("ppoa", 0)}.')
+    L.append('')
+
+    pre = next((u for u in (old or {}).get('hv', {}).get('upcoming', []) if u.get('uuid') == g['uuid']), None)
+    if pre:
+        p0 = pre['p_win']
+        if won and p0 < .4:
+            f = 'Det blev alltså en skräll.'
+        elif not won and p0 > .6:
+            f = 'Det blev alltså en tung förlust mot oddsen.'
+        elif won == (p0 >= .5):
+            f = 'Det gick ungefär som siffrorna sa.'
+        else:
+            f = 'Det gick åt andra hållet, men det var aldrig långt ifrån.'
+        L.append('## Facit mot förhandssnacket')
+        L.append(f'Inför matchen gav modellen HV71 {P.pct(p0)} att vinna. {f}')
+        L.append('')
+
+    L.append('## Perioderna')
+    maxp = max([per_of(e[1]) for e in ev] + [3])
+    for p in range(1, maxp + 1):
+        pe = [e for e in ev if per_of(e[1]) == p]
+        gf = sum(1 for e in pe if e[2] and e[4] & 1)
+        ga = sum(1 for e in pe if not e[2] and e[4] & 1)
+        xf = sum(e[3] for e in pe if e[2])
+        xa = sum(e[3] for e in pe if not e[2])
+        sf = sum(1 for e in pe if e[2] and e[4] & 2)
+        sa = sum(1 for e in pe if not e[2] and e[4] & 2)
+        name = ORD[p - 1] + (' perioden' if p <= 3 else '')
+        L.append(f'- **{name}:** mål {gf}–{ga}, chanser (xG) {P.sv(xf)}–{P.sv(xa)}, skott {sf}–{sa}')
+    L.append('')
+
+    goals = sorted([e for e in ev if e[4] & 1], key=lambda e: e[1])
+    if goals:
+        L.append('## Målen')
+        for e in goals:
+            if e[2]:
+                who = names[e[8]] if e[8] >= 0 else 'HV71'
+                ass = [names[k] for k in (e[9], e[10]) if k >= 0]
+                extra = f' ({", ".join(ass)})' if ass else ''
+                L.append(f'- {clock(e[1])} **HV71:** {who}{extra}. xG {P.sv(e[3], 2)}{ST_TXT.get(e[5], "")}'
+                         + (', tom kasse' if e[4] & 8 else ''))
+            else:
+                L.append(f'- {clock(e[1])} **{opp}.** xG {P.sv(e[3], 2)}{ST_TXT.get(e[5], "")}'
+                         + (', i tom kasse' if e[4] & 8 else ''))
+        L.append('')
+
+    # HV71:s bästa
+    pl = {}
+    for e in ev:
+        if not e[2]:
+            continue
+        if e[8] >= 0:
+            p = pl.setdefault(e[8], {'g': 0, 'a': 0, 'x': 0.0, 's': 0})
+            p['s'] += bool(e[4] & 2)
+            p['x'] += e[3]
+            p['g'] += bool(e[4] & 1)
+        if e[4] & 1:
+            for k in (e[9], e[10]):
+                if k >= 0:
+                    pl.setdefault(k, {'g': 0, 'a': 0, 'x': 0.0, 's': 0})['a'] += 1
+    best = sorted(pl.items(), key=lambda kv: (-(kv[1]['g'] + kv[1]['a']), -kv[1]['x']))[:3]
+    if best:
+        L.append('## HV71:s bästa')
+        for k, p in best:
+            parts = []
+            if p['g']:
+                parts.append(f'{p["g"]} mål')
+            if p['a']:
+                parts.append(f'{p["a"]} {"assist" if p["a"] == 1 else "assists"}')
+            parts.append(f'{p["s"]} skott på mål')
+            parts.append(f'{P.sv(p["x"], 2)} väntade mål')
+            L.append(f'- **{names[k]}:** {", ".join(parts)}')
+        L.append('')
+
+    gk = {}
+    for e in ev:
+        if e[2] or e[8] < 0 or e[4] & (4 | 8 | 16):
+            continue
+        q = gk.setdefault(e[8], {'sa': 0, 'ga': 0, 'x': 0.0})
+        q['sa'] += bool(e[4] & 2)
+        q['ga'] += bool(e[4] & 1)
+        q['x'] += e[3]
+    if gk:
+        L.append('## Målvakten')
+        for k, q in gk.items():
+            gs = q['x'] - q['ga']
+            L.append(f'- **{names[k]}:** {q["sa"] - q["ga"]} räddningar på {q["sa"]} skott, '
+                     f'{P.sv(abs(gs))} mål {"bättre" if gs >= 0 else "sämre"} än väntat.')
+        L.append('')
+
+    # vad matchen betydde
+    me_new = next(r for r in out['table'] if r['hv'])
+    me_old = next((r for r in (old or {}).get('table', []) if r.get('hv')), None)
+    L.append('## Vad matchen betydde')
+    if me_old:
+        def slut(r):
+            return r['zones'][0] + r['zones'][1]
+        a, b = slut(me_old), slut(me_new)
+        po_a, po_b = me_old['zones'][-1], me_new['zones'][-1]
+        L.append(f'- **Chansen att nå slutspel:** från {P.pct(a)} till {P.pct(b)}')
+        L.append(f'- **Risken för Play Out:** från {P.pct(po_a)} till {P.pct(po_b)}')
+        L.append(f'- **Tabellen:** HV71 är {me_new["pos"]}:{"a" if me_new["pos"] in (1, 2) else "e"} med {me_new["pts"]} poäng.')
+    else:
+        L.append(f'- HV71 är {me_new["pos"]}:{"a" if me_new["pos"] in (1, 2) else "e"} i tabellen med {me_new["pts"]} poäng.')
+    L.append('')
+
+    if won:
+        read = ('Ett resultat som håller: HV71 vann på spel, inte på tur.' if pw >= .6 else
+                'Poängen är välkomna, men HV71 vann mer på effektivitet och tur än på spel.' if pw <= .4 else
+                'En seger på marginalerna. Sådana matcher kan gå åt båda hållen.')
+    else:
+        read = ('HV71 gjorde nog för att vinna. Spelar laget så här brukar poängen komma.' if pw >= .6 else
+                f'{opp} var bättre, och resultatet var rättvist.' if pw <= .4 else
+                'En förlust på marginalerna. Den kunde lika gärna ha gått åt andra hållet.')
+    L.append('## Så läser du det')
+    L.append(read)
+    L.append('')
+    L.append(f'*[Se matchen i detalj, med chanserna minut för minut och skottkartan]({P.SITE}#m={g["uuid"]}). '
+             'Siffrorna är automatiskt framräknade ur SHL:s matchdata.*')
+    title = f'Efter {P.match_title(g["home"], opp, hs, as_)}'
+    return title, '\n'.join(L).replace(' %', ' %')
+
+
+def run(out, old, posts_path, log=print):
+    """Skriv efter-inlägg för HV71-matcher som är nya sedan förra körningen."""
+    if not old:
+        return
+    old_ids = {g['uuid'] for g in old.get('hv', {}).get('games', [])}
+    for gi, g in enumerate(out['hv']['games']):
+        if g['uuid'] in old_ids:
+            continue
+        pid = 'hv71-match-' + g['uuid']
+        existing = next((x for x in P.load(posts_path) if x.get('id') == pid), None)
+        if existing and P.hand_edited(existing):
+            log('Efter: inlägget har redigerats för hand, rörs inte')
+            continue
+        if existing and (existing.get('auto') or {}).get('stage') == 'final':
+            continue
+        title, text = build(out, old, gi)
+        post = {'id': pid, 'kind': 'inlagg', 'tags': ['HV71'], 'title': title, 'date': g['date'], 'text': text,
+                'auto': {'game': g['uuid'], 'stage': 'final', 'hash': P.digest(text)}}
+        P.save(posts_path, post)
+        log(f'Efter: skrev "{title}"')

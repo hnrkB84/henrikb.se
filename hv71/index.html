@@ -145,6 +145,17 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px;display:flex;justify
 table.clickrows tbody tr{cursor:pointer}
 table.clickrows tbody tr:hover td,table.clickrows tbody tr:focus-visible td{background:rgba(252,210,19,.06)}
 table.clickrows tbody tr:focus-visible{outline:2px solid var(--sun);outline-offset:-2px}
+/* Matchen just nu */
+.live{background:linear-gradient(90deg,#0F2A55,#132B52);border:1px solid rgba(252,210,19,.35);border-radius:14px;padding:16px 18px 14px;margin:0 0 44px}
+.live .tile{background:rgba(11,30,61,.55)}
+.lvrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;font-size:20px}
+.lvrow b{font:600 22px/1.2 var(--serif)}
+.lvsub{color:var(--sage);font-size:15px}
+.badge{display:inline-block;background:#E5484D;color:#fff;font:700 12px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:5px 9px}
+.badge.done{background:var(--raise2);color:var(--cream)}
+.lvlink{display:inline-block;margin-top:8px;color:var(--sun);font-weight:600;text-decoration:none;font-size:15px}
+.lvlink.btn{background:none;border:0;cursor:pointer;padding:0;margin-left:14px;font-family:inherit}
+.lvlink:hover{text-decoration:underline}
 /* Matchvy */
 .overlay{position:fixed;inset:0;z-index:20;background:rgba(3,10,24,.72);overflow-y:auto;padding:28px 14px}
 .overlay[hidden]{display:none}
@@ -793,6 +804,34 @@ function drawCal(d) {
     el.addEventListener('pointerleave', hideTip); });
 }
 
+/* ---------- matchen just nu (data/hv71/live.json) ---------- */
+async function loadLive() {
+  let L;
+  try { const r = await fetch('../data/hv71/live.json?v=' + Date.now(), {cache: 'no-store'}); if (!r.ok) return; L = await r.json(); } catch (e) { return; }
+  const age = (Date.now() - new Date(L.iso).getTime()) / 36e5;
+  if (age < -1 || (L.status === 'live' && age > 5) || (L.status === 'final' && age > 20)) return;
+  const head = L.home ? `HV71–${esc(L.opp)}` : `${esc(L.opp)}–HV71`;
+  const sc = L.score ? (L.home ? `${L.score[0]}–${L.score[1]}` : `${L.score[1]}–${L.score[0]}`) : '';
+  const ORDP = ['1:a', '2:a', '3:e'];
+  const gi = G.findIndex(g => g.uuid === L.game);
+  let body = '';
+  if (L.status === 'live') {
+    body = `<div class="lvrow"><span class="badge">Pågår</span><b>${head} ${sc}</b><span class="lvsub">efter ${ORDP[L.periods_done - 1]} perioden</span></div>
+      <div class="tiles small">
+        ${tileHtml('Väntade mål (xG)', `${nf(L.xg[0])}–${nf(L.xg[1])}`, 'HV71 först', '')}
+        ${tileHtml('Skott på mål', `${L.sog[0]}–${L.sog[1]}`, '', '')}
+        ${tileHtml('Vinstchans just nu', pc(L.p_win_now), `Före matchen ${pc(L.pre_p_win)}`, '')}
+      </div>
+      <p class="note">${L.periods.map(p => `${ORDP[p.p - 1]} perioden: mål ${p.hv_g}–${p.opp_g}, xG ${nf(p.hv_xg)}–${nf(p.opp_xg)}`).join(' · ')}. Uppdateras efter varje period.</p>
+      <a class="lvlink" href="../?p=${encodeURIComponent(L.post_id)}">Läs inlägget om matchen →</a>`;
+  } else {
+    body = `<div class="lvrow"><span class="badge done">Slut</span><b>${head} ${sc}</b></div>
+      <a class="lvlink" href="../?p=${encodeURIComponent(L.post_id)}">Läs efter-inlägget →</a>${gi >= 0 ? ` <button type="button" class="lvlink btn" id="lvOpen">Öppna matchvyn</button>` : ''}`;
+  }
+  $('liveHost').innerHTML = `<section class="live" aria-label="HV71:s match just nu">${body}</section>`;
+  if ($('lvOpen')) $('lvOpen').onclick = () => openMatch(gi);
+}
+
 /* ===================== RITA ===================== */
 function renderFiltered() {
   const idx = selected();
@@ -831,7 +870,7 @@ async function start() {
   if (!G.length) { $('main').innerHTML = '<p class="empty">Säsongen har inte börjat än. Statistiken fylls på efter första matchen.</p>' + secMethod(d); return; }
   const openM = loadHash();
 
-  $('main').innerHTML = secPrognos(d) + `
+  $('main').innerHTML = '<div id="liveHost"></div>' + secPrognos(d) + `
     <div id="filterHost">${filterBar()}</div>
     <section id="laget"><h2>Läget</h2>
       <p class="lead">Poängen säger var laget står. Skotten och chanserna säger mer om var det är på väg, eftersom tur jämnar ut sig men spelet består. Andelar över 50 % betyder att HV71 har mer av det än motståndarna. Placeringen i SHL visas när filtret står på hela säsongen och 5 mot 5.</p>
@@ -854,7 +893,7 @@ async function start() {
       <div class="tablewrap" id="gkTable"></div><div id="gkRead"></div></section>
     ${secLeague()}${secMethod(d)}`;
 
-  drawPosChart(d); drawCal(d); bindFilters();
+  drawPosChart(d); drawCal(d); bindFilters(); loadLive();
   document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { shotView = b.dataset.v; document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b)); drawShots(selected()); $('shotRead').innerHTML = readit(readShots(selected())); });
   $('tMetric').onchange = e => { T.metric = e.target.value; drawTrend(selected()); };
   $('tWin').onchange = e => { T.win = +e.target.value; drawTrend(selected()); $('trendRead').innerHTML = readit(readTrend(selected())); };
