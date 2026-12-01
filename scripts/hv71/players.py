@@ -18,6 +18,8 @@ Jämförelsen med ligan (bra/medel/dålig) använder samma formler här och i we
   avslut             = 100·(mål − väntade) / (skott + PRIOR_SHOTS)
   mål på isen        = (MF + PRIOR_GOALS/2) / (MF + ME + PRIOR_GOALS) − lagets andel utan honom
   målvakt            = 100·(väntade − insläppta) / (skott på mål + PRIOR_SHOTS)
+  defensiv           = 100·(väntade − insläppta på isen) / (väntade + PRIOR_GOALS), 5 mot 5,
+                       väntade = lagets 5v5-mål emot i matchen × spelarens istid / 60 min
 """
 import json
 import os
@@ -214,7 +216,7 @@ def run(B, ctx, out, log):
                 if r['pos'] == 'GK' or r['toi'] <= 0:
                     continue
                 s = L.setdefault(r['pid'], {'pos': {}, 'toi': 0, 'ixg': 0.0, 'c': 0, 'p1': 0, 'gx': 0, 'sxg': 0.0, 'n': 0,
-                                            'gf5': 0, 'ga5': 0, 'tgf5': 0, 'tga5': 0})
+                                            'gf5': 0, 'ga5': 0, 'tgf5': 0, 'tga5': 0, 'xga5': 0.0, 'xs2': 0.0})
                 s['pos'][r['pos']] = s['pos'].get(r['pos'], 0) + 1
                 p = per.get(r['pid'], blank_shooter())
                 o = onice.get(r['pid'], [0, 0, 0, 0])
@@ -225,15 +227,18 @@ def run(B, ctx, out, log):
                 s['gx'] += p['gx']
                 s['sxg'] += sum(p['xs'])
                 s['n'] += len(p['xs'])
+                s['xs2'] += sum(x * x for x in p['xs'])
                 s['gf5'] += o[2]
                 s['ga5'] += o[3]
                 s['tgf5'] += team5[0]
                 s['tga5'] += team5[1]
+                s['xga5'] += team5[1] * r['toi'] / 3600   # väntade insläppta på isen: lagets 5v5-mål emot × hans andel av matchen
             for pid, x in gstat.items():
-                k = LG.setdefault(pid, {'sa': 0, 'ga': 0, 'xga': 0.0})
+                k = LG.setdefault(pid, {'sa': 0, 'ga': 0, 'xga': 0.0, 'var': 0.0})
                 k['sa'] += x['sa']
                 k['ga'] += x['ga']
                 k['xga'] += x['xga']
+                k['var'] += x['var']
     log(f'  ligan: {len(pdata)} matcher med spelardata ({fetched_fail} saknas)')
 
     # positionssnitt (krympningen) och fördelningar bland spelare med minst 100 minuter
@@ -246,18 +251,47 @@ def run(B, ctx, out, log):
     ref = {}
     for grp in ('F', 'D'):
         rows = [s for s in L.values() if grp_of(s['pos'])[1] == grp and s['toi'] >= MIN_TOI]
-        d = {'ixg60': [], 'c60': [], 'p160': [], 'fin': [], 'onrel': []}
+        d = {'ixg60': [], 'c60': [], 'p160': [], 'fin': [], 'onrel': [], 'def': []}
         for s in rows:
             h = s['toi'] / 3600
             for k, key in (('ixg', 'ixg60'), ('c', 'c60'), ('p1', 'p160')):
                 d[key].append((s[k] + mu[grp][k] * K) / (h + K))
             d['fin'].append(100 * (s['gx'] - s['sxg']) / (s['n'] + PRIOR_SHOTS))
+            d['def'].append(100 * (s['xga5'] - s['ga5']) / (s['xga5'] + PRIOR_GOALS))
             off_f, off_a = s['tgf5'] - s['gf5'], s['tga5'] - s['ga5']
             if off_f + off_a > 0:
                 on_sh = (s['gf5'] + PRIOR_GOALS / 2) / (s['gf5'] + s['ga5'] + PRIOR_GOALS)
                 d['onrel'].append(100 * (on_sh - off_f / (off_f + off_a)))
         ref[grp] = {k: pctile_list(v) for k, v in d.items()}
         ref[grp]['n'] = len(rows)
+    # ---------- Empirisk Bayes: hur mycket skiljer sig spelarna verkligen, och hur mycket är slump?
+    # För varje mått: x = spelarens värde, v = slumpens varians i x. Ligans verkliga spridning
+    # tau² = var(x) − medel(v). Webbläsaren krymper varje spelare: snitt + tau²/(tau²+v)·(x − snitt)
+    # och anger var den skattningen hamnar i ligans fördelning (normalfördelning med snitt och tau).
+    def eb(pairs):
+        pairs = [(x, v) for x, v in pairs if v > 0]
+        if len(pairs) < 10:
+            return None
+        n = len(pairs)
+        m = sum(x for x, _ in pairs) / n
+        var = sum((x - m) ** 2 for x, _ in pairs) / (n - 1)
+        noise = sum(v for _, v in pairs) / n
+        tau2 = max(var - noise, var * 0.02)
+        return {'mu': round(m, 5), 'tau': round(tau2 ** 0.5, 5), 'n': n, 'rel': round(tau2 / var, 3)}
+    ebo = {}
+    for grp in ('F', 'D'):
+        allp = [s for s in L.values() if grp_of(s['pos'])[1] == grp]
+        c = sum(s['ga5'] for s in allp) / max(1e-9, sum(s['xga5'] for s in allp))   # kalibrering: snittspelaren = väntat
+        rows = [s for s in allp if s['toi'] >= MIN_TOI]
+        h = lambda s: s['toi'] / 3600   # noqa: E731
+        ebo[grp] = {
+            'c': round(c, 4),
+            'off': eb([(s['ixg'] / h(s), s['xs2'] / h(s) ** 2) for s in rows]),
+            'pts': eb([(s['p1'] / h(s), mu[grp]['p1'] / h(s)) for s in rows]),
+            'def': eb([((c * s['xga5'] - s['ga5']) / h(s), c * s['xga5'] / h(s) ** 2) for s in rows]),
+        }
+    gk_rows = [k for k in LG.values() if k['sa'] >= MIN_SOG_GK]
+    ebo['G'] = {'sv': eb([(100 * (k['xga'] - k['ga']) / k['sa'], 1e4 * k['var'] / k['sa'] ** 2) for k in gk_rows])}
     ref['G'] = {'svax': pctile_list(100 * (k['xga'] - k['ga']) / (k['sa'] + PRIOR_SHOTS) for k in LG.values() if k['sa'] >= MIN_SOG_GK)}
     ref['G']['n'] = len(ref['G']['svax'])
 
@@ -322,7 +356,7 @@ def run(B, ctx, out, log):
     res = {
         'updated': out['updated'], 'season': out['season'], 'team': out['team'],
         'games': games, 'skaters': sk_out, 'goalies': gk_out, 'missing_games': missing,
-        'league': {'games': len(pdata), 'mu': {k: {kk: round(vv, 4) for kk, vv in v.items()} for k, v in mu.items()},
+        'league': {'games': len(pdata), 'eb': ebo, 'mu': {k: {kk: round(vv, 4) for kk, vv in v.items()} for k, v in mu.items()},
                    'ref': ref, 'prior': {'min': PRIOR_MIN, 'shots': PRIOR_SHOTS, 'goals': PRIOR_GOALS},
                    'min_toi': MIN_TOI // 60, 'min_sog_gk': MIN_SOG_GK},
         'xg_model': {'mode': out['model']['mode'], 'auc': (out['model'].get('test') or {}).get('auc')},
