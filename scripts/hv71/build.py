@@ -1155,7 +1155,8 @@ def main():
     # --- Spelarsidan: data/hv71/players.json (istid, ixG, mål på isen, målvakter per match)
     try:
         import players as players_mod
-        players_mod.run(sys.modules[__name__], {'season_code': cur['code'], 'games': hv_ctx_games}, out, log)
+        players_mod.run(sys.modules[__name__], {'season_code': cur['code'], 'games': hv_ctx_games,
+                                                     'league': [{'g': g, 'att': att_by_game[g['uuid']]} for g in played if g['uuid'] in att_by_game]}, out, log)
     except Exception as e:  # noqa: BLE001  (statistiksidan ska uppdateras även om spelarsidan strular)
         log('Spelarsidan kunde inte byggas:', type(e).__name__, e)
 

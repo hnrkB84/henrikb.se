@@ -4,19 +4,30 @@ HV71 i siffror – spelarsidan. Skriver data/hv71/players.json åt henrikb.se/hv
 
 Anropas av build.py efter att skotten fått sin xG. Bara Pythons standardbibliotek.
 
-Källor per HV71-match (sparas i data/hv71/cache/<säsong>/spelare/, hämtas bara en gång):
-  - gameday/player-stats/{match}   istid (TOI), femma, position, tacklingar, blockerade skott, tekningar
+Källor per match (sparas i data/hv71/cache/<säsong>/spelare/, hämtas bara en gång):
+  - gameday/player-stats/{match}   istid (TOI), tröjnummer, femma, position, tacklingar, blockerade skott, tekningar
   - gameday/play-by-play/{match}   vilka spelare som var på isen vid varje MÅL (pop/nep)
+Hämtas för ALLA ligans matcher, så att HV71:s spelare kan jämföras med SHL:s spelare på samma position.
 
 Det SHL inte ger (kontrollerat dec 2026): spelare på isen vid vanliga skott, byten och istid
 per period eller spelläge. Därför räknas inga skott- eller xG-mått "på isen", bara mål.
 
-Allt som beror på urvalet (filter, intervall, form) räknas i webbläsaren ur matchloggarna här.
+Allt som beror på urvalet (filter, form) räknas i webbläsaren ur matchloggarna här.
+Jämförelsen med ligan (bra/medel/dålig) använder samma formler här och i webbläsaren:
+  krympt takt per 60 = (x + snitt·K) / (timmar + K), K = PRIOR_MIN/60
+  avslut             = 100·(mål − väntade) / (skott + PRIOR_SHOTS)
+  mål på isen        = (MF + PRIOR_GOALS/2) / (MF + ME + PRIOR_GOALS) − lagets andel utan honom
+  målvakt            = 100·(väntade − insläppta) / (skott på mål + PRIOR_SHOTS)
 """
 import json
 import os
 
 REFETCH_HOURS = 36
+MIN_TOI = 100 * 60          # sekunder: med i ligajämförelsen
+MIN_SOG_GK = 150            # skott på mål emot: målvakter i ligajämförelsen
+PRIOR_MIN = 100
+PRIOR_SHOTS = 100
+PRIOR_GOALS = 10
 
 
 def toi_sec(s):
@@ -35,7 +46,7 @@ def num(v):
 
 
 def fetch_game(B, season_code, gid, start, log):
-    """Spelarstatistik + spelare på isen vid mål för en HV71-match, via cachen."""
+    """Spelarstatistik + spelare på isen vid mål för en match, via cachen."""
     import datetime as dt
     cdir = os.path.join(B.ROOT, B.CONFIG['cache_dir'], season_code, 'spelare')
     os.makedirs(cdir, exist_ok=True)
@@ -48,10 +59,12 @@ def fetch_game(B, season_code, gid, start, log):
         pass
     if os.path.exists(path) and not recent:
         with open(path, encoding='utf-8') as f:
-            return json.load(f)
+            data = json.load(f)
+        if data.get('v') == 2:
+            return data
     ps = B.get(f'/gameday/player-stats/{gid}') or {}
     pbp = B.get(f'/gameday/play-by-play/{gid}') or []
-    data = {'sk': {}, 'gk': {}, 'goals': []}
+    data = {'v': 2, 'sk': {}, 'gk': {}, 'goals': []}
     for side, key in (('h', 'homeTeamValue'), ('a', 'awayTeamValue')):
         names = (ps.get('players') or {}).get(key) or {}
         gnames = (ps.get('goalkeepers') or {}).get(key) or {}
@@ -61,15 +74,19 @@ def fetch_game(B, season_code, gid, start, log):
             if info.get('period', 0) != 0:
                 continue
             pid = str(info.get('playerId'))
-            rows.append({'pid': pid, 'name': (names.get(pid) or {}).get('fullName', ''), 'pos': r.get('POS'),
+            rows.append({'pid': pid, 'name': (names.get(pid) or {}).get('fullName', ''), 'nr': num(r.get('NR')), 'pos': r.get('POS'),
                          'line': num(r.get('LINE')), 'toi': toi_sec(r.get('TOI')), 'g': num(r.get('G')),
                          'a': num(r.get('A')), 'sog': num(r.get('SOG')), 'pim': num(r.get('PIM')),
-                         'pop': num(r.get('POP')), 'nep': num(r.get('NEP')), 'hits': num(r.get('Hits')),
-                         'bks': num(r.get('BkS')), 'fow': num(r.get('FOW')), 'fol': num(r.get('FOL'))})
+                         'hits': num(r.get('Hits')), 'bks': num(r.get('BkS')), 'fow': num(r.get('FOW')), 'fol': num(r.get('FOL'))})
         data['sk'][side] = rows
-        data['gk'][side] = [{'pid': str((r.get('info') or {}).get('playerId')),
-                             'name': (gnames.get(str((r.get('info') or {}).get('playerId'))) or {}).get('fullName', '')}
-                            for r in (ps.get('gkStats') or {}).get(key) or [] if (r.get('info') or {}).get('period', 0) == 0]
+        gk = []
+        for r in (ps.get('gkStats') or {}).get(key) or []:
+            info = r.get('info') or {}
+            if info.get('period', 0) != 0:
+                continue
+            pid = str(info.get('playerId'))
+            gk.append({'pid': pid, 'name': (gnames.get(pid) or {}).get('fullName', ''), 'nr': num(r.get('NR'))})
+        data['gk'][side] = gk
     for e in pbp:
         if e.get('type') != 'goal':
             continue
@@ -86,176 +103,228 @@ def fetch_game(B, season_code, gid, start, log):
     return data
 
 
-def fetch_season_toi(B, n_games, log):
-    """Säsongens istid per match, i powerplay och boxplay (SHL:s egen statistik, bara hela säsongen)."""
-    try:
-        ssgt = B.get('/sports-v2/season-series-game-types-filter').get('ssgtUuid')
-        d = B.get('/statistics-v2/stats-info/players_timeOnIce', {'ssgtUuid': ssgt, 'count': 1000})
-        rows = [x for x in (d or [{}])[0].get('stats', []) if (x.get('info') or {}).get('teamCode') == B.CONFIG['team_code']]
-    except Exception as e:  # noqa: BLE001
-        log('  säsongsistid saknas:', e)
-        return {}
-    if not rows or max(int(x.get('GP') or 0) for x in rows) > n_games:
-        log('  säsongsistiden verkar gälla en annan säsong, används inte')
-        return {}
-    out = {}
-    for x in rows:
-        out[(x['info'].get('fullName') or '').strip()] = {
-            'gp': int(x.get('GP') or 0), 'toi': toi_sec(x.get('TOI_GP')),
-            'pp': toi_sec(x.get('PPTOI_GP')), 'sh': toi_sec(x.get('SHTOI_GP'))}
-    return out
-
-
 def goalie_toi(ev, side):
     """Sekunder i mål per målvakt, ur målvaktshändelserna (in/ut, även uttagen målvakt)."""
     end = max([e['T'] for e in ev] + [3600])
-    if any(e['k'] == 'K' and e['p'] == 4 for e in ev) or any(e['p'] == 4 for e in ev if e['k'] in ('S', 'G')):
-        end = max(end, 3600)
     ks = sorted([e for e in ev if e['k'] == 'K' and e['s'] == side], key=lambda e: (e['T'], e['in']))
     out, cur, since = {}, None, 0
     for e in ks:
         if cur is not None:
             out[cur] = out.get(cur, 0) + max(0, e['T'] - since)
-        cur, since = (e['pid'] if e['in'] else None), e['T']
+        cur, since = (str(e['pid']) if e['in'] else None), e['T']
     if cur is not None:
         out[cur] = out.get(cur, 0) + max(0, end - since)
     return out
 
 
-def run(B, hv_ctx, out, log):
-    season = out['season']
-    season_code = hv_ctx['season_code']
-    games, skaters, goalies = [], {}, {}
-    missing = 0
-    for gi, gm in enumerate(hv_ctx['games']):
-        g, att, side = gm['g'], gm['att'], gm['side']
-        hvg = out['hv']['games'][gi]
-        games.append({'date': hvg['date'], 'uuid': hvg['uuid'], 'opp': hvg['opp'], 'home': hvg['home'], 'res': hvg['res'],
-                      'gf': hvg['gf'], 'ga': hvg['ga'], 'gf5': hvg['gf5'], 'ga5': hvg['ga5'], 'toi_ok': None})
+def blank_shooter():
+    return {'c': 0, 'sog': 0, 'ixg': 0.0, 'g': 0, 'gx': 0, 'a1': 0, 'a2': 0, 'xs': []}
+
+
+def game_parts(g, att, pd, side):
+    """Allt som behövs per lag och match: skyttar, mål på isen (alla/5v5), lagets 5v5-mål, målvakter."""
+    per = {}
+    for a in att:
+        if a['side'] != side:
+            continue
+        if a['pid']:
+            p = per.setdefault(str(a['pid']), blank_shooter())
+            p['c'] += 1
+            p['sog'] += a['on_goal']
+            p['ixg'] += a['xg']
+            p['g'] += a['goal']
+            if not a['ps'] and not a['en'] and a['xg'] > 0:
+                p['xs'].append(round(a['xg'], 3))
+                p['gx'] += a['goal']
+        if a['goal']:
+            for i, (pid, _pn) in enumerate(a['as'][:2]):
+                if pid:
+                    per.setdefault(str(pid), blank_shooter())['a1' if i == 0 else 'a2'] += 1
+    state = {}
+    team5 = [0, 0]   # lagets mål för / emot i 5 mot 5
+    for a in att:
+        if a['goal']:
+            st5 = a['st'] == '5v5' and not a['en']
+            state[(a['p'], a['T'] - (a['p'] - 1) * 1200, a['side'])] = st5
+            if st5:
+                team5[0 if a['side'] == side else 1] += 1
+    onice = {}
+    for gl in pd['goals']:
+        if gl['p'] >= 5 or gl['p'] <= 0:   # straffläggning (ibland som "period 0")
+            continue
+        st5 = state.get((gl['p'], gl['t'], gl['s']), False)
+        scored = gl['s'] == side
+        for pid in (gl['pop'] if scored else gl['nep']):
+            o = onice.setdefault(pid, [0, 0, 0, 0])   # MF, ME, MF5, ME5
+            o[0 if scored else 1] += 1
+            if st5:
+                o[2 if scored else 3] += 1
+    keys = {(gl['p'], gl['t'], gl['s']) for gl in pd['goals'] if 0 < gl['p'] < 5 and 3 <= len(gl['pop']) <= 7}
+    chk = {'goals_without_onice': sum(1 for k in state if k not in keys),
+           'goal_mismatch': sum(1 for r in pd['sk'].get(side) or [] if r['pos'] != 'GK' and r['g'] != per.get(r['pid'], {}).get('g', 0))}
+    # målvakter (skott från motståndaren)
+    gstat = {}
+    for a in att:
+        if a['side'] == side or a['en'] or a['blocked'] or a['ps']:
+            continue
+        gk = a['gk']
+        if not gk or gk[0] == '?':
+            continue
+        x = gstat.setdefault(str(gk[0]), {'fa': 0, 'sa': 0, 'ga': 0, 'xga': 0.0, 'var': 0.0})
+        x['fa'] += 1
+        x['sa'] += a['on_goal']
+        x['ga'] += a['goal']
+        x['xga'] += a['xg']
+        x['var'] += a['xg'] * (1 - a['xg'])
+    gtoi = goalie_toi(g['data']['ev'], side)
+    return per, onice, team5, gstat, gtoi, chk
+
+
+def pctile_list(v):
+    return sorted(round(x, 4) for x in v)
+
+
+def grp_of(pos_counts):
+    pos = max(pos_counts, key=pos_counts.get)
+    return pos, ('D' if pos in ('LD', 'RD', 'D') else 'F')
+
+
+def run(B, ctx, out, log):
+    season_code = ctx['season_code']
+
+    # ---------- hela ligan: hämta och summera per spelare ----------
+    L = {}     # pid -> summering för ligajämförelsen
+    LG = {}    # målvakter
+    fetched_fail = 0
+    pdata = {}
+    for item in ctx['league']:
+        g, att = item['g'], item['att']
         try:
             pd = fetch_game(B, season_code, g['uuid'], g['start'], log)
         except Exception as e:  # noqa: BLE001
             log('  spelardata kunde inte hämtas', g['uuid'], e)
             pd = None
         if not pd:
+            fetched_fail += 1
+            continue
+        pdata[g['uuid']] = pd
+        for side in ('h', 'a'):
+            per, onice, team5, gstat, _gtoi, _chk = game_parts(g, att, pd, side)
+            for r in pd['sk'].get(side) or []:
+                if r['pos'] == 'GK' or r['toi'] <= 0:
+                    continue
+                s = L.setdefault(r['pid'], {'pos': {}, 'toi': 0, 'ixg': 0.0, 'c': 0, 'p1': 0, 'gx': 0, 'sxg': 0.0, 'n': 0,
+                                            'gf5': 0, 'ga5': 0, 'tgf5': 0, 'tga5': 0})
+                s['pos'][r['pos']] = s['pos'].get(r['pos'], 0) + 1
+                p = per.get(r['pid'], blank_shooter())
+                o = onice.get(r['pid'], [0, 0, 0, 0])
+                s['toi'] += r['toi']
+                s['ixg'] += p['ixg']
+                s['c'] += p['c']
+                s['p1'] += p['g'] + p['a1']
+                s['gx'] += p['gx']
+                s['sxg'] += sum(p['xs'])
+                s['n'] += len(p['xs'])
+                s['gf5'] += o[2]
+                s['ga5'] += o[3]
+                s['tgf5'] += team5[0]
+                s['tga5'] += team5[1]
+            for pid, x in gstat.items():
+                k = LG.setdefault(pid, {'sa': 0, 'ga': 0, 'xga': 0.0})
+                k['sa'] += x['sa']
+                k['ga'] += x['ga']
+                k['xga'] += x['xga']
+    log(f'  ligan: {len(pdata)} matcher med spelardata ({fetched_fail} saknas)')
+
+    # positionssnitt (krympningen) och fördelningar bland spelare med minst 100 minuter
+    mu = {}
+    for grp in ('F', 'D'):
+        rows = [s for s in L.values() if grp_of(s['pos'])[1] == grp]
+        h = sum(s['toi'] for s in rows) / 3600
+        mu[grp] = {k: (sum(s[k] for s in rows) / h if h else 0) for k in ('ixg', 'c', 'p1')}
+    K = PRIOR_MIN / 60
+    ref = {}
+    for grp in ('F', 'D'):
+        rows = [s for s in L.values() if grp_of(s['pos'])[1] == grp and s['toi'] >= MIN_TOI]
+        d = {'ixg60': [], 'c60': [], 'p160': [], 'fin': [], 'onrel': []}
+        for s in rows:
+            h = s['toi'] / 3600
+            for k, key in (('ixg', 'ixg60'), ('c', 'c60'), ('p1', 'p160')):
+                d[key].append((s[k] + mu[grp][k] * K) / (h + K))
+            d['fin'].append(100 * (s['gx'] - s['sxg']) / (s['n'] + PRIOR_SHOTS))
+            off_f, off_a = s['tgf5'] - s['gf5'], s['tga5'] - s['ga5']
+            if off_f + off_a > 0:
+                on_sh = (s['gf5'] + PRIOR_GOALS / 2) / (s['gf5'] + s['ga5'] + PRIOR_GOALS)
+                d['onrel'].append(100 * (on_sh - off_f / (off_f + off_a)))
+        ref[grp] = {k: pctile_list(v) for k, v in d.items()}
+        ref[grp]['n'] = len(rows)
+    ref['G'] = {'svax': pctile_list(100 * (k['xga'] - k['ga']) / (k['sa'] + PRIOR_SHOTS) for k in LG.values() if k['sa'] >= MIN_SOG_GK)}
+    ref['G']['n'] = len(ref['G']['svax'])
+
+    # ---------- HV71: matchloggar ----------
+    games, skaters, goalies = [], {}, {}
+    missing = 0
+    for gi, gm in enumerate(ctx['games']):
+        g, att, side = gm['g'], gm['att'], gm['side']
+        hvg = out['hv']['games'][gi]
+        games.append({'date': hvg['date'], 'uuid': hvg['uuid'], 'opp': hvg['opp'], 'home': hvg['home'], 'res': hvg['res'],
+                      'gf': hvg['gf'], 'ga': hvg['ga'], 'gf5': hvg['gf5'], 'ga5': hvg['ga5'], 'toi_ok': None})
+        pd = pdata.get(g['uuid'])
+        if not pd:
             missing += 1
             continue
         rows = pd['sk'].get(side) or []
         tot = sum(r['toi'] for r in rows)
-        games[-1]['toi_ok'] = abs(tot - 300 * 60) <= 15 * 60 or tot > 300 * 60   # ÖT och tom kasse ger mer, aldrig mycket mindre
+        games[-1]['toi_ok'] = tot >= 285 * 60
         games[-1]['toi_sum'] = round(tot / 60, 1)
-
-        # Varje HV71-skott: spelare, xG, mål, spelläge
-        per = {}
-        for a in att:
-            if a['side'] != side:
-                continue
-            if a['pid']:
-                p = per.setdefault(str(a['pid']), {'c': 0, 'sog': 0, 'ixg': 0.0, 'ixg5': 0.0, 'g': 0, 'g5': 0, 'gx': 0, 'a1': 0, 'a2': 0, 'xs': []})
-                p['c'] += 1
-                p['sog'] += a['on_goal']
-                p['ixg'] += a['xg']
-                if a['st'] == '5v5' and not a['en']:
-                    p['ixg5'] += a['xg']
-                if a['goal']:
-                    p['g'] += 1
-                    p['g5'] += a['st'] == '5v5' and not a['en']
-                if not a['ps'] and not a['en'] and a['xg'] > 0:
-                    p['xs'].append(round(a['xg'], 3))
-                    p['gx'] += a['goal']
-            if a['goal']:
-                for i, (pid, _pn) in enumerate(a['as'][:2]):
-                    if pid:
-                        p = per.setdefault(str(pid), {'c': 0, 'sog': 0, 'ixg': 0.0, 'ixg5': 0.0, 'g': 0, 'g5': 0, 'gx': 0, 'a1': 0, 'a2': 0, 'xs': []})
-                        p['a1' if i == 0 else 'a2'] += 1
-        # Spelläge för varje mål (för mål på isen i 5 mot 5)
-        state = {}
-        for a in att:
-            if a['goal']:
-                state[(a['p'], a['T'] - (a['p'] - 1) * 1200, a['side'])] = '5v5' if (a['st'] == '5v5' and not a['en']) else a['st']
-        onice = {}
-        for gl in pd['goals']:
-            if gl['p'] >= 5 or gl['p'] <= 0:   # straffläggning (ibland som "period 0")
-                continue
-            st5 = state.get((gl['p'], gl['t'], gl['s'])) == '5v5'
-            hv_scored = gl['s'] == side
-            for pid in (gl['pop'] if hv_scored else gl['nep']):
-                o = onice.setdefault(pid, [0, 0, 0, 0])   # gf, ga, gf5, ga5
-                o[0 if hv_scored else 1] += 1
-                if st5:
-                    o[2 if hv_scored else 3] += 1
-
-        # Kontroller: varje mål i skottlistan ska ha en rad med spelare på isen (3–6 spelare inkl. målvakt),
-        # och varje spelares mål ska stämma med SHL:s egen spelarstatistik.
-        # (SHL:s POP/NEP följer plus/minus-reglerna och jämförs därför inte.)
-        keys = {(gl['p'], gl['t'], gl['s']) for gl in pd['goals'] if gl['p'] < 5 and 3 <= len(gl['pop']) <= 7}
-        games[-1]['chk'] = {
-            'goals_without_onice': sum(1 for k in state if k not in keys),
-            'goal_mismatch': sum(1 for r in rows if r['pos'] != 'GK' and r['g'] != per.get(r['pid'], {}).get('g', 0)),
-        }
+        per, onice, team5, gstat, gtoi, chk = game_parts(g, att, pd, side)
+        games[-1]['chk'] = chk
         for r in rows:
             if r['pos'] == 'GK' or r['toi'] <= 0:
                 continue
-            pid = r['pid']
-            s = skaters.setdefault(pid, {'pid': pid, 'name': r['name'], 'pos': {}, 'log': []})
+            s = skaters.setdefault(r['pid'], {'pid': r['pid'], 'name': r['name'], 'nr': r['nr'], 'pos': {}, 'log': []})
             s['pos'][r['pos']] = s['pos'].get(r['pos'], 0) + 1
             if r['name']:
                 s['name'] = r['name']
-            p = per.get(pid, {})
-            o = onice.get(pid, [0, 0, 0, 0])
-            # [match, istid (s), femma, mål, a1, a2, skottförsök, skott på mål, ixG, ixG 5v5, mål 5v5,
-            #  mål för på isen, mål emot på isen, MF 5v5, ME 5v5, tacklingar, blockerade, tekn vunna, tekn förlorade, utv.min,
+            if r['nr']:
+                s['nr'] = r['nr']
+            p = per.get(r['pid'], blank_shooter())
+            o = onice.get(r['pid'], [0, 0, 0, 0])
+            # [match, istid (s), femma, mål, a1, a2, skottförsök, skott på mål, ixG, (reserv), (reserv),
+            #  MF, ME, MF5, ME5, tacklingar, blockerade, tekn vunna, tekn förlorade, utv.min,
             #  skottens xG (utan straffar och tom kasse), mål på just de skotten]
-            s['log'].append([gi, r['toi'], r['line'], p.get('g', 0), p.get('a1', 0), p.get('a2', 0), p.get('c', 0),
-                             p.get('sog', 0), round(p.get('ixg', 0.0), 3), round(p.get('ixg5', 0.0), 3), p.get('g5', 0),
-                             o[0], o[1], o[2], o[3], r['hits'], r['bks'], r['fow'], r['fol'], r['pim'], p.get('xs', []), p.get('gx', 0)])
-
-        # Målvakter: istid ur målvaktsbytena, skott och xG emot ur skotten
-        gtoi = goalie_toi(g['data']['ev'], side)
-        gnames = {x['pid']: x['name'] for x in pd['gk'].get(side) or []}
-        gstat = {}
-        for a in att:
-            if a['side'] == side or a['en'] or a['blocked'] or a['ps']:
-                continue
-            gk = a['gk']
-            if not gk or gk[0] == '?':
-                continue
-            x = gstat.setdefault(str(gk[0]), {'fa': 0, 'sa': 0, 'ga': 0, 'xga': 0.0, 'var': 0.0, 'sa5': 0, 'ga5': 0, 'xga5': 0.0, 'var5': 0.0})
-            x['fa'] += 1
-            x['sa'] += a['on_goal']
-            x['ga'] += a['goal']
-            x['xga'] += a['xg']
-            x['var'] += a['xg'] * (1 - a['xg'])
-            if a['st'] == '5v5':
-                x['sa5'] += a['on_goal']
-                x['ga5'] += a['goal']
-                x['xga5'] += a['xg']
-                x['var5'] += a['xg'] * (1 - a['xg'])
+            s['log'].append([gi, r['toi'], r['line'], p['g'], p['a1'], p['a2'], p['c'], p['sog'], round(p['ixg'], 3), 0, 0,
+                             o[0], o[1], o[2], o[3], r['hits'], r['bks'], r['fow'], r['fol'], r['pim'], p['xs'], p['gx']])
+        gnr = {x['pid']: x for x in pd['gk'].get(side) or []}
         for pid in set(gtoi) | set(gstat):
-            pid = str(pid)
-            t = gtoi.get(pid) or gtoi.get(int(pid) if pid.isdigit() else pid) or 0
-            x = gstat.get(pid, {'fa': 0, 'sa': 0, 'ga': 0, 'xga': 0.0, 'var': 0.0, 'sa5': 0, 'ga5': 0, 'xga5': 0.0, 'var5': 0.0})
+            t = gtoi.get(pid, 0)
+            x = gstat.get(pid, {'fa': 0, 'sa': 0, 'ga': 0, 'xga': 0.0, 'var': 0.0})
             if t <= 0 and x['fa'] == 0:
                 continue
-            gname = gnames.get(pid) or next((a['gk'][1] for a in att if a['gk'] and str(a['gk'][0]) == pid), '')
-            k = goalies.setdefault(pid, {'pid': pid, 'name': gname, 'log': []})
-            # [match, istid (s), skott ej blockerade, skott på mål, insläppta, xG emot, varians, SoG 5v5, insl 5v5, xG 5v5, varians 5v5]
-            k['log'].append([gi, t, x['fa'], x['sa'], x['ga'], round(x['xga'], 3), round(x['var'], 3),
-                             x['sa5'], x['ga5'], round(x['xga5'], 3), round(x['var5'], 3)])
+            info = gnr.get(pid, {})
+            gname = info.get('name') or next((a['gk'][1] for a in att if a['gk'] and str(a['gk'][0]) == pid), '')
+            k = goalies.setdefault(pid, {'pid': pid, 'name': gname, 'nr': info.get('nr', 0), 'log': []})
+            if info.get('nr'):
+                k['nr'] = info['nr']
+            # [match, istid (s), skott ej blockerade, skott på mål, insläppta, xG emot, varians]
+            k['log'].append([gi, t, x['fa'], x['sa'], x['ga'], round(x['xga'], 3), round(x['var'], 3)])
 
     season_toi = fetch_season_toi(B, len(games), log)
     sk_out = []
     for s in skaters.values():
-        pos = max(s['pos'], key=s['pos'].get)
-        row = {'pid': s['pid'], 'name': s['name'], 'pos': pos, 'grp': 'D' if pos in ('LD', 'RD', 'D') else 'F', 'log': s['log']}
+        pos, grp = grp_of(s['pos'])
+        row = {'pid': s['pid'], 'name': s['name'], 'nr': s['nr'], 'pos': pos, 'grp': grp, 'log': s['log']}
         if s['name'] in season_toi:
             row['season'] = season_toi[s['name']]
         sk_out.append(row)
     sk_out.sort(key=lambda s: -sum(x[1] for x in s['log']))
     gk_out = sorted(goalies.values(), key=lambda k: -sum(x[1] for x in k['log']))
     res = {
-        'updated': out['updated'], 'season': season, 'team': out['team'],
+        'updated': out['updated'], 'season': out['season'], 'team': out['team'],
         'games': games, 'skaters': sk_out, 'goalies': gk_out, 'missing_games': missing,
+        'league': {'games': len(pdata), 'mu': {k: {kk: round(vv, 4) for kk, vv in v.items()} for k, v in mu.items()},
+                   'ref': ref, 'prior': {'min': PRIOR_MIN, 'shots': PRIOR_SHOTS, 'goals': PRIOR_GOALS},
+                   'min_toi': MIN_TOI // 60, 'min_sog_gk': MIN_SOG_GK},
         'xg_model': {'mode': out['model']['mode'], 'auc': (out['model'].get('test') or {}).get('auc')},
     }
     path = os.path.join(B.ROOT, 'data', 'hv71', 'players.json')
@@ -271,4 +340,22 @@ def run(B, hv_ctx, out, log):
     except Exception:  # noqa: BLE001
         pass
     B.save_json(path, res)
-    log(f'Spelarsidan: {len(sk_out)} utespelare, {len(gk_out)} målvakter, {len(games)} matcher ({missing} utan spelardata)')
+    log(f'Spelarsidan: {len(sk_out)} utespelare, {len(gk_out)} målvakter, {len(games)} matcher; '
+        f'ligajämförelse {ref["F"]["n"]} forwards, {ref["D"]["n"]} backar, {ref["G"]["n"]} målvakter')
+
+
+def fetch_season_toi(B, n_games, log):
+    """Säsongens istid per match, i powerplay och boxplay (SHL:s egen statistik, bara hela säsongen)."""
+    try:
+        ssgt = B.get('/sports-v2/season-series-game-types-filter').get('ssgtUuid')
+        d = B.get('/statistics-v2/stats-info/players_timeOnIce', {'ssgtUuid': ssgt, 'count': 1000})
+        rows = [x for x in (d or [{}])[0].get('stats', []) if (x.get('info') or {}).get('teamCode') == B.CONFIG['team_code']]
+    except Exception as e:  # noqa: BLE001
+        log('  säsongsistid saknas:', e)
+        return {}
+    if not rows or max(int(x.get('GP') or 0) for x in rows) > n_games:
+        log('  säsongsistiden verkar gälla en annan säsong, används inte')
+        return {}
+    return {(x['info'].get('fullName') or '').strip(): {
+        'gp': int(x.get('GP') or 0), 'toi': toi_sec(x.get('TOI_GP')),
+        'pp': toi_sec(x.get('PPTOI_GP')), 'sh': toi_sec(x.get('SHTOI_GP'))} for x in rows}
