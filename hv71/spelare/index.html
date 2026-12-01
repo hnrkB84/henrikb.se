@@ -635,7 +635,7 @@ function measuringStick(rows) {
     <div class="msc"><span class="dim">Bäst i HV71</span><b>${hvb ? fmt(hvb.v) : '–'}</b><span class="msn">${hvb ? esc(short(hvb.name)) : ''}</span></div></div>`;
   const seg = [['F', 'Forwards'], ['D', 'Backar']].map(([k, l]) => `<button type="button" data-ms="${k}" aria-pressed="${g === k}">${l}</button>`).join('');
   return `<div class="ms"><div class="mshead"><b>Måttstock</b><span class="seg small" role="group" aria-label="Position">${seg}</span></div>
-    ${row('Istid per match', tp.toi.avg * 60, tp.toi.best && {...tp.toi.best, v: tp.toi.best.v * 60}, hvBest(a => a.toi / a.gp), mmss)}
+    ${row('Istid per match', tp.toi.avg, tp.toi.best, hvBest(a => a.toi / a.gp), mmss)}
     ${row('Poäng per 60 min', tp.pts60.avg, tp.pts60.best, hvBest(a => a.pts / a.h), v => nf(v, 1))}
     ${row('Egna skott per 60', tp.xg60.avg, tp.xg60.best, hvBest(a => a.ixg / a.h), v => nf(v, 2))}
     ${row('Insläppta per 60', tp.ga60.avg, tp.ga60.best, hvBest(a => a.ga5 / a.h, true), v => nf(v, 1))}
@@ -880,7 +880,7 @@ function openPlayer(pid) {
 
   $('pBox').innerHTML = `<div class="mhead"><div><div class="mdate">${esc(POSNAME[s.pos] || GRPNAME[s.grp])} · ${a.gp} matcher · hela säsongen</div><h2 id="pTitle">${s.nr ? `<span class="nr big">${s.nr}</span>` : ''}${esc(s.name)}</h2></div><button class="close" id="pClose" aria-label="Stäng">×</button></div>
     <div class="tiles small">
-      <div class="tile"><div class="lbl">Istid per match</div><div class="val">${mmss(a.toi / a.gp)}</div><div class="sub">SHL-snitt ${mmss(TOP[s.grp].toi.avg * 60)}${se ? ` · PP ${mmss(se.pp)} · BP ${mmss(se.sh)}` : ''}</div></div>
+      <div class="tile"><div class="lbl">Istid per match</div><div class="val">${mmss(a.toi / a.gp)}</div><div class="sub">SHL-snitt ${mmss(TOP[s.grp].toi.avg)}${se ? ` · PP ${mmss(se.pp)} · BP ${mmss(se.sh)}` : ''}</div></div>
       <div class="tile"><div class="lbl">Poäng per 60</div><div class="val">${nf(a.pts / a.h, 1)}${a.ok ? arrowOf(EB[s.grp].pts, a.pts / a.h, TOP[s.grp].pts60.avg / a.h) : ''}</div><div class="sub">${a.g} mål, ${a.a1 + a.a2} assist · SHL-snitt ${nf(TOP[s.grp].pts60.avg, 1)}</div></div>
       <div class="tile"><div class="lbl">Egna skott per 60</div><div class="val">${nf(a.ixg / a.h, 2)}${a.ok ? arrowOf(EB[s.grp].off, a.ixg / a.h, a.xs2 / (a.h * a.h)) : ''}</div><div class="sub">SHL-snitt ${nf(TOP[s.grp].xg60.avg, 2)} · ${a.gx} mål på ${nf(cx, 1)} förväntade</div></div>
       <div class="tile"><div class="lbl">Insläppta per 60</div><div class="val">${nf(a.ga5 / a.h, 1)}${a.ok ? arrowOf(EB[s.grp].ga, a.ga5 / a.h, TOP[s.grp].ga60.avg / a.h, true) : ''}</div><div class="sub">${a.ga5} mål emot på isen (5 mot 5) · SHL-snitt ${nf(TOP[s.grp].ga60.avg, 1)}</div></div>
