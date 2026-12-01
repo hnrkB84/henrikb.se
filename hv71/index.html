@@ -164,7 +164,7 @@ const CONFIG = {
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nf = (v, d = 1) => v == null || isNaN(v) ? '–' : Number(v).toLocaleString('sv-SE', {minimumFractionDigits: d, maximumFractionDigits: d});
-const pc = (v, d = 0) => v == null ? '–' : nf(v * 100, d) + ' %';
+const pc = (v, d = 0) => v == null ? '–' : (d === 0 && v < 0.005) ? '<1 %' : (d === 0 && v > 0.995) ? '>99 %' : nf(v * 100, d) + ' %';
 const sg = (v, d = 1) => v == null ? '–' : (v > 0 ? '+' : '') + nf(v, d);
 const cls = v => v > 0.05 ? 'pos' : v < -0.05 ? 'neg' : '';
 const MON = ['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
@@ -204,7 +204,7 @@ function secPrognos(d) {
   const played = d.games_played_league, total = d.games_total_league;
   const tiles = z.map((zz, i) => tileHtml(
     `${zz[2]} <span style="opacity:.7">(plats ${zz[0]}–${zz[1]})</span>`,
-    pc(me.zones[i]), '', '', i === 0 || i === z.length - 1)).join('');
+    pc(me.zones[i]), '', '')).join('');
   return `<section id="prognos">
     <h2>Var hamnar HV71?</h2>
     <p class="lead">Resten av grundserien har spelats ${nf(d.sims, 0)} gånger i datorn, med varje lags styrka och osäkerheten i den. ${played} av ${total} matcher är spelade. Prognosen: <b style="color:var(--cream)">${nf(me.proj, 0)} poäng</b> (8 av 10 simuleringar hamnar mellan ${nf(me.proj_lo, 0)} och ${nf(me.proj_hi, 0)}).</p>
@@ -384,8 +384,8 @@ function drawShots(d, view) {
   // skott: minsta först så att mål och farliga chanser hamnar överst
   const list = shots.filter(s => s[0] != null && s[0] <= Lmax && s[0] >= -4).sort((a, b) => a[3] - b[3] || a[2] - b[2]);
   list.forEach((s, i) => {
-    const r = 3 + Math.sqrt(s[2]) * 16;
-    g += S('circle', {cx: sx(s[1]).toFixed(1), cy: sy(s[0]).toFixed(1), r: r.toFixed(1), fill: s[3] ? col : 'none', 'fill-opacity': s[3] ? .95 : 0, stroke: col, 'stroke-opacity': s[3] ? 1 : .55, 'stroke-width': s[3] ? 2 : 1.3, 'data-i': i, class: 'shot'});
+    const r = 2.5 + Math.sqrt(s[2]) * 15;
+    g += S('circle', {cx: sx(s[1]).toFixed(1), cy: sy(s[0]).toFixed(1), r: r.toFixed(1), fill: s[3] ? col : 'none', 'fill-opacity': s[3] ? .95 : 0, stroke: col, 'stroke-opacity': s[3] ? 1 : .45, 'stroke-width': s[3] ? 2 : 1.2, 'data-i': i, class: 'shot'});
   });
   host.innerHTML = S('svg', {viewBox: `-4 0 ${W * 20 + 8} ${H}`, role: 'img', 'aria-label': view === 'for' ? 'Skottkarta för HV71:s skott' : 'Skottkarta för motståndarnas skott mot HV71'}, g);
   host.querySelectorAll('.shot').forEach(c => {
@@ -399,13 +399,13 @@ function drawShots(d, view) {
 }
 
 /* ---------- sorterbara tabeller ---------- */
-function sortable(id, rows, cols, defKey, rowCls) {
-  const host = $(id); let key = defKey, asc = false;
+function sortable(id, rows, cols, defKey, rowCls, defAsc = false) {
+  const host = $(id); let key = defKey, asc = defAsc;
   const render = () => {
     const sorted = [...rows].sort((a, b) => { const x = a[key], y = b[key]; if (x == null) return 1; if (y == null) return -1; return (typeof x === 'string' ? x.localeCompare(y, 'sv') : x - y) * (asc ? 1 : -1); });
     host.innerHTML = `<table><thead><tr>${cols.map(c => `<th${c.k ? ` data-k="${c.k}"` : ''} class="${c.l ? 'l ' : ''}${c.hide ? 'hide-s ' : ''}${c.k === key ? 'on' + (asc ? ' asc' : '') : ''}" ${c.t ? `title="${c.t}"` : ''}>${c.h}</th>`).join('')}</tr></thead>
       <tbody>${sorted.map(r => `<tr class="${rowCls ? rowCls(r) : ''}">${cols.map(c => `<td class="${c.l ? 'l ' : ''}${c.hide ? 'hide-s ' : ''}${c.cl ? c.cl(r) : ''}">${c.f(r)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-    host.querySelectorAll('th[data-k]').forEach(th => th.onclick = () => { const k = th.dataset.k; if (k === key) asc = !asc; else { key = k; asc = typeof rows[0][k] === 'string'; } render(); });
+    host.querySelectorAll('th[data-k]').forEach(th => th.onclick = () => { const k = th.dataset.k; if (k === key) asc = !asc; else { key = k; asc = typeof rows[0][k] === 'string' || k === 'pos'; } render(); });
   };
   render();
 }
@@ -472,7 +472,7 @@ function drawCal(d) {
   }
   g += S('text', {x: (L + W - R) / 2, y: H, 'text-anchor': 'middle'}, 'Modellens sannolikhet');
   g += S('line', {x1: x(0), y1: y(0), x2: x(top), y2: y(top), stroke: 'rgba(244,246,250,.4)', 'stroke-width': 1});
-  g += S('text', {x: x(top) - 4, y: y(top) + 16, 'text-anchor': 'end'}, 'perfekt träff');
+  g += S('text', {x: x(top * .55) - 8, y: y(top * .55) - 8, 'text-anchor': 'end'}, 'perfekt träff');
   c.forEach((p, i) => g += S('circle', {cx: x(p.pred), cy: y(p.obs), r: 5, fill: css('--c-hv'), stroke: css('--raise'), 'stroke-width': 2, 'data-i': i, class: 'cal'}));
   host.insertAdjacentHTML('beforeend', S('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Kalibrering: modellens sannolikhet mot faktisk målandel'}, g) + '<p class="note">Lodrätt: andel av skotten som faktiskt blev mål. Prickar nära linjen betyder att modellen träffar rätt nivå.</p>');
   host.querySelectorAll('.cal').forEach(el => { const p = c[+el.dataset.i];
@@ -535,7 +535,7 @@ async function start() {
     {h: 'Prognos P', k: 'proj', f: r => nf(r.proj, 0)},
     {h: 'Topp 6', k: 'z0', f: r => pc(r.zones[0])},
     {h: 'Play Out', k: 'zl', f: r => pc(r.zones[r.zones.length - 1])}
-  ].map(c => c), 'pos', r => (r.hv ? 'me ' : '') + (zoneEnds.includes(r.pos) && r.pos < d.table.length ? 'zone-sep' : ''));
+  ].map(c => c), 'pos', r => (r.hv ? 'me ' : '') + (zoneEnds.includes(r.pos) && r.pos < d.table.length ? 'zone-sep' : ''), true);
 }
 start();
 </script>

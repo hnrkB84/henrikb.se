@@ -42,7 +42,9 @@ CONFIG = {
     'sims': 10000,                          # antal simulerade säsonger
     'prior_sd': 0.15,                       # hur mycket lagstyrkan krymps mot ligasnittet
     'goal_weight': 0.5,                     # lagstyrka: andel mål (resten xG)
-    'rebound_sec': 3,                       # skott inom så här många sekunder efter förra = retur
+    'rebound_sec': 3,
+    'min_shots_current': 3000,              # färre skott än så i år: använd tidigare säsongers modell
+    'folds': 5,                             # korsvalidering, grupperad per match                       # skott inom så här många sekunder efter förra = retur
     'rolling': 10,                          # glidande fönster för formkurvan (matcher)
     'refetch_hours': 36,                    # nyss spelade matcher hämtas om (SHL rättar ibland i efterhand)
     'sleep': 0.25,                          # paus mellan anrop, var snäll mot shl.se
@@ -362,6 +364,21 @@ def build_attempts(g):
             act = [p for p in active(opp, T) if p['kind'] == 'mi']
             if act:
                 min(act, key=lambda p: p['end'])['end'] = T
+
+    # Antal powerplaylägen per lag: varje gång ett lag går från inget till numerärt överläge
+    end_T = max([e['T'] for e in ev] + [3600])
+    cuts = sorted({0, end_T} | {p['start'] for s_ in pens for p in pens[s_]} | {p['end'] for s_ in pens for p in pens[s_]})
+    cuts = [c for c in cuts if 0 <= c <= end_T]
+    pp_opps = {'h': 0, 'a': 0}
+    prev_adv = {'h': False, 'a': False}
+    for c0, c1 in zip(cuts, cuts[1:]):
+        mid = (c0 + c1) / 2
+        nh, na = len(active('h', mid)), len(active('a', mid))
+        for side, adv in (('h', na > nh), ('a', nh > na)):
+            if adv and not prev_adv[side]:
+                pp_opps[side] += 1
+            prev_adv[side] = adv
+    g['pp_opps'] = pp_opps
     return out
 
 
@@ -680,6 +697,8 @@ def main():
     ps_xg = (ps_goals + 3) / (ps_n + 10)   # straffar: observerad andel, lätt krympt mot 30 %
     train_eval = evaluate([sigmoid(sum(c * f for c, f in zip(coef, x))) for x in train_X], train_y, base_rate)
 
+    prior_coef = coef
+
     # --- Den här säsongen
     games = load_games(cur, schedule(cur['uuid'], series, regular), with_teamstats=True)
     teams_ref = {}
@@ -706,6 +725,36 @@ def main():
     played.sort(key=lambda g: g['start'])
     rating_obs = []
 
+    # --- xG för årets skott. SHL:s koordinater kan skilja mellan säsonger, så modellen
+    # tränas på årets matcher med korsvalidering: varje match får sin xG från en modell
+    # som tränats på de andra matcherna (grupperat per match, inget läckage).
+    att_by_game = {}
+    for g in played:
+        if g.get('data'):
+            a_ = attempts_safe(g)
+            if a_ is not None:
+                att_by_game[g['uuid']] = a_
+    cur_rows = [(gid, a) for gid, al in att_by_game.items() for a in al if model_shot(a)]
+    xg_mode = 'cv'
+    if len(cur_rows) >= CONFIG['min_shots_current']:
+        gids = sorted(att_by_game)
+        fold_of = {gid: i % CONFIG['folds'] for i, gid in enumerate(gids)}
+        for k in range(CONFIG['folds']):
+            tr_rows = [(feats(a), int(a['goal'])) for gid, a in cur_rows if fold_of[gid] != k]
+            ck = fit_logistic([x for x, _ in tr_rows], [y for _, y in tr_rows])
+            for gid, a in cur_rows:
+                if fold_of[gid] == k:
+                    a['xg_m'] = predict(ck, a)
+        coef = fit_logistic([feats(a) for _, a in cur_rows], [int(a['goal']) for _, a in cur_rows])
+    else:
+        xg_mode = 'prior'
+        for _, a in cur_rows:
+            a['xg_m'] = predict(prior_coef, a)
+    # jämförelse: hur hade förra säsongernas modell klarat i år?
+    prior_on_current = evaluate([predict(prior_coef, a) for _, a in cur_rows], [int(a['goal']) for _, a in cur_rows], base_rate) if cur_rows else None
+    log(f'xG-läge: {xg_mode}, {len(cur_rows)} skott i år')
+    pp_check = [0, 0]
+
     for g in played:
         H, A = g['home']['uuid'], g['away']['uuid']
         # tabell från resultaten
@@ -724,17 +773,17 @@ def main():
                 t['pts'] += 1 if extra else 0
         if not g.get('data'):
             continue
-        att = attempts_safe(g)
+        att = att_by_game.get(g['uuid'])
         if att is None:
             continue
-        per_side = {s: {k: 0.0 for k in ('c', 'f', 's', 'g', 'xg', 'c5', 'f5', 's5', 'g5', 'xg5', 'reg_g', 'reg_xg')}
+        per_side = {s: {k: 0.0 for k in ('c', 'f', 's', 'g', 'xg', 'c5', 'f5', 's5', 'g5', 'xg5', 'reg_g', 'reg_xg', 'ppg')}
                     for s in 'ha'}
         xg_list = {'h': [], 'a': []}
         for a in att:
             if a['ps']:
                 xg = ps_xg
             elif model_shot(a):
-                xg = predict(coef, a)
+                xg = a['xg_m']
                 eval_pred.append(xg)
                 eval_y.append(1 if a['goal'] else 0)
             else:
@@ -746,6 +795,7 @@ def main():
             s['s'] += a['on_goal']
             s['g'] += a['goal']
             s['xg'] += xg
+            s['ppg'] += a['goal'] and a['st'] == 'PP'
             if a['p'] <= 3:
                 s['reg_g'] += a['goal'] and not a['en']
                 s['reg_xg'] += xg
@@ -757,6 +807,10 @@ def main():
                 s['s5'] += a['on_goal']
                 s['g5'] += a['goal']
                 s['xg5'] += xg
+        ts_h = (g['data'].get('ts') or {}).get('h') or {}
+        if ts_h.get('G') == g['hs'] and ts_h.get('SOG') is not None:
+            pp_check[0] += 1
+            pp_check[1] += (int(per_side['h']['s']) == ts_h['SOG'])
         for side, me in (('h', H), ('a', A)):
             o = 'a' if side == 'h' else 'h'
             t = T[me]
@@ -766,13 +820,11 @@ def main():
                                 ('gf5', 'ga5', 'g5'), ('xgf5', 'xga5', 'xg5')):
                 t[k1] += m[src]
                 t[k2] += th[src]
-            ts = (g['data'].get('ts') or {})
-            if ts.get(side) and ts.get(o):
-                t['ts_games'] += 1
-                t['ppg'] += ts[side].get('PPG') or 0
-                t['ppo'] += ts[side].get('PPOpp') or 0
-                t['ppga'] += ts[o].get('PPG') or 0
-                t['ppoa'] += ts[o].get('PPOpp') or 0
+            # powerplay ur matchhändelserna (SHL:s egen summering är bara pålitlig för hemmalaget)
+            t['ppg'] += m['ppg']
+            t['ppo'] += g['pp_opps'][side]
+            t['ppga'] += th['ppg']
+            t['ppoa'] += g['pp_opps'][o]
             w = CONFIG['goal_weight']
             rating_obs.append({'att': me, 'def': H if me == A else A, 'home': side == 'h',
                                'y': w * m['reg_g'] + (1 - w) * m['reg_xg']})
@@ -799,7 +851,7 @@ def main():
                 'gf': my_score, 'ga': their_score, 'res': ('V' if won else 'F') + ('ÖT' if g['ot'] and not g['so'] else 'SL' if g['so'] else ''),
                 'pts': (2 if (g['ot'] or g['so']) else 3) if won else (1 if (g['ot'] or g['so']) else 0),
                 'sf': int(per_side[side]['s']), 'sa': int(per_side[o]['s']),
-                'sf_official': (ts.get(side) or {}).get('SOG'), 'sa_official': (ts.get(o) or {}).get('SOG'),
+
                 'cf': int(per_side[side]['c']), 'ca': int(per_side[o]['c']),
                 'xgf': r(per_side[side]['xg']), 'xga': r(per_side[o]['xg']),
                 'xgf5': r(per_side[side]['xg5']), 'xga5': r(per_side[o]['xg5']),
@@ -834,7 +886,7 @@ def main():
                         shotmap['for'].append([r(a['x'], 1), r(a['y'], 1), r(a['xg'], 3), int(a['goal']), a['st'], g['start'][:10]])
                 else:
                     gk = a['gk']
-                    if gk and not a['en'] and not a['blocked'] and not a['ps']:
+                    if gk and gk[0] != '?' and not a['en'] and not a['blocked'] and not a['ps']:
                         gl = goalies.setdefault(gk[0], {'name': gk[1], 'sa': 0, 'ga': 0, 'xga': 0.0, 'fa': 0, 'games': set(),
                                                         'sa5': 0, 'ga5': 0, 'xga5': 0.0})
                         gl['fa'] += 1
@@ -990,8 +1042,10 @@ def main():
         'zones': CONFIG['zones'], 'sims': CONFIG['sims'], 'skipped_games': len(SKIPPED),
         'model': {
             'features': FEATURES, 'coef': [r(c, 4) for c in coef],
-            'train': {'seasons': [s['label'] for s in seasons[1:]], 'games': train_games, **(train_eval or {})},
+            'prior': {'seasons': [s['label'] for s in seasons[1:]], 'games': train_games, **(train_eval or {})},
             'test': model_eval, 'ps_xg': r(ps_xg, 3), 'base_rate': r(base_rate, 4),
+            'mode': xg_mode, 'folds': CONFIG['folds'], 'prior_on_current': prior_on_current,
+            'sog_match': {'games': pp_check[0], 'exact': pp_check[1]},
             'rebound_sec': CONFIG['rebound_sec'],
         },
         'ratings': {'home_adv': r(math.exp(b[1]), 3), 'mu': r(math.exp(b[0]), 3), 'prior_sd': CONFIG['prior_sd'],

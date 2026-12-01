@@ -137,6 +137,11 @@ html.hv .feed li.hv a{background:none;box-shadow:none;margin:0;padding:22px 0;bo
 .pagehead h1{font:600 clamp(32px,5vw,44px)/1.1 var(--serif);margin:0 0 8px}
 .pagehead p{margin:0;color:var(--sage)}
 
+.statlink{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:20px;padding:14px 18px;border:1px solid var(--sun);border-radius:10px;text-decoration:none;color:var(--sage);font-size:15px;line-height:1.4;max-width:460px}
+.statlink b{color:var(--cream);font-size:17px}
+.statlink span:last-child{color:var(--sun);font-size:22px}
+.statlink:hover{background:var(--raise)}
+
 /* ---------- Ett inlägg ---------- */
 .post{max-width:640px;padding:36px 0 64px}
 .back{display:inline-block;color:var(--sage);text-decoration:none;font-size:15px;margin-bottom:28px}
@@ -350,7 +355,8 @@ function viewTag(posts,tag){
   const intro=Object.entries(CONFIG.intros).find(([k])=>same(k,tag));
   const projects=hits.filter(p=>p.kind==='projekt'), list=hits.filter(p=>p.kind!=='projekt');
   document.title=name+' – henrikb.se';
-  return `<div class="pagehead"><h1>${esc(name)}</h1>${intro?`<p>${esc(intro[1])}</p>`:''}</div>
+  const stats=same(tag,'HV71')?`<a class="statlink" href="hv71/"><span><b>HV71 i siffror</b><br>xG, skottkarta, form och prognos. Uppdateras efter varje match.</span><span aria-hidden="true">→</span></a>`:'';
+  return `<div class="pagehead"><h1>${esc(name)}</h1>${intro?`<p>${esc(intro[1])}</p>`:''}${stats}</div>
     <section class="block">${feed(list)}</section>
     ${projects.length?`<section class="block"><h2>Projekt</h2>${projectList(projects)}</section>`:''}`;
 }
