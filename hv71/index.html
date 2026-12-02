@@ -69,6 +69,7 @@ section{padding:0 0 52px}
 .card ul{margin:0 0 14px;padding:0;list-style:none;color:var(--sage);font-size:14.5px;line-height:1.45}
 .card li{padding-left:16px;position:relative;margin:3px 0}
 .card li::before{content:"";position:absolute;left:2px;top:.6em;width:6px;height:6px;border-radius:50%;background:var(--sun)}
+.card.wide{grid-column:1/-1}
 .card .go{margin-top:auto;color:var(--sun);font-weight:600;font-size:15px}
 
 .words{display:grid;gap:10px}
@@ -116,7 +117,7 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px;display:flex;justify
   <a class="live" id="live" href="live/" hidden></a>
 
   <section>
-    <h2>Fyra delar</h2>
+    <h2>Fem delar</h2>
     <p class="lead">Välj vad du vill titta på. Samma flikrad finns högst upp på varje del, så du kan hoppa mellan dem.</p>
     <div class="cards">
       <a class="card" href="laget/">
@@ -146,6 +147,13 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px;display:flex;justify
         <p class="what">Kvällens match live, eller valfri match i efterhand.</p>
         <ul><li>Skottkartan för hela matchen eller en period</li><li>De viktigaste siffrorna på ett ställe</li><li>Mål, utvisningar och farligaste chanserna</li></ul>
         <span class="go">Till matchen →</span>
+      </a>
+      <a class="card wide" href="prognos/">
+        <svg viewBox="0 0 54 54" aria-hidden="true"><rect x="1" y="1" width="52" height="52" rx="13" fill="#1A3563"/><rect x="11" y="30" width="6" height="12" rx="2" fill="#A9B6CC" opacity=".6"/><rect x="20" y="22" width="6" height="20" rx="2" fill="#FCD213"/><rect x="29" y="15" width="6" height="27" rx="2" fill="#FCD213"/><rect x="38" y="26" width="6" height="16" rx="2" fill="#A9B6CC" opacity=".6"/></svg>
+        <h3>Prognos</h3>
+        <p class="what">Var hamnar HV71 när grundserien är slut? En beräkning av vad som är troligt, inte ett facit.</p>
+        <ul><li>Chansen för kvartsfinal, play in och Play Out</li><li>Alla lag sorterade på prognosen</li></ul>
+        <span class="go">Till prognosen →</span>
       </a>
     </div>
   </section>
