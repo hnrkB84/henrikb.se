@@ -793,7 +793,7 @@ function secTekningar(rows, idx, one) {
   const hvI = teams.findIndex(x => x.team === F0.hv), hvT = teams[hvI];
   const per = idx.map(i => { let w = 0, l = 0; SK.forEach(s => s.log.forEach(r => { if (r[L.gi] === i) { w += r[L.fow]; l += r[L.fol]; } })); return {i, w, l}; });
   const selW = per.reduce((a, x) => a + x.w, 0), selL = per.reduce((a, x) => a + x.l, 0);
-  const team = hvT ? rankBar('HV71 i år', {r: hvI + 1, n: teams.length}, `${nf(100 * hvT.p, 1)} % vunna (${hvT.w} av ${hvT.w + hvT.l}) · bäst: ${esc(teams[0].team)} ${nf(100 * teams[0].p, 1)} %`) : '';
+  const team = hvT ? rankBar('HV71 i år', {r: hvI + 1, n: teams.length}, `${nf(100 * hvT.p, 1)} % vunna (${hvT.w} av ${hvT.w + hvT.l}) · bäst i SHL: ${esc(teams[0].team)} ${nf(100 * teams[0].p, 1)} %`) : '';
   const sel = idx.length < G.length ? `<p class="note">I urvalet (${esc(selLabel(idx))}): ${selW + selL ? nf(100 * selW / (selW + selL), 1) + ' % vunna' : '–'} av ${selW + selL} tekningar.</p>` : '';
   // spelare
   const pl = rows.map(r => {
@@ -808,14 +808,15 @@ function secTekningar(rows, idx, one) {
       <p><b>Plats</b> räknas bland SHL:s ${F0.n} spelare med minst ${F0.min} tekningar i år. Den som tagit få dras mot 50 %, så att några lyckade tekningar inte räcker till toppen. SHL visar inte var på isen tekningarna tas.</p></div>
     <h3>Laget</h3>${team}${sel}
     ${idx.length > 1 ? `<div class="chart" id="fochart"></div>` : ''}
-    <h3>Spelarna</h3><div class="folist">${pl.length ? pl.map(prow).join('') : '<p class="none">Inga tekningar i urvalet.</p>'}</div>
-    ${readit(best)}</section>`;
+    <h3>Spelarna</h3><div class="folist">${pl.filter(x => x.n >= F0.min).map(prow).join('') || '<p class="none">Ingen har tagit minst ' + F0.min + ' tekningar i urvalet.</p>'}</div>
+    ${pl.some(x => x.n < F0.min) ? `<p class="note">Färre än ${F0.min} tekningar, ingen placering: ${pl.filter(x => x.n < F0.min).map(x => `${esc(x.name.split(' ').slice(-1)[0])} ${x.n} (${nf(100 * x.p, 0)} %)`).join(', ')}.</p>` : ''}
+    ${best ? `<p class="note">${best}</p>` : ''}</section>`;
 }
 function foChart() {
   const idx = gameSet(), labels = idx.map(i => dShort(G[i].date));
   const pts = idx.map((i, n) => { let w = 0, l = 0; SK.forEach(s => s.log.forEach(r => { if (r[L.gi] === i) { w += r[L.fow]; l += r[L.fol]; } })); return w + l ? [n, 100 * w / (w + l)] : null; });
   const roll = pts.map((p, n) => { const win = pts.slice(Math.max(0, n - 4), n + 1).filter(Boolean); return p && win.length ? [n, win.reduce((a, q) => a + q[1], 0) / win.length] : null; });
-  return lineSvg([{name: 'Match', col: css('--c-hv'), dash: '', pts, dots: true}, {name: 'Snitt senaste 5', col: css('--cream'), dash: '', pts: roll}], labels, '% vunna tekningar', v => nf(v, 1) + ' %', idx);
+  return lineSvg([{name: 'Match', col: css('--c-hv'), dash: '', pts, dots: true}, {name: 'Snitt senaste 5', col: css('--cream'), dash: '', pts: roll}], labels, '% vunna tekningar', v => nf(v, 1) + ' %', idx, {ref: 50, step: 10, y0: 30, y1: 70});
 }
 /* ---------- 5 Form ---------- */
 function formOf(s, N) {
@@ -916,14 +917,15 @@ function gkChart() {
   }).filter(s => s.pts.some(Boolean));
   return lineSvg(series, idx.map(i => dShort(G[i].date)), 'räddade över förväntat (mål)', v => sg(v), idx);
 }
-function lineSvg(series, labels, ylab, fmt, idx) {
+function lineSvg(series, labels, ylab, fmt, idx, opt = {}) {
   const W = chartW(), H = W < 600 ? 240 : 280, m = {l: 46, r: 16, t: 14, b: 34};
-  const vals = series.flatMap(s => s.pts.filter(Boolean).map(p => p[1])).concat([0]);
+  const vals = series.flatMap(s => s.pts.filter(Boolean).map(p => p[1])).concat([opt.ref ?? 0]);
   let y0 = Math.min(...vals), y1 = Math.max(...vals); const pad = Math.max(0.5, (y1 - y0) * 0.1); y0 -= pad; y1 += pad;
+  if (opt.y0 != null) y0 = Math.min(opt.y0, y0 + pad); if (opt.y1 != null) y1 = Math.max(opt.y1, y1 - pad);
   const n = labels.length, X = i => m.l + (n > 1 ? i / (n - 1) : .5) * (W - m.l - m.r), Y = v => m.t + (y1 - v) / (y1 - y0) * (H - m.t - m.b);
-  const step = (y1 - y0) > 12 ? 4 : (y1 - y0) > 5 ? 2 : 1;
+  const step = opt.step || ((y1 - y0) > 40 ? 10 : (y1 - y0) > 12 ? 4 : (y1 - y0) > 5 ? 2 : 1);
   let g = '';
-  for (let v = Math.ceil(y0 / step) * step; v <= y1; v += step) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 0 ? 'rgba(244,246,250,.35)' : css('--grid')}"/><text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`;
+  for (let v = Math.ceil(y0 / step) * step; v <= y1; v += step) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === (opt.ref ?? 0) ? 'rgba(244,246,250,.35)' : css('--grid')}"/><text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`;
   const every = Math.ceil(n / (W < 600 ? 4 : 8));
   labels.forEach((l, i) => { if (i % every === 0 || i === n - 1) g += `<text x="${X(i)}" y="${H - m.b + 18}" text-anchor="middle">${l}</text>`; });
   const paths = series.map(s => {
