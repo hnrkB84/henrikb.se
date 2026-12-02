@@ -348,6 +348,7 @@ details.more>summary{background:var(--raise);border-radius:12px;padding:14px 18p
 .namebtn:hover{color:var(--sun);border-color:var(--sun)}
 @media (max-width:640px){.formgrid{grid-template-columns:1fr}.hb{grid-template-columns:150px 1fr 44px;font-size:13px;gap:8px}.hb .n small{display:none}}
 @media (max-width:640px){.pagetabs{flex-wrap:wrap}.pagetabs a{padding:8px 11px;font-size:14px}}
+.crumb{display:inline-block;font-size:14px;color:var(--sage);text-decoration:none;margin:0 0 10px}.crumb:hover{color:var(--cream)}
 </style>
 </head>
 <body>
@@ -358,7 +359,8 @@ details.more>summary{background:var(--raise);border-radius:12px;padding:14px 18p
   </header>
 
   <div class="pagehead">
-    <nav class="pagetabs" aria-label="HV71 i siffror"><a href="../">Laget</a><a href="./" aria-current="page">Spelarna</a><a href="../skott/">Skotten</a><a href="../live/">Matchen</a></nav>
+    <a class="crumb" href="../">← HV71 i siffror</a>
+    <nav class="pagetabs" aria-label="HV71 i siffror"><a href="../laget/">Laget</a><a href="./" aria-current="page">Spelarna</a><a href="../skott/">Skotten</a><a href="../live/">Matchen</a></nav>
     <h1>HV71-spelarna i siffror</h1>
     <p>Roll, offensiv och defensiv för varje spelare, jämfört med resten av SHL. Och vem som är på väg upp eller ner.</p>
     <p class="stamp" id="stamp">Laddar…</p>
@@ -374,7 +376,7 @@ details.more>summary{background:var(--raise);border-radius:12px;padding:14px 18p
 
   <footer>
     <div class="motto">Simplex et Constans</div>
-    <div>Data: SHL (shl.se). Analys: egen. Inte officiell statistik. <a href="../">Lagets siffror →</a></div>
+    <div>Data: SHL (shl.se). Analys: egen. Inte officiell statistik. <a href="../laget/">Lagets siffror →</a></div>
   </footer>
 </div>
 <div class="overlay" id="pView" hidden><div class="mbox" id="pBox" role="dialog" aria-modal="true" aria-labelledby="pTitle"></div></div>
@@ -1031,7 +1033,7 @@ function secMetod() {
       <p>Form: de senaste matcherna jämförs med resten av säsongen. Bara skillnader som är för stora för att vara slump räknas (90 %): istid med Welchs t-intervall och minst en minuts skillnad, chanser med bootstrap över matcherna.</p>
       <p>Målvakter: räddningsprocenten jämförs med vad en snittmålvakt hade klarat på exakt samma skott. Istiden räknas ur SHL:s målvaktsbyten.</p></div></details>
     <details><summary>Var kommer siffrorna ifrån – och vad saknas?</summary><div class="prose">
-      <p>Allt kommer från SHL:s öppna data: istid och tröjnummer per match, varje skott med position, och vilka som var på isen vid varje mål. Skottens chans kommer från samma modell som på <a href="../">lagsidan</a>${P.xg_model.auc ? ` (AUC ${nf(P.xg_model.auc, 2)})` : ''}.</p>
+      <p>Allt kommer från SHL:s öppna data: istid och tröjnummer per match, varje skott med position, och vilka som var på isen vid varje mål. Skottens chans kommer från samma modell som på <a href="../laget/">lagsidan</a>${P.xg_model.auc ? ` (AUC ${nf(P.xg_model.auc, 2)})` : ''}.</p>
       <p>SHL publicerar inte vilka som är på isen vid vanliga skott, byten eller istid per spelläge. Därför finns inga mått på vem som styr spelet när han är inne.</p>
       <p>Kontroller: utespelarnas istid per match ${toiBad ? `avviker i ${toiBad} matcher` : 'stämmer i alla matcher'}; mål och spelare på isen ${chk ? `avviker i ${chk} matcher` : 'stämmer i alla matcher'}.</p></div></details>
   </section>`;
@@ -1096,7 +1098,7 @@ document.addEventListener('click', e => {
   const box = r.closest('.lc'), line = box.querySelector('.lcline'), pick = box.querySelector('.pick');
   line.setAttribute('x1', r.dataset.x); line.setAttribute('x2', r.dataset.x); line.setAttribute('opacity', .6);
   const gi = r.dataset.gi !== '' ? +r.dataset.gi : null, gm = gi != null ? G[gi] : null;
-  pick.innerHTML = `<div class="pkbody">${r.dataset.ht}</div>${gm ? `<a class="pkbtn" href="../#m=${encodeURIComponent(gm.uuid)}">Öppna matchen →</a>` : ''}`;
+  pick.innerHTML = `<div class="pkbody">${r.dataset.ht}</div>${gm ? `<a class="pkbtn" href="../laget/#m=${encodeURIComponent(gm.uuid)}">Öppna matchen →</a>` : ''}`;
   hideTip();
 });
 function wireHover(root) {

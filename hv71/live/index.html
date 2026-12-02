@@ -277,6 +277,7 @@ body.noscroll{overflow:hidden}
 .upd{font-size:14px;color:var(--sage);margin:6px 0 0}
 @media (min-width:700px){.facts{grid-template-columns:1fr 1fr 1fr}}
 @media (max-width:640px){.pagetabs{flex-wrap:wrap}.pagetabs a{padding:8px 11px;font-size:14px}}
+.crumb{display:inline-block;font-size:14px;color:var(--sage);text-decoration:none;margin:0 0 10px}.crumb:hover{color:var(--cream)}
 </style>
 </head>
 <body>
@@ -287,7 +288,8 @@ body.noscroll{overflow:hidden}
   </header>
 
   <div class="pagehead">
-    <nav class="pagetabs" aria-label="HV71 i siffror"><a href="../">Laget</a><a href="../spelare/">Spelarna</a><a href="../skott/">Skotten</a><a href="./" aria-current="page">Matchen</a></nav>
+    <a class="crumb" href="../">← HV71 i siffror</a>
+    <nav class="pagetabs" aria-label="HV71 i siffror"><a href="../laget/">Laget</a><a href="../spelare/">Spelarna</a><a href="../skott/">Skotten</a><a href="./" aria-current="page">Matchen</a></nav>
     <div class="mhead2" id="badge"></div>
     <h1 id="title">Matchen</h1>
     <p id="sub">Laddar…</p>

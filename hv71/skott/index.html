@@ -239,6 +239,7 @@ body.noscroll{overflow:hidden}
 .more{color:#A6DDB3}.less{color:#F3B3B3}
 @media (max-width:640px){.sfil{grid-template-columns:1fr 1fr}.zbar{grid-template-columns:86px 1fr 50px}}
 @media (max-width:640px){.pagetabs{flex-wrap:wrap}.pagetabs a{padding:8px 11px;font-size:14px}}
+.crumb{display:inline-block;font-size:14px;color:var(--sage);text-decoration:none;margin:0 0 10px}.crumb:hover{color:var(--cream)}
 </style>
 </head>
 <body>
@@ -249,7 +250,8 @@ body.noscroll{overflow:hidden}
   </header>
 
   <div class="pagehead">
-    <nav class="pagetabs" aria-label="HV71 i siffror"><a href="../">Laget</a><a href="../spelare/">Spelarna</a><a href="./" aria-current="page">Skotten</a><a href="../live/">Matchen</a></nav>
+    <a class="crumb" href="../">← HV71 i siffror</a>
+    <nav class="pagetabs" aria-label="HV71 i siffror"><a href="../laget/">Laget</a><a href="../spelare/">Spelarna</a><a href="./" aria-current="page">Skotten</a><a href="../live/">Matchen</a></nav>
     <h1>HV71:s skott</h1>
     <p>Alla skott i HV71:s matcher den här säsongen, på en karta. Välj vems skott, vilka matcher och vilka lägen du vill se, och jämför med snittlaget i SHL.</p>
     <p class="stamp" id="stamp">Laddar…</p>
@@ -401,7 +403,7 @@ function pickShot(e) {
   $('pick').innerHTML = `<div class="pkhead"><b>${res}</b> · ${esc(who)}${e[4] & REB ? ' · retur' : ''}</div>
     <div class="pkbody">${dShort(gm.date)} ${gm.home ? 'hemma mot' : 'borta mot'} ${esc(gm.opp)} · ${String(Math.floor(rel / 60)).padStart(2, '0')}:${String(rel % 60).padStart(2, '0')} i ${p === 4 ? 'övertid' : p + (p === 3 ? ':e' : ':a') + ' perioden'} · ${sc}${st}<br>
     ${nf(Math.hypot(e[6], e[7]), 0)} m från mål · ${e[4] & BLK ? 'blockerade skott får ingen xG' : `chans att bli mål: <b>${nf(e[3] * 100, 0)} %</b> (xG ${nf(e[3], 2)})`}</div>
-    <a class="pkbtn" href="../#m=${encodeURIComponent(gm.uuid)}">Öppna matchen →</a>`;
+    <a class="pkbtn" href="../laget/#m=${encodeURIComponent(gm.uuid)}">Öppna matchen →</a>`;
 }
 // Zoner: färgstyrka = andel av urvalets förväntade mål
 function drawZones(list, col, stats) {
