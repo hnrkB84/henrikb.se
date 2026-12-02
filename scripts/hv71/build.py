@@ -632,6 +632,50 @@ def simulate(teams, table, remaining, b, cov, idx, rng):
 
 # ---------------------------------------------------------------- hjälp
 
+def goal_pmf(xgs):
+    """Exakt fördelning för antal mål när varje skott går in med sin xG (Poisson-binomial)."""
+    pmf = [1.0]
+    for p in xgs:
+        nxt = [0.0] * (len(pmf) + 1)
+        for k, v in enumerate(pmf):
+            nxt[k] += v * (1 - p)
+            nxt[k + 1] += v * p
+        pmf = nxt
+    return pmf
+
+
+def outcome(mine, theirs):
+    """(vinst, oavgjort) efter 60 minuter om matchen spelas om med samma chanser. Exakt, ingen slump."""
+    a, b = goal_pmf(mine), goal_pmf(theirs)
+    cum = [0.0]
+    for v in b:
+        cum.append(cum[-1] + v)
+    win = sum(pa * cum[min(i, len(b))] for i, pa in enumerate(a))
+    tie = sum(pa * (b[i] if i < len(b) else 0.0) for i, pa in enumerate(a))
+    return win, tie
+
+
+def points_interval(games, lo=0.05, hi=0.95):
+    """Exakt poängfördelning givet varje matchs (vinst, oavgjort). Oavgjort ger 2 eller 1 poäng, hälften var."""
+    dist = [1.0]
+    for w, t in games:
+        l_ = max(0.0, 1 - w - t)
+        nxt = [0.0] * (len(dist) + 3)
+        for k, v in enumerate(dist):
+            nxt[k] += v * l_
+            nxt[k + 1] += v * t / 2
+            nxt[k + 2] += v * t / 2
+            nxt[k + 3] += v * w
+        dist = nxt
+    c, a, b = 0.0, None, None
+    for k, v in enumerate(dist):
+        c += v
+        if a is None and c >= lo:
+            a = k
+        if b is None and c >= hi:
+            b = k
+    return a, b
+
 def pct(a, b):
     return round(100.0 * a / b, 1) if b else None
 
@@ -771,6 +815,7 @@ def main():
     prior_on_current = evaluate([predict(prior_coef, a) for _, a in cur_rows], [int(a['goal']) for _, a in cur_rows], base_rate) if cur_rows else None
     log(f'xG-läge: {xg_mode}, {len(cur_rows)} skott i år')
     pp_check = [0, 0]
+    xp_games = {t: [] for t in teams}        # (vinst, oavgjort) per match ur chanserna, för förväntade poäng
     team_games = {t: [] for t in teams}      # matchlogg per lag (för form och inför-matcher)
     players_all = {t: {} for t in teams}     # skyttar per lag
     goalies_all = {t: {} for t in teams}     # målvakter per lag
@@ -828,6 +873,11 @@ def main():
                 s['s5'] += a['on_goal']
                 s['g5'] += a['goal']
                 s['xg5'] += xg
+        pw_h, pt_ = outcome(xg_list['h'], xg_list['a'])
+        pw_a = max(0.0, 1 - pw_h - pt_)
+        xp_games[H].append((pw_h, pt_))
+        xp_games[A].append((pw_a, pt_))
+        g['fair'] = {'h': (pw_h, pt_), 'a': (pw_a, pt_)}
         ts_h = (g['data'].get('ts') or {}).get('h') or {}
         if ts_h.get('G') == g['hs'] and ts_h.get('SOG') is not None:
             pp_check[0] += 1
@@ -892,15 +942,8 @@ def main():
             side = 'h' if hv == H else 'a'
             o = 'a' if side == 'h' else 'h'
             opp = teams_ref[A if side == 'h' else H]
-            # rättvis vinstchans: spela om matchen 10 000 gånger med samma chanser
-            wins = ties = 0
-            n_rep = 10000
-            mine, theirs = xg_list[side], xg_list[o]
-            for _ in range(n_rep):
-                gm = sum(1 for p in mine if rng.random() < p)
-                gt = sum(1 for p in theirs if rng.random() < p)
-                wins += gm > gt
-                ties += gm == gt
+            # rättvis vinstchans: exakt sannolikhet om matchen spelas om med samma chanser
+            fw, ft = g['fair'][side]
             my_score = g['hs'] if side == 'h' else g['as']
             their_score = g['as'] if side == 'h' else g['hs']
             won = (g['hwin'] if side == 'h' else not g['hwin'])
@@ -916,8 +959,8 @@ def main():
                 'xgf5': r(per_side[side]['xg5']), 'xga5': r(per_side[o]['xg5']),
                 'cf5': int(per_side[side]['c5']), 'ca5': int(per_side[o]['c5']),
                 'gf5': int(per_side[side]['g5']), 'ga5': int(per_side[o]['g5']),
-                'p_win': round((wins + ties / 2) / n_rep, 3), 'p_reg_win': round(wins / n_rep, 3),
-                'p_tie': round(ties / n_rep, 3),
+                'p_win': round(fw + ft / 2, 3), 'p_reg_win': round(fw, 3),
+                'p_tie': round(ft, 3), 'xpts': round(3 * fw + 1.5 * ft, 3),
                 'ppo': g['pp_opps'][side], 'ppoa': g['pp_opps'][o],
             })
             gi = len(hv_games) - 1
@@ -1026,7 +1069,10 @@ def main():
             'proj': r(sum(ps) / len(ps), 1), 'proj_lo': r(quantile(ps, 0.1), 0), 'proj_hi': r(quantile(ps, 0.9), 0),
             'zones': [round(sum(pc[p - 1] for p in range(z[0], z[1] + 1)) / sims, 3) for z in zones],
             'pos_dist': [round(c / sims, 4) for c in pc],
+            'xpts': r(sum(3 * w_ + 1.5 * t_ for w_, t_ in xp_games[t]), 1),
+            'xpts_int': list(points_interval(xp_games[t])) if xp_games[t] else [None, None],
         })
+        table[-1]['luck'] = r(table[-1]['pts'] - table[-1]['xpts'], 1) if table[-1]['xpts'] is not None else None
 
     # --- HV71: sammanfattning med osäkerhet
     hvt = T[hv]

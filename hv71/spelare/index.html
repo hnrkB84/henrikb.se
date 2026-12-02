@@ -308,6 +308,10 @@ details.more>summary{background:var(--raise);border-radius:12px;padding:14px 18p
 .lvl.na{color:var(--sage);padding:0;font-weight:400}
 .pct{font-size:12.5px;color:var(--sage);margin-left:6px}
 .cards{display:none}
+.pick{background:var(--night);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0 2px;min-height:48px;font-size:15px;line-height:1.5}
+.pick .hint{color:var(--sage)}
+.pick .k{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.pkbtn{display:inline-block;margin-top:8px;font:600 15px/1 var(--sans);background:var(--sun);color:var(--night);border:0;border-radius:999px;padding:11px 16px;text-decoration:none;min-height:40px}
 .scinfo{background:var(--night);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0 0;min-height:52px;font-size:15px}
 .scinfo .hint{color:var(--sage)}
 .scrow{display:flex;align-items:center;gap:4px;font-size:16px}
@@ -1002,10 +1006,12 @@ function lineSvg(series, labels, ylab, fmt, idx, opt = {}) {
   const hit = labels.map((l, i) => {
     const rows = series.map(s => s.pts[i] ? `<span class="k" style="background:${s.col}"></span>${esc(s.name)}: <b>${fmt(s.pts[i][1])}</b>` : '').filter(Boolean).join('<br>');
     const gm = idx ? G[idx[i]] : null;
-    return `<rect x="${X(i) - (W - m.l - m.r) / Math.max(1, n - 1) / 2}" y="${m.t}" width="${(W - m.l - m.r) / Math.max(1, n - 1)}" height="${H - m.t - m.b}" fill="transparent" data-ht="${esc(`<b>${l}</b>${gm ? ` ${gm.home ? 'mot' : 'i'} ${esc(gm.opp)}` : ''}<br>${rows || 'Spelade inte'}`)}"/>`;
+    return `<rect class="lchit" data-x="${X(i).toFixed(1)}" data-gi="${idx ? idx[i] : ''}" x="${X(i) - (W - m.l - m.r) / Math.max(1, n - 1) / 2}" y="${m.t}" width="${(W - m.l - m.r) / Math.max(1, n - 1)}" height="${H - m.t - m.b + 22}" fill="transparent" style="cursor:pointer" data-ht="${esc(`<b>${l}</b>${gm ? ` ${gm.home ? 'mot' : 'i'} ${esc(gm.opp)}` : ''}<br>${rows || 'Spelade inte'}`)}"/>`;
   }).join('');
   const legend = series.length > 1 || series[0]?.name ? `<div class="legend">${series.map(s => `<span><i style="background:${s.col}${s.dash ? ';background:repeating-linear-gradient(90deg,' + s.col + ' 0 5px,transparent 5px 8px)' : ''}"></i>${esc(s.name)}</span>`).join('')}</div>` : '';
-  return `${legend}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(ylab)}">${g}<text x="12" y="${m.t + 4}" transform="rotate(-90 12 ${m.t + 4})" text-anchor="end">${esc(ylab)}</text>${paths}${hit}</svg>`;
+  const mark = `<line class="lcline" x1="0" x2="0" y1="${m.t}" y2="${H - m.b}" stroke="${css('--cream')}" stroke-width="1.5" opacity="0"/>`;
+  return `<div class="lc">${legend}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(ylab)}">${g}<text x="12" y="${m.t + 4}" transform="rotate(-90 12 ${m.t + 4})" text-anchor="end">${esc(ylab)}</text>${mark}${paths}${hit}</svg>
+    <div class="pick" aria-live="polite"><span class="hint">Tryck på grafen för att se vilken match det är.</span></div></div>`;
 }
 
 /* ---------- Metod ---------- */
@@ -1083,6 +1089,15 @@ function closePlayer() { $('pView').hidden = true; document.body.classList.remov
 $('pView').addEventListener('click', e => { if (e.target === $('pView')) closePlayer(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('pView').hidden) closePlayer(); });
 
+// Tryck på ett linjediagram: markera matchen och visa den i rutan under grafen
+document.addEventListener('click', e => {
+  const r = e.target.closest('.lc .lchit'); if (!r) return;
+  const box = r.closest('.lc'), line = box.querySelector('.lcline'), pick = box.querySelector('.pick');
+  line.setAttribute('x1', r.dataset.x); line.setAttribute('x2', r.dataset.x); line.setAttribute('opacity', .6);
+  const gi = r.dataset.gi !== '' ? +r.dataset.gi : null, gm = gi != null ? G[gi] : null;
+  pick.innerHTML = `<div class="pkbody">${r.dataset.ht}</div>${gm ? `<a class="pkbtn" href="../#m=${encodeURIComponent(gm.uuid)}">Öppna matchen →</a>` : ''}`;
+  hideTip();
+});
 function wireHover(root) {
   root.querySelectorAll('[data-ht]').forEach(el => {
     el.addEventListener('mousemove', e => showTip(el.dataset.ht, e));

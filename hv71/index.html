@@ -149,6 +149,37 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px;display:flex;justify
 table.clickrows tbody tr{cursor:pointer}
 table.clickrows tbody tr:hover td,table.clickrows tbody tr:focus-visible td{background:rgba(252,210,19,.06)}
 table.clickrows tbody tr:focus-visible{outline:2px solid var(--sun);outline-offset:-2px}
+/* Tryckbara grafer */
+.pick{background:var(--night);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0 2px;min-height:48px;font-size:15px;line-height:1.5}
+.pick .hint{color:var(--sage)}
+.pkhead{margin-bottom:2px}
+.pkbody{color:var(--sage)}
+.pkbody b{color:var(--cream)}
+.pkbtn{margin-top:8px;font:600 15px/1 var(--sans);background:var(--sun);color:var(--night);border:0;border-radius:999px;padding:10px 16px;cursor:pointer;min-height:40px}
+.pkbtn:hover{filter:brightness(1.08)}
+.pkhit{cursor:pointer}
+.dim{color:var(--sage);font-size:13px}
+.colkey{margin:12px 0 0;display:grid;gap:8px}
+.colkey div{display:grid;grid-template-columns:150px 1fr;gap:12px;font-size:14.5px;line-height:1.45}
+.colkey dt{font-weight:600;color:var(--cream)}
+.colkey dd{margin:0;color:var(--sage)}
+@media (max-width:640px){.colkey div{grid-template-columns:1fr;gap:1px}}
+.glossary{background:var(--raise);border-radius:12px;padding:2px 18px;margin:0 0 34px}
+.glossary summary{cursor:pointer;padding:12px 0;font-weight:600;list-style:none}
+.glossary summary::-webkit-details-marker{display:none}
+.glossary summary::before{content:"+";display:inline-block;width:20px;color:var(--sun)}
+.glossary[open] summary::before{content:"−"}
+.glossary .colkey{margin:0 0 14px}
+.grps{background:var(--raise);border-radius:12px;overflow:hidden}
+.grp{padding:12px 16px;border-bottom:1px solid var(--line)}
+.grp:last-child{border-bottom:0}
+.gk{font-size:14.5px;color:var(--cream)}
+.gv{font-size:15px;color:var(--sage);margin-top:2px}
+.gv b{color:var(--cream)}
+.tocard{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 18px;border:1px solid var(--sun);border-radius:12px;text-decoration:none;color:var(--sage);font-size:15.5px;line-height:1.45}
+.tocard b{color:var(--cream);font-size:18px}
+.tocard span:last-child{color:var(--sun);font-size:24px}
+.tocard:hover{background:var(--raise)}
 /* Matchen just nu */
 .live{background:linear-gradient(90deg,#0F2A55,#132B52);border:1px solid rgba(252,210,19,.35);border-radius:14px;padding:16px 18px 14px;margin:0 0 44px}
 .live .tile{background:rgba(11,30,61,.55)}
@@ -516,28 +547,19 @@ function drawTrend(idx) {
   const y = v => Tp + (H - Tp - B) * (1 - (v - lo) / (hi - lo));
   let g = '';
   for (let v = lo; v <= hi + 1e-9; v += stp) g += S('line', {x1: L, x2: Wd - R, y1: y(v), y2: y(v), stroke: v === M.ref ? 'rgba(244,246,250,.35)' : css('--grid')}) + S('text', {x: L - 8, y: y(v) + 4, 'text-anchor': 'end'}, nf(v, 0) + (M.unit ? ' ' + M.unit : ''));
-  const lab = Math.max(1, Math.ceil(idx.length / Math.max(3, Math.floor(Wd / 90))));
-  idx.forEach((i, k) => { const last = idx.length - 1; if ((k % lab === 0 && last - k >= lab / 2) || k === last) g += S('text', {x: x(k), y: H - 6, 'text-anchor': 'middle'}, dShort(G[i].date)); });
+  g += xLabels(idx, x, H, Wd);
   groups.forEach(gr => {
-    gr.s.forEach(p => { if (p.game != null) g += S('circle', {cx: x(pos.get(p.i)).toFixed(1), cy: y(p.game).toFixed(1), r: 3, fill: gr.c, 'fill-opacity': .35}); });
+    gr.s.forEach(p => { if (p.game != null) g += S('circle', {cx: x(pos.get(p.i)).toFixed(1), cy: y(p.game).toFixed(1), r: 3.5, fill: gr.c, 'fill-opacity': .45, class: 'pdot', 'data-k': pos.get(p.i)}); });
     const pts = gr.s.filter(p => p.roll != null);
     if (pts.length > 1) g += S('path', {d: pts.map((p, k) => `${k ? 'L' : 'M'}${x(pos.get(p.i)).toFixed(1)},${y(p.roll).toFixed(1)}`).join(''), fill: 'none', stroke: gr.c, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round'});
     const lp = pts[pts.length - 1]; if (lp) g += S('circle', {cx: x(pos.get(lp.i)), cy: y(lp.roll), r: 4.5, fill: gr.c, stroke: css('--raise'), 'stroke-width': 2});
   });
-  g += S('line', {id: 'tx', x1: 0, x2: 0, y1: Tp, y2: H - B, stroke: 'rgba(244,246,250,.4)', opacity: 0});
-  g += S('rect', {x: L, y: Tp, width: Wd - L - R, height: H - Tp - B, fill: 'transparent', id: 'thit'});
   const legend = `<div class="legend">${groups.map(gr => `<span><i style="background:${gr.c}"></i>${esc(T.split ? gr.name : 'Glidande snitt')}</span>`).join('')}<span><i class="dot" style="background:${css('--c-hv')};opacity:.35"></i>En match</span></div>`;
-  host.innerHTML = legend + S('svg', {viewBox: `0 0 ${Wd} ${H}`, role: 'img', 'aria-label': 'Trend: ' + M.name}, g);
-  const svg = host.querySelector('svg'), tx = svg.querySelector('#tx');
-  svg.querySelector('#thit').addEventListener('pointermove', ev => {
-    const k = Math.max(0, Math.min(idx.length - 1, Math.round((svgX(svg, ev) - L) / (Wd - L - R) * (idx.length - 1))));
-    tx.setAttribute('x1', x(k)); tx.setAttribute('x2', x(k)); tx.setAttribute('opacity', 1);
-    const gi = idx[k], gm = G[gi];
-    const lines = groups.map(gr => { const p = gr.s.find(q => q.i === gi); return p ? `<span class="k" style="background:${gr.c}"></span>${T.split ? gr.name + ': ' : ''}matchen ${fmtM(p.game)}, snitt ${fmtM(p.roll)}` : ''; }).filter(Boolean);
-    showTip(`<b>${dShort(gm.date)}</b>, ${gm.home ? 'hemma mot' : 'borta mot'} ${esc(gm.opp)} (${gm.gf}–${gm.ga})<br>${lines.join('<br>')}`, ev);
+  host.innerHTML = legend + S('svg', {viewBox: `0 0 ${Wd} ${H}`, role: 'img', 'aria-label': 'Trend: ' + M.name}, g + pickLayer(idx, x, Tp, H - B, Wd));
+  wirePick(host, idx, x, k => {
+    const gi = idx[k];
+    return groups.map(gr => { const p = gr.s.find(q => q.i === gi); return p ? `${T.split ? gr.name + ': ' : ''}${esc(M.name)}: matchen <b>${fmtM(p.game)}</b>, snitt ${fmtM(p.roll)}` : ''; }).filter(Boolean).join('<br>');
   });
-  svg.querySelector('#thit').addEventListener('pointerleave', () => { tx.setAttribute('opacity', 0); hideTip(); });
-  svg.querySelector('#thit').addEventListener('click', ev => { const k = Math.round((svgX(svg, ev) - L) / (Wd - L - R) * (idx.length - 1)); openMatch(idx[Math.max(0, Math.min(idx.length - 1, k))]); });
 }
 const fmtM = v => v == null ? '–' : nf(v, 1) + (METRICS[T.metric].unit ? ' ' + METRICS[T.metric].unit : '');
 function readTrend(idx) {
@@ -551,7 +573,108 @@ function readTrend(idx) {
           : `Spelet har legat stabilt kring ${nf(last.roll)} % av chanserna.`;
   const b = gap <= -8 ? ` Målen har inte följt med (${nf(gl)} % av målen), men den skillnaden brukar krympa.`
           : gap >= 8 ? ` Målen har gått bättre än spelet (${nf(gl)} % av målen), och det brukar inte hålla.` : ' Målen speglar spelet ganska väl.';
-  return a + b + ' Klicka i diagrammet för att öppna en match.';
+  return a + b + ' Tryck på grafen för att se en match.';
+}
+
+/* ---------- tur eller skicklighet ---------- */
+// Exakt poängfördelning givet varje matchs chans: vinst 3, oavgjort 2 eller 1 (hälften var), förlust 0
+function pointsInterval(games, lo = .05, hi = .95) {
+  let dist = [1];
+  for (const g of games) {
+    const w = g.p_reg_win, t = g.p_tie, l = Math.max(0, 1 - w - t), nx = new Array(dist.length + 3).fill(0);
+    dist.forEach((v, k) => { nx[k] += v * l; nx[k + 1] += v * t / 2; nx[k + 2] += v * t / 2; nx[k + 3] += v * w; });
+    dist = nx;
+  }
+  let c = 0, a = null, b = null;
+  dist.forEach((v, k) => { c += v; if (a == null && c >= lo) a = k; if (b == null && c >= hi) b = k; });
+  return [a, b];
+}
+const xptsOf = g => g.xpts != null ? g.xpts : 3 * g.p_reg_win + 1.5 * g.p_tie;
+function drawLuck(idx) {
+  const games = idx.map(i => G[i]), n = games.length;
+  const act = games.reduce((t, g) => t + g.pts, 0), exp = games.reduce((t, g) => t + xptsOf(g), 0);
+  const [lo, hi] = pointsInterval(games), diff = act - exp;
+  const outside = act < lo ? 'otur' : act > hi ? 'tur' : null;
+  const verdictT = outside === 'otur' ? 'Mer otur än slumpen brukar ge' : outside === 'tur' ? 'Mer tur än slumpen brukar ge' : 'Inom det normala';
+  const grp = [
+    {k: 'Matcher där HV71 hade mest chanser', sub: 'rättvis vinstchans över 60 %', f: g => g.p_win >= .6},
+    {k: 'Jämna matcher', sub: 'rättvis vinstchans 40–60 %', f: g => g.p_win > .4 && g.p_win < .6},
+    {k: 'Matcher där motståndarna hade mest chanser', sub: 'rättvis vinstchans under 40 %', f: g => g.p_win <= .4}
+  ].map(x => { const gs = games.filter(x.f); return {...x, n: gs.length, w: gs.filter(g => g.res[0] === 'V').length, pts: gs.reduce((t, g) => t + g.pts, 0), xp: gs.reduce((t, g) => t + xptsOf(g), 0)}; });
+  const rows = grp.map(x => `<div class="grp"><div class="gk">${x.k} <span class="dim">(${x.sub})</span></div>
+      <div class="gv">${x.n ? `<b>${x.w} vunna av ${x.n}</b> · ${x.pts} poäng, förväntat ${nf(x.xp, 1)}` : 'Inga matcher'}</div></div>`).join('');
+  let read;
+  if (outside === 'otur') read = `HV71 har ${nf(-diff, 1)} poäng färre än chanserna säger. Det är mer än slumpen brukar ge: om matcherna spelats om med samma chanser hade poängen hamnat mellan ${lo} och ${hi} i 9 fall av 10. Laget har alltså haft otur, och spelet är bättre än tabellen.`;
+  else if (outside === 'tur') read = `HV71 har ${nf(diff, 1)} poäng fler än chanserna säger. Det är mer än slumpen brukar ge: om matcherna spelats om med samma chanser hade poängen hamnat mellan ${lo} och ${hi} i 9 fall av 10. Laget har alltså haft tur, och tabellen är snällare än spelet.`;
+  else read = `Skillnaden mellan faktiska och förväntade poäng (${sg(diff, 1)}) ligger inom vad slumpen brukar ge: om matcherna spelats om med samma chanser hade poängen hamnat mellan ${lo} och ${hi} i 9 fall av 10. Det går inte att säga att laget haft tur eller otur.`;
+  if (n < CONFIG.smallSample) read += ` Obs: bara ${n} ${n === 1 ? 'match' : 'matcher'} i urvalet.`;
+  $('luckBox').innerHTML = `<div class="tiles">
+      ${tileHtml('Poäng i verkligheten', act + `<small>på ${n} matcher</small>`, '', '')}
+      ${tileHtml('Förväntade poäng på chanserna', nf(exp, 1), `Av slumpen: ${lo}–${hi} poäng i 9 fall av 10`, '')}
+      ${tileHtml('Skillnad', sg(diff, 1) + '<small>poäng</small>', verdictT, '')}
+    </div>
+    <h3>Poäng över säsongen: faktiska mot förväntade</h3>
+    <div class="chart" id="luckChart"></div>
+    <h3>Vinner HV71 de matcher laget ska?</h3>
+    <div class="grps">${rows}</div>
+    ${readit(read)}
+    <p class="note">Förväntade poäng är inte "vad laget förtjänade". Lag som leder backar ofta hem och släpper till chanser, så ett lag som ofta ligger under får lite fler chanser än spelet egentligen säger (ställningseffekter). Måttet bygger på chanserna i ordinarie tid, utan skott mot tom kasse.</p>`;
+  drawLuckChart(idx);
+}
+function drawLuckChart(idx) {
+  const host = $('luckChart'); if (!host) return;
+  if (idx.length < 2) { host.innerHTML = '<p class="note">Välj fler matcher för att se kurvan.</p>'; return; }
+  let ca = 0, ce = 0; const pts = idx.map(i => { ca += G[i].pts; ce += xptsOf(G[i]); return {i, a: ca, e: ce}; });
+  const Wd = Math.max(320, host.clientWidth - 32), H = 260, L = 40, R = 14, Tp = 12, B = 28;
+  const top = Math.max(5, Math.ceil(Math.max(ca, ce) / 5) * 5), stp = top > 40 ? 10 : 5;
+  const x = k => L + (Wd - L - R) * (idx.length === 1 ? .5 : k / (idx.length - 1)), y = v => Tp + (H - Tp - B) * (1 - v / top);
+  let g = '';
+  for (let v = 0; v <= top; v += stp) g += S('line', {x1: L, x2: Wd - R, y1: y(v), y2: y(v), stroke: css('--grid')}) + S('text', {x: L - 8, y: y(v) + 4, 'text-anchor': 'end'}, v);
+  g += xLabels(idx, x, H, Wd);
+  g += S('path', {d: pts.map((p, k) => `${k ? 'L' : 'M'}${x(k).toFixed(1)},${y(p.e).toFixed(1)}`).join(''), fill: 'none', stroke: css('--c-opp'), 'stroke-width': 2, 'stroke-dasharray': '6 4'});
+  g += S('path', {d: pts.map((p, k) => `${k ? 'L' : 'M'}${x(k).toFixed(1)},${y(p.a).toFixed(1)}`).join(''), fill: 'none', stroke: css('--c-hv'), 'stroke-width': 2});
+  pts.forEach((p, k) => g += S('circle', {cx: x(k).toFixed(1), cy: y(p.a).toFixed(1), r: 3.5, fill: css('--c-hv'), class: 'pdot', 'data-k': k}));
+  const legend = `<div class="legend"><span><i style="background:${css('--c-hv')}"></i>Faktiska poäng</span><span><i style="background:repeating-linear-gradient(90deg,${css('--c-opp')} 0 5px,transparent 5px 8px)"></i>Förväntade poäng</span></div>`;
+  host.innerHTML = legend + S('svg', {viewBox: `0 0 ${Wd} ${H}`, role: 'img', 'aria-label': 'Faktiska och förväntade poäng, summerade över säsongen'}, g + pickLayer(idx, x, Tp, H - B, Wd));
+  wirePick(host, idx, x, k => { const p = pts[k], gm = G[p.i];
+    return `Poäng: <b>${gm.pts}</b>, förväntade <b>${nf(xptsOf(gm), 1)}</b> (rättvis vinstchans ${pc(gm.p_win)})<br>Hittills: ${p.a} poäng mot ${nf(p.e, 1)} förväntade`; });
+}
+
+/* ---------- tryckbara grafer: en match i taget ---------- */
+function xLabels(idx, x, H, Wd) {
+  let g = ''; const lab = Math.max(1, Math.ceil(idx.length / Math.max(3, Math.floor(Wd / 90))));
+  idx.forEach((i, k) => { const last = idx.length - 1; if ((k % lab === 0 && last - k >= lab / 2) || k === last) g += S('text', {x: x(k), y: H - 6, 'text-anchor': 'middle'}, dShort(G[i].date)); });
+  return g;
+}
+// Osynliga, breda träffytor (en per match) + markeringslinje
+function pickLayer(idx, x, y0, y1, Wd) {
+  const w = idx.length > 1 ? (x(1) - x(0)) : 40;
+  let g = S('line', {class: 'pkline', x1: 0, x2: 0, y1: y0, y2: y1, stroke: css('--cream'), 'stroke-width': 1.5, opacity: 0});
+  idx.forEach((i, k) => g += S('rect', {class: 'pkhit', x: (x(k) - w / 2).toFixed(1), y: y0, width: w.toFixed(1), height: y1 - y0 + 26, fill: 'transparent', 'data-k': k}));
+  return g;
+}
+function wirePick(host, idx, x, detail) {
+  host.insertAdjacentHTML('beforeend', `<div class="pick" aria-live="polite"><span class="hint">Tryck på grafen för att se vilken match det är.</span></div>`);
+  const svg = host.querySelector('svg'), line = svg.querySelector('.pkline'), panel = host.querySelector('.pick');
+  const mark = k => {
+    line.setAttribute('x1', x(k)); line.setAttribute('x2', x(k)); line.setAttribute('opacity', .6);
+    svg.querySelectorAll('.pdot').forEach(c => c.setAttribute('r', +c.dataset.k === k ? 7 : 3.5));
+  };
+  const select = k => {
+    const gi = idx[k], gm = G[gi];
+    mark(k);
+    panel.innerHTML = `<div class="pkhead"><b>${dShort(gm.date)}</b> · ${gm.home ? 'hemma mot' : 'borta mot'} <b>${esc(gm.opp)}</b> · <span class="res ${gm.res[0]}">${gm.res}</span> ${gm.gf}–${gm.ga}</div>
+      <div class="pkbody">${detail(k)}</div><button type="button" class="pkbtn">Öppna matchen →</button>`;
+    panel.querySelector('.pkbtn').onclick = () => openMatch(gi);
+  };
+  svg.querySelectorAll('.pkhit').forEach(r => {
+    const k = +r.dataset.k;
+    r.addEventListener('click', () => select(k));
+    if (matchMedia('(hover: hover)').matches) {
+      r.addEventListener('pointermove', ev => { mark(k); const gm = G[idx[k]]; showTip(`<b>${dShort(gm.date)}</b> ${gm.home ? 'hemma mot' : 'borta mot'} ${esc(gm.opp)} (${gm.gf}–${gm.ga})<br>${detail(k)}<br><span class="dim">Klicka för mer</span>`, ev); });
+      r.addEventListener('pointerleave', hideTip);
+    }
+  });
 }
 
 /* ---------- matcherna ---------- */
@@ -690,8 +813,6 @@ function openMatch(i) {
   const all = agg([i], 'all'), five = agg([i], '5v5');
   const lastT = Math.max(3600, ...ev.map(e => e[1]));
   const box = $('matchBox');
-  const pl = playerRowsAll([i]).filter(p => p.g || p.a || p.ixg >= .05).sort((a, b) => b.pts - a.pts || b.ixg - a.ixg);
-  const gk = goalieRowsAll([i]);
   const head = m.home ? `HV71–${esc(m.opp)}` : `${esc(m.opp)}–HV71`;
   const score = m.home ? `${m.gf}–${m.ga}` : `${m.ga}–${m.gf}`;
   const ext = m.res.includes('ÖT') ? ' efter övertid' : m.res.includes('SL') ? ' efter straffar' : '';
@@ -707,13 +828,9 @@ function openMatch(i) {
     ${readit(verdictTxt + ' Kurvan visar hur chanserna byggdes upp under matchen.')}
     <h3>Chanserna minut för minut</h3>
     <div class="chart" id="flowChart"></div>
-    <div class="two" style="margin-top:14px">
-      <div><h3>Skotten</h3><div class="chart"><div class="legend"><span><i class="dot" style="background:${css('--c-hv')}"></i>HV71</span><span><i class="dot" style="background:${css('--c-opp')}"></i>${esc(m.opp)}</span><span>Ifylld = mål</span></div><div id="mRink"></div></div></div>
-      <div><h3>HV71:s spelare</h3><div class="tablewrap">${pl.length ? `<table><thead><tr><th class="l">Spelare</th><th>Mål</th><th>Ass</th><th>Skott</th><th>ixG</th></tr></thead><tbody>${pl.map(p => `<tr><td class="l">${esc(p.name)}</td><td>${p.g}</td><td>${p.a}</td><td>${p.sog}</td><td>${nf(p.ixg, 2)}</td></tr>`).join('')}</tbody></table>` : '<p class="note" style="padding:14px 16px">Inga spelardata.</p>'}</div>
-        <a class="lvlink" href="spelare/#g=${esc(m.uuid)}">Istid och spelare i matchen →</a>
-        ${gk.length ? `<h3>Målvakt</h3><div class="tablewrap"><table><thead><tr><th class="l">Målvakt</th><th>Skott</th><th>Mål</th><th>GSAx</th></tr></thead><tbody>${gk.map(p => `<tr><td class="l">${esc(p.name)}</td><td>${p.sa}</td><td>${p.ga}</td><td class="${cls(p.gsax)}">${sg(p.gsax, 1)}</td></tr>`).join('')}</tbody></table></div>` : ''}
-      </div>
-    </div>`;
+    <h3>Skotten</h3>
+    <div class="chart"><div class="legend"><span><i class="dot" style="background:${css('--c-hv')}"></i>HV71</span><span><i class="dot" style="background:${css('--c-opp')}"></i>${esc(m.opp)}</span><span>Ifylld = mål</span></div><div class="rink" id="mRink"></div></div>
+    <a class="tocard" href="spelare/#g=${esc(m.uuid)}" style="margin-top:16px"><span><b>Spelarna i matchen</b><br>Istid, skott och chanser för varje HV71-spelare och målvakten.</span><span aria-hidden="true">→</span></a>`;
   $('matchView').hidden = false; document.body.classList.add('noscroll');
   $('mClose').onclick = closeMatch; $('mClose').focus();
   drawFlow(i, lastT);
@@ -745,12 +862,13 @@ function drawFlow(i, lastT) {
   // mål
   const goals = [];
   ev.forEach(e => { if (e[4] & GOAL) { const pts = e[2] ? hvP : opP; const v = pts.filter(p => p[0] <= e[1]).pop()[1]; goals.push({e, v}); } });
-  goals.forEach((gl, k) => g += S('circle', {cx: x(gl.e[1]).toFixed(1), cy: y(gl.v).toFixed(1), r: 6, fill: gl.e[2] ? css('--c-hv') : css('--c-opp'), stroke: css('--raise'), 'stroke-width': 2, 'data-k': k, class: 'goal'}));
+  goals.forEach((gl, k) => g += S('circle', {cx: x(gl.e[1]).toFixed(1), cy: y(gl.v).toFixed(1), r: 8, fill: gl.e[2] ? css('--c-hv') : css('--c-opp'), stroke: css('--raise'), 'stroke-width': 2, 'data-k': k, class: 'goal'}));
   host.innerHTML = `<div class="legend"><span><i style="background:${css('--c-hv')}"></i>HV71, summerad xG</span><span><i style="background:${css('--c-opp')}"></i>${esc(m.opp)}</span><span><i class="dot" style="background:var(--cream)"></i>Mål</span></div>` + S('svg', {viewBox: `0 0 ${Wd} ${H}`, role: 'img', 'aria-label': 'Summerade förväntade mål under matchen'}, g);
   host.querySelectorAll('.goal').forEach(c => { const gl = goals[+c.dataset.k], e = gl.e, min = Math.floor(e[1] / 60), sec = e[1] % 60;
     const who = e[2] ? (e[8] >= 0 ? NAMES[e[8]] : 'HV71') : m.opp;
     const ass = e[2] ? [e[9], e[10]].filter(k => k >= 0).map(k => NAMES[k]) : [];
-    c.addEventListener('pointermove', ev2 => showTip(`<b>Mål ${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}</b> · ${esc(who)}${ass.length ? '<br>Assist: ' + esc(ass.join(', ')) : ''}<br>xG ${nf(e[3], 2)}${e[4] & EN ? ' · tom kasse' : ''}${stName(e)}`, ev2));
+    const gtip = ev2 => showTip(`<b>Mål ${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}</b> · ${esc(who)}${ass.length ? '<br>Assist: ' + esc(ass.join(', ')) : ''}<br>xG ${nf(e[3], 2)}${e[4] & EN ? ' · tom kasse' : ''}${stName(e)}`, ev2);
+    c.addEventListener('pointermove', gtip); c.addEventListener('click', gtip); c.style.cursor = 'pointer';
     c.addEventListener('pointerleave', hideTip); });
 }
 
@@ -761,10 +879,29 @@ function readLeague() {
        : dif <= -4 ? `HV71 ligger högre i tabellen (${ord(r.pts)}) än chanserna motiverar (${ord(r.xgfp5)}). Det kan bli svårt att hålla.`
        : 'Tabellplaceringen stämmer ganska bra med hur HV71 spelar.';
 }
+function readLuckLeague() {
+  const t = D.table.filter(r => r.luck != null), me = t.find(r => r.hv); if (!me) return '';
+  const order = [...t].sort((a, b) => a.luck - b.luck), k = order.indexOf(me) + 1;
+  const big = t.filter(r => r.pts < r.xpts_int[0] || r.pts > r.xpts_int[1]).map(r => r.name);
+  const where = k === 1 ? 'Inget lag i SHL har fått ut mindre av sina chanser än HV71.' : k === t.length ? 'Inget lag i SHL har fått ut mer av sina chanser än HV71.' : `HV71 är ${ord(k)} av ${t.length} räknat från laget som fått ut minst av sina chanser.`;
+  return `${where} Fetstil i kolumnen Tur betyder att skillnaden är större än slumpen brukar ge${big.length ? ` (just nu: ${esc(big.join(', '))})` : ', och just nu gäller det inget lag'}.`;
+}
 function secLeague() {
   return `<section id="ligan"><h2>Hela ligan</h2>
-    <p class="lead">Tabellen som den ser ut, med lagens underliggande siffror och prognos bredvid. Gäller alltid hela säsongen. Styrka är modellens bedömning av hur många mål laget gör mer eller färre än ett snittlag per match.</p>
-    <div class="tablewrap" id="lgTable"></div>${readit(readLeague())}</section>`;
+    <p class="lead">Tabellen som den ser ut, med lagens underliggande siffror och prognos bredvid. Gäller alltid hela säsongen. Styrka är modellens bedömning av hur många mål laget gör mer eller färre än ett snittlag per match. Förv. P är förväntade poäng på chanserna, och Tur är poäng minus förväntade poäng.</p>
+    <div class="tablewrap" id="lgTable"></div>
+    <dl class="colkey">
+      <div><dt>M / P</dt><dd>Spelade matcher och poäng.</dd></div>
+      <div><dt>Mål</dt><dd>Gjorda och insläppta mål.</dd></div>
+      <div><dt>xG% 5v5</dt><dd>Hur stor del av målchanserna laget har haft när båda lagen är fulltaliga. Över 50 % = laget skapar mer än det släpper till.</dd></div>
+      <div><dt>PDO</dt><dd>Skottprocent plus räddningsprocent. Snittet i ligan är alltid 100. Långt över = medvind, långt under = motvind. Brukar jämna ut sig.</dd></div>
+      <div><dt>Styrka</dt><dd>Hur många mål laget vinner eller förlorar med per match mot ett genomsnittligt SHL-lag. +0,50 = ett halvt mål bättre än snittlaget. Räknas ur både mål och chanser, med hänsyn till vilka lag de mött. Det är den här siffran prognosen bygger på.</dd></div>
+      <div><dt>Förv. P</dt><dd>Förväntade poäng: hur många poäng laget i snitt hade fått om alla matcher spelats om med samma chanser.</dd></div>
+      <div><dt>Tur</dt><dd>Poäng minus förväntade poäng. Plus = fler poäng än chanserna säger, minus = färre. Fetstil = större skillnad än slumpen brukar ge.</dd></div>
+      <div><dt>Prognos P</dt><dd>Hur många poäng laget förväntas ha när grundserien är slut, enligt 10&nbsp;000 simuleringar av de matcher som är kvar.</dd></div>
+      <div><dt>Topp 6 / Play Out</dt><dd>Chansen att sluta topp 6 (direkt till kvartsfinal) och risken att sluta 13–14 (Play Out).</dd></div>
+    </dl>
+    ${readit(readLeague() + ' ' + readLuckLeague())}</section>`;
 }
 function secMethod(d) {
   const m = d.model, t = m.test, pr = m.prior, po = m.prior_on_current;
@@ -844,9 +981,9 @@ function renderFiltered() {
   $('fStatus').innerHTML = statusText(idx);
   $('fReset').hidden = isDefault();
   if (!idx.length) {
-    ['lagetTiles', 'lagetRead', 'trendRead', 'matchList', 'matchRead', 'shotRead', 'plRead', 'gkRead'].forEach(k => $(k).innerHTML = '');
+    ['lagetTiles', 'lagetRead', 'luckBox', 'trendRead', 'matchList', 'matchRead', 'shotRead'].forEach(k => $(k).innerHTML = '');
     $('lagetTiles').innerHTML = '<p class="note">Inga matcher i urvalet. Ändra filtret.</p>';
-    $('trendChart').innerHTML = ''; $('rink').innerHTML = ''; $('plTable').innerHTML = ''; $('gkTable').innerHTML = '';
+    $('trendChart').innerHTML = ''; $('rink').innerHTML = '';
     return;
   }
   const s = summary(idx);
@@ -856,8 +993,7 @@ function renderFiltered() {
   $('matchList').innerHTML = matchTable(idx); $('matchRead').innerHTML = readit(readMatcher(idx));
   $('matchList').querySelectorAll('tr[data-i]').forEach(tr => { tr.onclick = () => openMatch(+tr.dataset.i); tr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openMatch(+tr.dataset.i); } }; });
   drawShots(idx); $('shotRead').innerHTML = readit(readShots(idx));
-  const pl = playerRows(idx); sortable('plTable', pl, PL_COLS, 'ixg'); $('plRead').innerHTML = readit(readPlayers(pl));
-  sortable('gkTable', goalieRows(idx), GK_COLS, 'sa'); $('gkRead').innerHTML = readit(readGoalies(s));
+  drawLuck(idx);
 }
 
 async function start() {
@@ -878,28 +1014,37 @@ async function start() {
 
   $('main').innerHTML = '<div id="liveHost"></div>' + secPrognos(d) + `
     <div id="filterHost">${filterBar()}</div>
+    <details class="glossary"><summary>Vad betyder orden?</summary><dl class="colkey">
+      <div><dt>xG (förväntade mål)</dt><dd>Varje skott får en chans att bli mål, utifrån avstånd, vinkel, om det är en retur och om laget spelar i powerplay. 0,10 betyder att ett sådant skott går in 1 gång av 10. Summan över en match är hur många mål ett genomsnittslag hade gjort på exakt de skotten.</dd></div>
+      <div><dt>Andel av chanserna (xG %)</dt><dd>Lagets xG delat med båda lagens xG. Över 50 % = laget skapar mer än det släpper till.</dd></div>
+      <div><dt>Skottförsök (Corsi)</dt><dd>Alla skott: på mål, utanför och blockerade. Andelen visar vem som har pucken mest.</dd></div>
+      <div><dt>5 mot 5</dt><dd>När båda lagen är fulltaliga. Där spelas det mesta av matchen, och där syns bäst hur bra laget är.</dd></div>
+      <div><dt>PDO</dt><dd>Skottprocent plus räddningsprocent. Snittet är alltid 100. Långt från 100 betyder oftast tur eller otur, som brukar jämna ut sig.</dd></div>
+      <div><dt>GSAx</dt><dd>Räddade mål över förväntan: hur många fler mål målvakterna räddat än en genomsnittlig SHL-målvakt hade gjort på samma skott. Plus är bra.</dd></div>
+      <div><dt>Powerplay / boxplay</dt><dd>Spel i numerärt överläge (motståndaren har en utvisning) och i underläge (HV71 har en utvisning).</dd></div>
+      <div><dt>Rättvis vinstchans</dt><dd>Hur ofta HV71 hade vunnit om matchen spelats om med exakt samma skott, där varje skott går in med sin xG-chans. Oavgjort efter 60 minuter räknas som en halv vinst.</dd></div>
+      <div><dt>Förväntade poäng</dt><dd>Rättvis vinstchans omräknad till poäng: seger efter 60 minuter 3, oavgjort i snitt 1,5, förlust 0.</dd></div>
+      <div><dt>90 % intervall</dt><dd>Hur säkra siffrorna är. Det verkliga värdet ligger med stor sannolikhet inom intervallet. Få matcher ger brett intervall.</dd></div>
+      <div><dt>Styrka</dt><dd>Hur många mål laget vinner eller förlorar med per match mot ett genomsnittligt SHL-lag. Prognosen bygger på den.</dd></div>
+    </dl></details>
     <section id="laget"><h2>Läget</h2>
       <p class="lead">Poängen säger var laget står. Skotten och chanserna säger mer om var det är på väg, eftersom tur jämnar ut sig men spelet består. Andelar över 50 % betyder att HV71 har mer av det än motståndarna. Placeringen i SHL visas när filtret står på hela säsongen och 5 mot 5.</p>
       <div class="tiles" id="lagetTiles"></div><div id="lagetRead"></div>
       <a class="lvlink" id="foLine" href="spelare/#tekningar" hidden></a></section>
+    <section id="tur"><h2>Tur eller skicklighet?</h2>
+      <p class="lead">Varje match kan räknas om till <b style="color:var(--cream)">förväntade poäng</b>: hur många poäng HV71 i snitt hade fått om matchen spelats om med samma chanser. Seger efter 60 minuter ger 3 poäng, oavgjort efter 60 ger i snitt 1,5 (2 eller 1 efter övertid eller straffar), förlust 0. Jämför man med de faktiska poängen syns hur mycket tur eller otur laget haft. Följer filtret, utom spelläget.</p>
+      <div id="luckBox"></div></section>
     <section id="trender"><h2>Trender</h2>
       <p class="lead">Välj ett mått och se det match för match. Prickarna är enskilda matcher, linjen ett glidande snitt som jämnar ut slumpen.</p>
       ${secTrend()}<div id="trendRead"></div></section>
     <section id="matcher"><h2>Matcherna</h2>
-      <p class="lead">xG är summan av chanserna: hur många mål ett snittlag hade gjort på exakt de skotten. <b style="color:var(--cream)">Rättvis vinstchans</b> får man genom att spela om matchen 10&nbsp;000 gånger med samma skott. Den visar vem som förtjänade att vinna.</p>
+      <p class="lead">xG är summan av chanserna: hur många mål ett snittlag hade gjort på exakt de skotten. <b style="color:var(--cream)">Rättvis vinstchans</b> är hur ofta HV71 hade vunnit om matchen spelats om med exakt samma skott, där varje skott går in med sin xG-sannolikhet. Den räknas fram exakt, utan slump. Oavgjort efter 60 minuter räknas som en halv vinst.</p>
       ${secUpcoming()}<h3>Spelade</h3><div id="matchList"></div><div id="matchRead"></div></section>
     <section id="skott"><h2>Skottkartan</h2>
       <p class="lead">Varje prick är ett skott som inte blockerades, sett mot målet. Ju större prick, desto farligare chans. Ifyllda prickar blev mål.</p>
       <div class="seg" role="group" aria-label="Visa skott"><button type="button" data-v="for" aria-pressed="true">HV71:s skott</button><button type="button" data-v="against" aria-pressed="false">Skott mot HV71</button></div>
       <div class="chart"><div class="legend" id="shotLegend"></div><div class="rink" id="rink"></div><p class="note" id="shotNote"></p></div><div id="shotRead"></div></section>
-    <section id="spelare"><h2>Spelarna</h2>
-      <p class="lead">ixG är hur många mål spelarens egna skott borde ha gett. Den som ligger långt över har ett vasst skott eller tur, och det är svårt att skilja på efter en halv säsong. Klicka på en rubrik för att sortera.</p>
-      <div class="tablewrap" id="plTable"></div><div id="plRead"></div>
-      <a class="lvlink" href="spelare/">Istid, form och mer om varje spelare på spelarsidan →</a></section>
-    <section id="malvakter"><h2>Målvakterna</h2>
-      <p class="lead">GSAx tar hänsyn till hur svåra skotten var: hur många fler mål än förväntat målvakten räddat.</p>
-      <div class="tablewrap" id="gkTable"></div><div id="gkRead"></div>
-      <a class="lvlink" href="spelare/#malvakter">Målvakterna match för match på spelarsidan →</a></section>
+    <section id="spelare"><a class="tocard" href="spelare/"><span><b>Spelare och målvakter</b><br>Istid, form, vem som skapar chanserna och vem som borde ha fler mål. Allt om spelarna finns på spelarsidan.</span><span aria-hidden="true">→</span></a></section>
     ${secLeague()}${secMethod(d)}`;
 
   drawPosChart(d); drawCal(d); bindFilters(); loadLive();
@@ -914,6 +1059,8 @@ async function start() {
     {h: 'xG% 5v5', k: 'xgfp5', t: 'Andel av chanserna 5 mot 5', f: r => nf(r.xgfp5, 1)},
     {h: 'PDO', k: 'pdo5', hide: 1, f: r => nf(r.pdo5, 1)},
     {h: 'Styrka', k: 'str', t: 'Mål över/under snittlaget per match', f: r => sg(r.str, 2), cl: r => cls(r.str)},
+    {h: 'Förv. P', k: 'xpts', t: 'Förväntade poäng på chanserna', f: r => nf(r.xpts, 1)},
+    {h: 'Tur', k: 'luck', t: 'Poäng minus förväntade poäng. Fet = större än slumpen brukar ge', f: r => r.luck == null ? '–' : (r.pts < r.xpts_int[0] || r.pts > r.xpts_int[1] ? `<b>${sg(r.luck, 1)}</b>` : sg(r.luck, 1)), cl: r => cls(r.luck)},
     {h: 'Prognos P', k: 'proj', f: r => nf(r.proj, 0)}, {h: 'Topp 6', k: 'z0', f: r => pc(r.zones[0])}, {h: 'Play Out', k: 'zl', f: r => pc(r.zones[r.zones.length - 1])}
   ], 'pos', r => (r.hv ? 'me ' : '') + (zoneEnds.includes(r.pos) && r.pos < d.table.length ? 'zone-sep' : ''), true);
   renderFiltered();
