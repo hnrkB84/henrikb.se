@@ -308,6 +308,16 @@ def run(B, ctx, out, log):
                 return None
             b = (min if low else max)(cand, key=fn)
             return {'name': b['name'], 'team': b['team'], 'v': round(fn(b), 3)}
+        # Ligans osäkerhetsjusterade värden (samma krympning som i webbläsaren) – för "plats X av N"
+        def post(m, pairs):
+            if not m:
+                return []
+            t2 = m['tau'] ** 2
+            return sorted((round(m['mu'] + t2 / (t2 + v) * (x - m['mu']), 5) for x, v in pairs), reverse=True)
+        ebo[grp]['rank'] = {
+            'pts': post(ebo[grp]['pts'], [(s['pts'] / h(s), avg['pts60'] / h(s)) for s in rows]),
+            'off': post(ebo[grp]['off'], [(s['ixg'] / h(s), s['xs2'] / h(s) ** 2) for s in rows]),
+        }
         top[grp] = {
             'toi': {'avg': round(avg['toi'], 1), 'best': best(lambda s: s['toi'] / s['gp'])},
             'pts60': {'avg': round(avg['pts60'], 3), 'best': best(lambda s: s['pts'] / h(s))},
@@ -317,6 +327,11 @@ def run(B, ctx, out, log):
         }
     gk_rows = [k for k in LG.values() if k['sa'] >= MIN_SOG_GK]
     ebo['G'] = {'sv': eb([(100 * (k['xga'] - k['ga']) / k['sa'], 1e4 * k['var'] / k['sa'] ** 2) for k in gk_rows])}
+    if ebo['G']['sv']:
+        m = ebo['G']['sv']
+        t2 = m['tau'] ** 2
+        ebo['G']['rank'] = sorted((round(m['mu'] + t2 / (t2 + v) * (x - m['mu']), 5) for x, v in
+                                   [(100 * (k['xga'] - k['ga']) / k['sa'], 1e4 * k['var'] / k['sa'] ** 2) for k in gk_rows]), reverse=True)
     gbest = [k for k in LG.values() if k['sa'] >= 2 * MIN_SOG_GK]
     sa_tot = sum(k['sa'] for k in gk_rows)
     top['G'] = {'sv': {'avg': round(100 - 100 * sum(k['ga'] for k in gk_rows) / sa_tot, 2) if sa_tot else None,
