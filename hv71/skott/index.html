@@ -238,6 +238,7 @@ body.noscroll{overflow:hidden}
 .pick .pkbtn{display:inline-block;text-decoration:none}
 .more{color:#A6DDB3}.less{color:#F3B3B3}
 @media (max-width:640px){.sfil{grid-template-columns:1fr 1fr}.zbar{grid-template-columns:86px 1fr 50px}}
+@media (max-width:640px){.pagetabs{flex-wrap:wrap}.pagetabs a{padding:8px 11px;font-size:14px}}
 </style>
 </head>
 <body>
@@ -248,7 +249,7 @@ body.noscroll{overflow:hidden}
   </header>
 
   <div class="pagehead">
-    <nav class="pagetabs" aria-label="HV71 i siffror"><a href="../">Laget</a><a href="../spelare/">Spelarna</a><a href="./" aria-current="page">Skotten</a></nav>
+    <nav class="pagetabs" aria-label="HV71 i siffror"><a href="../">Laget</a><a href="../spelare/">Spelarna</a><a href="./" aria-current="page">Skotten</a><a href="../live/">Matchen</a></nav>
     <h1>HV71:s skott</h1>
     <p>Alla skott i HV71:s matcher den här säsongen, på en karta. Välj vems skott, vilka matcher och vilka lägen du vill se, och jämför med snittlaget i SHL.</p>
     <p class="stamp" id="stamp">Laddar…</p>
@@ -324,7 +325,7 @@ function keep(e) {
   const p = perOf(e[1]);
   if (F.per === 'last5' && !(e[1] > 3300 && e[1] <= 3600)) return false;
   if (!['all', 'last5'].includes(F.per) && p !== Number(F.per)) return false;
-  if (F.score !== 'all' && e[12] !== {lead: 1, tie: 0, trail: -1}[F.score]) return false;
+  if (F.score !== 'all' && e[13] !== {lead: 1, tie: 0, trail: -1}[F.score]) return false;
   if (F.farlig === 'danger' && e[3] < CONFIG.danger) return false;
   if (F.farlig === 'reb' && !(f & REB)) return false;
   if (F.who !== 'all' && e[8] !== Number(F.who)) return false;
@@ -396,7 +397,7 @@ function pickShot(e) {
   const who = e[2] ? (e[8] >= 0 ? NAMES[e[8]] : 'HV71') : gm.opp;
   const res = e[4] & GOAL ? 'Mål' : e[4] & BLK ? 'Blockerat' : e[4] & ONG ? 'Räddat' : 'Utanför';
   const st = e[5] === 1 ? ' · powerplay' : e[5] === 2 ? ' · boxplay' : '';
-  const sc = {1: 'HV71 ledde', 0: 'oavgjort', '-1': 'HV71 låg under'}[e[12]];
+  const sc = {1: 'HV71 ledde', 0: 'oavgjort', '-1': 'HV71 låg under'}[e[13]];
   $('pick').innerHTML = `<div class="pkhead"><b>${res}</b> · ${esc(who)}${e[4] & REB ? ' · retur' : ''}</div>
     <div class="pkbody">${dShort(gm.date)} ${gm.home ? 'hemma mot' : 'borta mot'} ${esc(gm.opp)} · ${String(Math.floor(rel / 60)).padStart(2, '0')}:${String(rel % 60).padStart(2, '0')} i ${p === 4 ? 'övertid' : p + (p === 3 ? ':e' : ':a') + ' perioden'} · ${sc}${st}<br>
     ${nf(Math.hypot(e[6], e[7]), 0)} m från mål · ${e[4] & BLK ? 'blockerade skott får ingen xG' : `chans att bli mål: <b>${nf(e[3] * 100, 0)} %</b> (xG ${nf(e[3], 2)})`}</div>
@@ -498,7 +499,7 @@ fetch(CONFIG.dataUrl + '?v=' + Date.now(), {cache: 'no-store'}).then(r => r.json
   if (!ZL || !EV.length || EV[0].length < 12) { $('main').innerHTML = '<p class="empty">Skottdatan uppdateras. Titta in igen om en stund.</p>'; return; }
   // ställning när skottet kom (sett från HV71), räknad ur målen i matchen
   const byG = G.map(() => []); EV.forEach(e => byG[e[0]].push(e));
-  byG.forEach(l => { let h = 0, o = 0; l.sort((a, b) => a[1] - b[1] || (a[4] & GOAL) - (b[4] & GOAL)); l.forEach(e => { e[12] = Math.sign(h - o); if (e[4] & GOAL) { if (e[2]) h++; else o++; } }); });
+  byG.forEach(l => { let h = 0, o = 0; l.sort((a, b) => a[1] - b[1] || (a[4] & GOAL) - (b[4] & GOAL)); l.forEach(e => { e[13] = Math.sign(h - o); if (e[4] & GOAL) { if (e[2]) h++; else o++; } }); });
   $('stamp').textContent = `Säsong ${d.season} · ${G.length} matcher · uppdaterad ${new Date(d.updated).toLocaleString('sv-SE', {timeZone: 'Europe/Stockholm', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'})}`;
   $('main').innerHTML = `
     <section id="karta">

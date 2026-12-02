@@ -168,7 +168,9 @@ def build(out, old, gi):
     L.append('## Så läser du det')
     L.append(read)
     L.append('')
-    L.append(f'*[Se matchen i detalj, med chanserna minut för minut och skottkartan]({P.SITE}#m={g["uuid"]}). '
+    L.append(f'**[Bläddra i matchen period för period, med skottkartan →]({P.SITE}live/?match={g["uuid"]})**')
+    L.append('')
+    L.append(f'*[Chanserna minut för minut finns i matchvyn]({P.SITE}#m={g["uuid"]}). '
              'Siffrorna är automatiskt framräknade ur SHL:s matchdata.*')
     title = f'Efter {P.match_title(g["home"], opp, hs, as_)}'
     return title, '\n'.join(L).replace(' %', ' %')

@@ -1,12 +1,20 @@
 """
-Periodkoll under HV71-matcher: python scripts/hv71/build.py --live
+LIVE under HV71-matcher: python scripts/hv71/build.py --live
 
 Körs var tionde minut på matchkvällar av .github/workflows/hv71-live.yml.
-1. Läser HV71:s kommande matcher ur stats.json (SHL:s spelschema). Pågår ingen
-   HV71-match avslutas körningen direkt, utan att något hämtas från shl.se.
-2. Under en match: hämtar matchens händelser. När en ny period är avslutad skrivs
-   inlägget "HV71–X 1–0 efter 1:a perioden" och data/hv71/live.json (rutan på sidan).
-3. När matchen är slut körs hela statistiken om, och efter-inlägget skrivs (aftermatch.py).
+
+- data/hv71/live.json: kvällens match i samma radformat som stats.json (skott, utvisningar,
+  powerplay), så att sidan henrikb.se/hv71/live/ kan rita skottkartan och välja period.
+- Ett kort inlägg (id hv71-match-<match>):
+  1. Från tre timmar före nedsläpp: "LIVE: HV71–X, nedsläpp 19.00", länk till inför-inlägget
+     och till live-sidan.
+  2. Efter varje period: rubriken får ställningen, en mening om läget och länken.
+  3. Övertid och straffar väntar på slutresultatet.
+  4. När matchen är slut körs hela statistiken om och aftermatch.py skriver efter-inlägget.
+
+Utanför fönstret (tre timmar före till fyra och en halv timme efter nedsläpp)
+avslutas körningen direkt, utan att något hämtas från shl.se.
+Inlägg som ändrats för hand i adminsidan rörs aldrig.
 """
 import datetime as dt
 import json
@@ -16,6 +24,8 @@ import os
 import postio as P
 
 ORD = ['1:a', '2:a', '3:e']
+NB = ' '
+LIVE_URL = P.SITE + 'live/'
 
 
 def load_json(path):
@@ -31,6 +41,21 @@ def write_json(path, obj):
     with open(tmp, 'w', encoding='utf-8') as f:
         json.dump(obj, f, ensure_ascii=False, separators=(',', ':'))
     os.replace(tmp, path)
+
+
+def kickoff(up):
+    return dt.datetime.fromisoformat(up['iso'].replace('Z', '+00:00'))
+
+
+def hhmm(t):
+    return t.astimezone(P.TZ).strftime('%H.%M')
+
+
+def num(v):
+    try:
+        return int(float(v))
+    except (TypeError, ValueError):
+        return 0
 
 
 def win_prob(stats, up, hv_g, opp_g, remaining):
@@ -61,110 +86,132 @@ def win_prob(stats, up, hv_g, opp_g, remaining):
     return pw + pt * lh / (lh + lo)
 
 
-def summarize(B, stats, up, ev, done):
+def faceoffs(ps, side):
+    """Vunna tekningar per lag ur SHL:s spelarstatistik (hela matchen). None om det saknas."""
+    out = []
+    for s_ in (side, 'a' if side == 'h' else 'h'):
+        key = 'homeTeamValue' if s_ == 'h' else 'awayTeamValue'
+        rows = [r for r in ((ps or {}).get('stats') or {}).get(key) or [] if (r.get('info') or {}).get('period', 0) == 0]
+        out.append(sum(num(r.get('FOW')) for r in rows))
+    return out if sum(out) > 0 else None
+
+
+def match_data(B, stats, up, raw, done):
+    """Kvällens match i samma format som stats.json: events, pens, pps och names."""
     side = 'h' if up['home'] else 'a'
+    ev = B.compact_pbp(raw)
     g = {'uuid': up['uuid'], 'data': {'ev': ev}}
     att = B.build_attempts(g)
     coef, ps_xg = stats['model']['coef'], stats['model']['ps_xg']
-    periods, goals = [], []
-    for p in range(1, done + 1):
-        periods.append({'p': p, 'hv_g': 0, 'opp_g': 0, 'hv_xg': 0.0, 'opp_xg': 0.0, 'hv_sog': 0, 'opp_sog': 0})
+    names, idx = [], {}
+
+    def nidx(pid, name):
+        if not pid or pid == '?':
+            return -1
+        if pid not in idx:
+            idx[pid] = len(names)
+            names.append(name)
+        return idx[pid]
+    events, score = [], [0, 0]
     for a in att:
-        if a['p'] > done or a['p'] > 4:
+        if a['p'] > done or a['p'] > 3:
             continue
-        xg = ps_xg if a['ps'] else B.predict(coef, a) if B.model_shot(a) else 0.0
-        me = a['side'] == side
-        row = periods[a['p'] - 1]
-        k = 'hv_' if me else 'opp_'
-        row[k + 'xg'] += xg
-        row[k + 'sog'] += a['on_goal']
-        row[k + 'g'] += a['goal']
+        a['xg'] = ps_xg if a['ps'] else B.predict(coef, a) if B.model_shot(a) else 0.0
+        events.append(B.event_row(0, a, side, nidx))
         if a['goal']:
-            goals.append({'t': a['T'], 'hv': me, 'name': a['pn'] if me else None,
-                          'ass': [n for _, n in a['as'][:2]] if me else [], 'xg': round(xg, 3),
-                          'st': a['st'], 'en': a['en']})
-    for r in periods:
-        r['hv_xg'], r['opp_xg'] = round(r['hv_xg'], 2), round(r['opp_xg'], 2)
-    hv_g = sum(r['hv_g'] for r in periods)
-    opp_g = sum(r['opp_g'] for r in periods)
-    remaining = max(0, 3600 - done * 1200)
-    pnow = win_prob(stats, up, hv_g, opp_g, remaining)
-    return {'periods': periods, 'goals': goals, 'score': [hv_g, opp_g], 'p_win_now': None if pnow is None else round(pnow, 3),
-            'xg': [round(sum(r['hv_xg'] for r in periods), 2), round(sum(r['opp_xg'] for r in periods), 2)],
-            'sog': [sum(r['hv_sog'] for r in periods), sum(r['opp_sog'] for r in periods)]}
+            score[0 if a['side'] == side else 1] += 1
+    limit = done * 1200
+    pens = [r[1:] for r in B.pen_rows(0, ev, side, nidx) if r[1] <= limit]
+    pps = [[T, 1 if sd == side else 0] for T, sd in g.get('pp_starts', []) if T < limit]
+    return {'events': [r[1:] for r in events], 'pens': pens, 'pps': pps, 'names': names, 'score': score}
 
 
-def post_text(up, s, done):
-    opp = up['opp']
-    hv_g, opp_g = s['score']
+# ---------------------------------------------------------------- inlägget
+
+def link_line():
+    return f'**[Följ matchen på live-sidan: skottkartan, perioderna och alla siffror →]({LIVE_URL})**'
+
+
+def pre_text(up):
+    opp, k = up['opp'], kickoff(up)
+    head = f'HV71–{opp}' if up['home'] else f'{opp}–HV71'
+    today = 'i kväll' if k.astimezone(P.TZ).hour >= 17 else 'i dag'
     where = 'hemma' if up['home'] else 'borta'
+    L = [f'HV71 möter {opp} {where} {today}, nedsläpp kl. {hhmm(k)}. '
+         'Statistiken laddas efter varje period, och en hel sammanfattning kommer när matchen är slut.', '',
+         link_line(), '',
+         f'Före matchen vinner HV71 i {P.pct(up["p_win"])} av fallen. '
+         f'Hela genomgången av motståndet finns i [inför-inlägget](https://henrikb.se/?p=hv71-infor-{up["uuid"]}).']
+    return f'LIVE: {head}, nedsläpp {hhmm(k)}', '\n'.join(L).replace(' %', NB + '%')
+
+
+def lead_text(up, score, xg, done, pnow):
+    opp = up['opp']
+    hv_g, opp_g = score
     when = f'Efter {ORD[done - 1]} perioden'
     if hv_g > opp_g:
-        lead = f'{when} leder HV71 med {hv_g}–{opp_g} {where} mot {opp}.'
+        s = f'{when} leder HV71 med {hv_g}–{opp_g}.'
     elif hv_g < opp_g:
-        lead = f'{when} ligger HV71 under med {hv_g}–{opp_g} {where} mot {opp}.'
+        s = f'{when} ligger HV71 under med {hv_g}–{opp_g}.'
     else:
-        lead = f'{when} står det {hv_g}–{opp_g} mellan HV71 och {opp}.'
-    L = [lead, '']
-    L.append('## Perioderna')
-    for r in s['periods']:
-        L.append(f'- **{ORD[r["p"] - 1]} perioden:** mål {r["hv_g"]}–{r["opp_g"]}, chanser (xG) '
-                 f'{P.sv(r["hv_xg"])}–{P.sv(r["opp_xg"])}, skott {r["hv_sog"]}–{r["opp_sog"]}')
-    if len(s['periods']) > 1:
-        L.append(f'- **Hittills:** chanser (xG) {P.sv(s["xg"][0])}–{P.sv(s["xg"][1])}, skott {s["sog"][0]}–{s["sog"][1]}')
-    L.append('')
-    if s['goals']:
-        L.append('## Målen')
-        for gl in sorted(s['goals'], key=lambda x: x['t']):
-            p = min(3, (gl['t'] - 1) // 1200 + 1)
-            rel = gl['t'] - (p - 1) * 1200
-            st = ' i powerplay' if gl['st'] == 'PP' else ' i boxplay' if gl['st'] == 'SH' else ''
-            if gl['hv']:
-                ass = f' ({", ".join(gl["ass"])})' if gl['ass'] else ''
-                L.append(f'- {rel // 60:02d}:{rel % 60:02d} i {ORD[p - 1]} perioden **HV71:** {gl["name"]}{ass}. xG {P.sv(gl["xg"], 2)}{st}')
-            else:
-                L.append(f'- {rel // 60:02d}:{rel % 60:02d} i {ORD[p - 1]} perioden **{opp}.** xG {P.sv(gl["xg"], 2)}{st}')
-        L.append('')
-    if s['p_win_now'] is not None:
-        L.append('## Vinstchans just nu')
-        L.append(f'HV71 vinner i {P.pct(s["p_win_now"])} av fallen härifrån, räknat på ställningen, tiden som är kvar '
-                 f'och lagens styrka. Före matchen var det {P.pct(up["p_win"])}.')
-        L.append('')
-    d, xd = hv_g - opp_g, s['xg'][0] - s['xg'][1]
-    if d > 0:
-        read = 'HV71 leder men har haft färre chanser. Ledningen är skörare än den ser ut.' if xd < -0.3 else 'HV71 leder och har spelet med sig. Bra läge.'
-    elif d < 0:
-        read = 'HV71 ligger under men har skapat mer. Fortsätter det så brukar målen komma.' if xd > 0.3 else f'{opp} leder och har haft minst lika mycket av spelet. Det krävs en förändring.'
-    else:
-        read = ('Oavgjort, men HV71 har haft mer av chanserna.' if xd > 0.3 else
-                f'Oavgjort, men {opp} har haft mer av chanserna.' if xd < -0.3 else 'Jämnt både på tavlan och i chanserna.')
-    L.append('## Så läser du det')
-    L.append(read)
-    L.append('')
-    L.append('*Inlägget uppdateras automatiskt efter varje period och blir en hel sammanfattning när matchen är slut. '
-             f'Siffrorna är framräknade ur SHL:s matchdata. [Mer statistik]({P.SITE}).*')
+        s = f'{when} står det {hv_g}–{opp_g}.'
+    xd = xg[0] - xg[1]
+    s += (' HV71 har haft mer av chanserna.' if xd > 0.3 else f' {opp} har haft mer av chanserna.' if xd < -0.3
+          else ' Chanserna har varit jämna.')
+    if pnow is not None:
+        s += f' Vinstchansen just nu: {P.pct(pnow)} (före matchen {P.pct(up["p_win"])}).'
+    return s
+
+
+def period_text(up, m, done, pnow):
+    xg = [sum(r[2] for r in m['events'] if r[1] == 1), sum(r[2] for r in m['events'] if r[1] == 0)]
+    L = [lead_text(up, m['score'], xg, done, pnow), '', link_line(), '',
+         '*Nästa uppdatering kommer efter nästa period. Siffrorna är framräknade ur SHL:s matchdata.*']
+    hv_g, opp_g = m['score']
     hs, as_ = (hv_g, opp_g) if up['home'] else (opp_g, hv_g)
-    title = f'{P.match_title(up["home"], opp, hs, as_)} {when[0].lower() + when[1:]}'
-    return title, '\n'.join(L).replace(' %', ' %')
+    title = f'LIVE: {P.match_title(up["home"], up["opp"], hs, as_)} efter {ORD[done - 1]} perioden'
+    return title, '\n'.join(L).replace(' %', NB + '%')
 
 
-def write_period(B, stats, up, ev, done, root, log, state):
-    s = summarize(B, stats, up, ev, done)
+def save_post(root, up, title, text, stage, log):
     posts_path = os.path.join(root, 'data', 'posts.json')
     pid = 'hv71-match-' + up['uuid']
     existing = next((x for x in P.load(posts_path) if x.get('id') == pid), None)
-    title, text = post_text(up, s, done)
     if existing and (P.hand_edited(existing) or (existing.get('auto') or {}).get('stage') == 'final'):
-        log('Periodkoll: inlägget rörs inte (handredigerat eller redan klart)')
-    else:
-        date = dt.datetime.fromisoformat(up['iso'].replace('Z', '+00:00')).astimezone(P.TZ).date().isoformat()
-        P.save(posts_path, {'id': pid, 'kind': 'inlagg', 'tags': ['HV71'], 'title': title, 'date': date, 'text': text,
-                            'auto': {'game': up['uuid'], 'stage': f'p{done}', 'hash': P.digest(text)}})
-        log(f'Periodkoll: skrev "{title}"')
-    live = {'game': up['uuid'], 'home': up['home'], 'opp': up['opp'], 'iso': up['iso'], 'status': 'live',
-            'periods_done': done, 'pre_p_win': up['p_win'], 'post_id': pid,
-            'updated': dt.datetime.now(dt.timezone.utc).isoformat(timespec='minutes'), **s}
-    write_json(os.path.join(root, 'data', 'hv71', 'live.json'), live)
+        log('LIVE: inlägget rörs inte (handredigerat eller redan klart)')
+        return pid
+    if existing and existing.get('title') == title and existing.get('text') == text:
+        return pid
+    date = kickoff(up).astimezone(P.TZ).date().isoformat()
+    P.save(posts_path, {'id': pid, 'kind': 'inlagg', 'tags': ['HV71'], 'title': title, 'date': date, 'text': text,
+                        'auto': {'game': up['uuid'], 'stage': stage, 'hash': P.digest(text)}})
+    log(f'LIVE: skrev "{title}"')
+    return pid
+
+
+def base_state(up, pid):
+    return {'game': up['uuid'], 'home': up['home'], 'opp': up['opp'], 'iso': up['iso'], 'post_id': pid,
+            'pre_p_win': up['p_win'], 'updated': dt.datetime.now(dt.timezone.utc).isoformat(timespec='minutes')}
+
+
+def write_pre(stats, up, root, log, live_path):
+    title, text = pre_text(up)
+    pid = save_post(root, up, title, text, 'pre', log)
+    write_json(live_path, {**base_state(up, pid), 'status': 'pre'})
+
+
+def write_period(B, stats, up, raw, done, root, log, live_path):
+    m = match_data(B, stats, up, raw, done)
+    pnow = win_prob(stats, up, m['score'][0], m['score'][1], max(0, 3600 - done * 1200))
+    try:
+        fo = faceoffs(B.get(f'/gameday/player-stats/{up["uuid"]}'), 'h' if up['home'] else 'a')
+    except Exception:  # noqa: BLE001
+        fo = None
+    title, text = period_text(up, m, done, pnow)
+    pid = save_post(root, up, title, text, f'p{done}', log)
+    live = {**base_state(up, pid), 'status': 'live', 'periods_done': done,
+            'p_win_now': None if pnow is None else round(pnow, 3), 'fo': fo, **m}
+    write_json(live_path, live)
     return live
 
 
@@ -172,39 +219,41 @@ def run(B):
     root = B.ROOT
     stats = load_json(os.path.join(root, B.CONFIG['out_file']))
     if not stats:
-        B.log('Periodkoll: ingen statistik än')
+        B.log('LIVE: ingen statistik än')
         return
     live_path = os.path.join(root, 'data', 'hv71', 'live.json')
     state = load_json(live_path) or {}
     now = dt.datetime.now(dt.timezone.utc)
-
-    def started(u):
-        return dt.datetime.fromisoformat(u['iso'].replace('Z', '+00:00'))
     cands = [u for u in stats['hv'].get('upcoming', [])
-             if started(u) - dt.timedelta(minutes=10) <= now <= started(u) + dt.timedelta(hours=4, minutes=30)]
+             if kickoff(u) - dt.timedelta(hours=3) <= now <= kickoff(u) + dt.timedelta(hours=4, minutes=30)]
     if not cands:
-        B.log('Periodkoll: ingen HV71-match pågår')
+        B.log('LIVE: ingen HV71-match i kväll just nu')
         return
     up = cands[0]
-    if state.get('game') == up['uuid'] and state.get('status') == 'final':
-        B.log('Periodkoll: matchen är redan klar')
+    same = state.get('game') == up['uuid']
+    if same and state.get('status') == 'final':
+        B.log('LIVE: matchen är redan klar')
         return
 
     series, regular, seasons = B.seasons_info()
     sched = B.schedule(seasons[0]['uuid'], series, regular)
     g = next((x for x in sched if x['uuid'] == up['uuid']), None)
-    if not g or g['state'] == 'pre-game':
-        B.log('Periodkoll: matchen har inte börjat')
+    if not g:
+        B.log('LIVE: matchen finns inte i SHL:s schema')
+        return
+    if g['state'] == 'pre-game':
+        if not same or state.get('status') != 'pre':
+            write_pre(stats, up, root, B.log, live_path)
+        B.log('LIVE: före nedsläpp')
         return
 
     if g['state'] == 'post-game':
-        B.log('Periodkoll: matchen är slut, kör hela statistiken')
+        B.log('LIVE: matchen är slut, kör hela statistiken')
         B.main()
         hv_s, op_s = (g['hs'], g['as']) if up['home'] else (g['as'], g['hs'])
-        write_json(live_path, {**{k: v for k, v in state.items() if state.get('game') == up['uuid']},
-                               'game': up['uuid'], 'home': up['home'], 'opp': up['opp'], 'iso': up['iso'],
-                               'status': 'final', 'score': [hv_s, op_s], 'post_id': 'hv71-match-' + up['uuid'],
-                               'updated': now.isoformat(timespec='minutes')})
+        keep = {k: v for k, v in state.items() if k not in ('status', 'updated', 'p_win_now')} if same else {}
+        write_json(live_path, {**keep, **base_state(up, 'hv71-match-' + up['uuid']),
+                               'status': 'final', 'score': [hv_s, op_s]})
         return
 
     raw = B.get(f'/gameday/play-by-play/{up["uuid"]}') or []
@@ -212,12 +261,13 @@ def run(B):
     for e in raw:
         if e.get('type') == 'period' and e.get('finished'):
             done = max(done, B.period(e.get('period')))
-    if done >= 3 and g['state'] != 'post-game':
-        done = 3                      # övertid och straffar: vänta på slutresultatet
+    done = min(done, 3)                   # övertid och straffar: vänta på slutresultatet
     if done == 0:
-        B.log('Periodkoll: första perioden pågår')
+        if not same or state.get('status') != 'pre':
+            write_pre(stats, up, root, B.log, live_path)
+        B.log('LIVE: första perioden pågår')
         return
-    if state.get('game') == up['uuid'] and state.get('periods_done', 0) >= done:
-        B.log(f'Periodkoll: inget nytt (period {done} redan skriven)')
+    if same and state.get('status') == 'live' and state.get('periods_done', 0) >= done:
+        B.log(f'LIVE: inget nytt (period {done} redan skriven)')
         return
-    write_period(B, stats, up, B.compact_pbp(raw), done, root, B.log, state)
+    write_period(B, stats, up, raw, done, root, B.log, live_path)

@@ -169,9 +169,12 @@ def compact_pbp(events):
         elif t == 'penalty' and side:
             v = e.get('variant') or {}
             num = lambda k: int(float(v.get(k) or 0))  # noqa: E731
+            pl = e.get('player') or {}
             out.append({'k': 'P', 'p': per, 't': clock(e.get('time')), 's': side,
                         'mi': num('minorTime'), 'dm': num('doubleMinorTime'), 'ma': num('majorTime'),
-                        'be': num('benchTime'), 'mp': num('mPTime')})
+                        'be': num('benchTime'), 'mp': num('mPTime'),
+                        'pid': pl.get('playerId'), 'pn': f"{pl.get('firstName', '')} {pl.get('familyName', '')}".strip(),
+                        'off': e.get('offence') or '', 'desc': (v.get('description') or '').strip()})
         elif t == 'goalkeeper' and side:
             p = e.get('player') or {}
             out.append({'k': 'K', 'p': per, 't': clock(e.get('time')), 's': side, 'in': bool(e.get('isEntering')),
@@ -373,6 +376,7 @@ def build_attempts(g):
     cuts = sorted({0, end_T} | {p['start'] for s_ in pens for p in pens[s_]} | {p['end'] for s_ in pens for p in pens[s_]})
     cuts = [c for c in cuts if 0 <= c <= end_T]
     pp_opps = {'h': 0, 'a': 0}
+    pp_starts = []
     prev_adv = {'h': False, 'a': False}
     for c0, c1 in zip(cuts, cuts[1:]):
         mid = (c0 + c1) / 2
@@ -380,8 +384,10 @@ def build_attempts(g):
         for side, adv in (('h', na > nh), ('a', nh > na)):
             if adv and not prev_adv[side]:
                 pp_opps[side] += 1
+                pp_starts.append([c0, side])
             prev_adv[side] = adv
     g['pp_opps'] = pp_opps
+    g['pp_starts'] = pp_starts
     return out
 
 
@@ -726,6 +732,49 @@ def wilson(k, n, z=1.645):
     return round(100 * (c - h), 1), round(100 * (c + h), 1)
 
 
+# SHL:s förkortningar för utvisningar. Bara de vi är säkra på översätts; okända visas som SHL skriver dem.
+OFFENCE = {
+    'CROSS': 'crosscheck', 'HOOK': 'hakning', 'TRIP': 'fällning', 'SLASH': 'slashing',
+    'HOLD': 'hållning', 'ROUGH': 'ruffighet', 'BOARD': 'boarding', 'CHARG': 'charging',
+    'ELBOW': 'armbåge', 'KNEE': 'knä', 'FIGHT': 'slagsmål', 'INTRF': 'interference',
+    'INTEF': 'interference', 'HI-ST': 'hög klubba', 'HIGHS': 'hög klubba', 'DELAY': 'fördröjning av spelet',
+    'TOO-M': 'för många spelare på isen', 'UNSPO': 'osportsligt uppträdande', 'EMBEL': 'filmning',
+}
+EV_ST = {'5v5': 0, 'PP': 1, 'SH': 2, 'EV': 3}
+
+
+def event_row(gi, a, side, nidx):
+    """En rad per skottförsök (se kommentaren vid 'events' i main). Fält 12: motståndarens skytt
+    vid deras skott, motståndarens målvakt vid HV71:s skott."""
+    mine_ = a['side'] == side
+    fl = (1 if a['goal'] else 0) | (2 if a['on_goal'] else 0) | (4 if a['blocked'] else 0) \
+        | (8 if a['en'] else 0) | (16 if a['ps'] else 0) | (32 if a['reb'] else 0)
+    gk = nidx(a['gk'][0], a['gk'][1]) if a['gk'] else -1
+    if mine_:
+        who, other = nidx(a['pid'], a['pn']), gk
+        ass = [nidx(pid, pn) for pid, pn in a['as'][:2]] if a['goal'] else []
+    else:
+        who, other = gk, nidx(a['pid'], a['pn'])
+        ass = []
+    ass += [-1] * (2 - len(ass))
+    return [gi, a['T'], 1 if mine_ else 0, round(a['xg'], 4), fl, EV_ST[a['st']],
+            r(a.get('x'), 1), r(a.get('y'), 1), who, ass[0], ass[1],
+            zone_of(a['x'], a['y']) if a['has_loc'] else -1, other]
+
+
+def pen_rows(gi, ev, side, nidx):
+    """[match, tid (s), HV71=1/motst=0, längd som SHL skriver den, spelare, förseelse]"""
+    out = []
+    for e in ev:
+        if e['k'] != 'P' or not 1 <= e['p'] <= 4:
+            continue
+        mins = e['mi'] or e['be'] or (4 if e['dm'] else 0) or (5 if e['ma'] or e['mp'] else 0)
+        code = e.get('off') or ''
+        out.append([gi, e['T'], 1 if e['s'] == side else 0, e.get('desc') or (f'{mins} min' if mins else ''),
+                    nidx(e.get('pid'), e.get('pn')) if e.get('pn') else -1, OFFENCE.get(code.upper(), code)])
+    return sorted(out, key=lambda x: x[1])
+
+
 def r(x, n=2):
     return None if x is None else round(x, n)
 
@@ -797,9 +846,9 @@ def main():
     hv_ctx_games = []                        # HV71:s matcher med skott, för spelarsidan
     shotmap = {'for': [], 'against': []}
     # Händelser i HV71:s matcher, en rad per skottförsök, så att sidan kan filtrera själv.
-    # [match, tid (s), HV71=1/motst=0, xG, flaggor, spelläge, x, y, spelare/målvakt, assist1, assist2]
+    # [match, tid (s), HV71=1/motst=0, xG, flaggor, spelläge, x, y, spelare/målvakt, assist1, assist2, zon, motståndare]
     # flaggor: 1 mål, 2 på mål, 4 blockerat, 8 tom kasse, 16 straff. Spelläge: 0 5v5, 1 PP, 2 SH, 3 annat lika
-    events, names, name_idx = [], [], {}
+    events, names, name_idx, pens = [], [], {}, []
     ST = {'5v5': 0, 'PP': 1, 'SH': 2, 'EV': 3}
 
     def nidx(pid, name):
@@ -989,23 +1038,13 @@ def main():
                 'p_win': round(fw + ft / 2, 3), 'p_reg_win': round(fw, 3),
                 'p_tie': round(ft, 3), 'xpts': round(3 * fw + 1.5 * ft, 3),
                 'ppo': g['pp_opps'][side], 'ppoa': g['pp_opps'][o],
+                'pps': [[T, 1 if sd == side else 0] for T, sd in g.get('pp_starts', [])],
             })
             gi = len(hv_games) - 1
             hv_ctx_games.append({'g': g, 'att': att, 'side': side})
             for a in att:
-                mine_ = a['side'] == side
-                fl = (1 if a['goal'] else 0) | (2 if a['on_goal'] else 0) | (4 if a['blocked'] else 0) \
-                    | (8 if a['en'] else 0) | (16 if a['ps'] else 0) | (32 if a['reb'] else 0)
-                if mine_:
-                    who = nidx(a['pid'], a['pn'])
-                    ass = [nidx(pid, pn) for pid, pn in a['as'][:2]] if a['goal'] else []
-                else:
-                    who = nidx(a['gk'][0], a['gk'][1]) if a['gk'] else -1
-                    ass = []
-                ass += [-1] * (2 - len(ass))
-                events.append([gi, a['T'], 1 if mine_ else 0, round(a['xg'], 4), fl, ST[a['st']],
-                               r(a.get('x'), 1), r(a.get('y'), 1), who, ass[0], ass[1],
-                               zone_of(a['x'], a['y']) if a['has_loc'] else -1])
+                events.append(event_row(gi, a, side, nidx))
+            pens.extend(pen_rows(gi, g['data']['ev'], side, nidx))
             # spelare, målvakter, skottkarta
             for a in att:
                 if a['side'] == side:
@@ -1216,7 +1255,7 @@ def main():
         'table': table, 'shotzones': shotzones,
         'hv': {
             'summary': summary, 'games': hv_games, 'rolling': rolling, 'upcoming': upcoming,
-            'players': pl_out, 'goalies': gk_out, 'events': events, 'names': names,
+            'players': pl_out, 'goalies': gk_out, 'events': events, 'names': names, 'pens': pens,
         },
     }
     # --- Efter-inlägg för nya HV71-matcher (jämför med förra körningens statistik)

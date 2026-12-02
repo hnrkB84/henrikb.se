@@ -218,6 +218,7 @@ body.noscroll{overflow:hidden}
   .hide-s{display:none}
 }
 @media (forced-colors:active){.bar{background:CanvasText}}
+@media (max-width:640px){.pagetabs{flex-wrap:wrap}.pagetabs a{padding:8px 11px;font-size:14px}}
 </style>
 </head>
 <body>
@@ -228,7 +229,7 @@ body.noscroll{overflow:hidden}
   </header>
 
   <div class="pagehead">
-    <nav class="pagetabs" aria-label="HV71 i siffror"><a href="./" aria-current="page">Laget</a><a href="spelare/">Spelarna</a><a href="skott/">Skotten</a></nav>
+    <nav class="pagetabs" aria-label="HV71 i siffror"><a href="./" aria-current="page">Laget</a><a href="spelare/">Spelarna</a><a href="skott/">Skotten</a><a href="live/">Matchen</a></nav>
     <h1>HV71 i siffror</h1>
     <p>Vad säger skotten, chanserna och målvakterna om säsongen? Allt räknas om automatiskt efter varje matchkväll, direkt från SHL:s egen data.</p>
     <p class="stamp" id="stamp">Laddar…</p>
@@ -970,13 +971,21 @@ async function loadLive() {
   let L;
   try { const r = await fetch('../data/hv71/live.json?v=' + Date.now(), {cache: 'no-store'}); if (!r.ok) return; L = await r.json(); } catch (e) { return; }
   const age = (Date.now() - new Date(L.iso).getTime()) / 36e5;
-  if (age < -1 || (L.status === 'live' && age > 5) || (L.status === 'final' && age > 20)) return;
+  if ((L.status !== 'pre' && age < -1) || age < -4 || (L.status !== 'final' && age > 5) || (L.status === 'final' && age > 20)) return;
   const head = L.home ? `HV71–${esc(L.opp)}` : `${esc(L.opp)}–HV71`;
   const sc = L.score ? (L.home ? `${L.score[0]}–${L.score[1]}` : `${L.score[1]}–${L.score[0]}`) : '';
   const ORDP = ['1:a', '2:a', '3:e'];
   const gi = G.findIndex(g => g.uuid === L.game);
   let body = '';
-  if (L.status === 'live') {
+  if (L.status === 'pre') {
+    const k = new Date(L.iso);
+    const kl = k.toLocaleTimeString('sv-SE', {timeZone: 'Europe/Stockholm', hour: '2-digit', minute: '2-digit'}).replace(':', '.');
+    const kv = +k.toLocaleString('sv-SE', {timeZone: 'Europe/Stockholm', hour: 'numeric', hour12: false}) >= 17 ? 'I kväll' : 'I dag';
+    const on = Date.now() >= k.getTime();
+    body = `<div class="lvrow"><span class="badge">${on ? 'Pågår' : kv + ' ' + kl}</span><b>${head}</b>${on ? '<span class="lvsub">1:a perioden</span>' : ''}</div>
+      <p class="note">${on ? 'Första perioden pågår. ' : ''}Före matchen vinner HV71 i ${pc(L.pre_p_win)} av fallen. Skottkartan och siffrorna fylls på efter varje period.</p>
+      <a class="lvlink" href="live/">Följ matchen på live-sidan →</a>`;
+  } else if (L.status === 'live') {
     body = `<div class="lvrow"><span class="badge">Pågår</span><b>${head} ${sc}</b><span class="lvsub">efter ${ORDP[L.periods_done - 1]} perioden</span></div>
       <div class="tiles small">
         ${tileHtml('Förväntade mål (xG)', `${nf(L.xg[0])}–${nf(L.xg[1])}`, 'HV71 först', '')}
@@ -984,10 +993,10 @@ async function loadLive() {
         ${tileHtml('Vinstchans just nu', pc(L.p_win_now), `Före matchen ${pc(L.pre_p_win)}`, '')}
       </div>
       <p class="note">${L.periods.map(p => `${ORDP[p.p - 1]} perioden: mål ${p.hv_g}–${p.opp_g}, xG ${nf(p.hv_xg)}–${nf(p.opp_xg)}`).join(' · ')}. Uppdateras efter varje period.</p>
-      <a class="lvlink" href="../?p=${encodeURIComponent(L.post_id)}">Läs inlägget om matchen →</a>`;
+      <a class="lvlink" href="live/">Skottkartan och alla siffror →</a>`;
   } else {
     body = `<div class="lvrow"><span class="badge done">Slut</span><b>${head} ${sc}</b></div>
-      <a class="lvlink" href="../?p=${encodeURIComponent(L.post_id)}">Läs efter-inlägget →</a>${gi >= 0 ? ` <button type="button" class="lvlink btn" id="lvOpen">Öppna matchvyn</button>` : ''}`;
+      <a class="lvlink" href="../?p=${encodeURIComponent(L.post_id)}">Läs efter-inlägget →</a> <a class="lvlink" style="margin-left:14px" href="live/?match=${encodeURIComponent(L.game)}">Bläddra i matchen →</a>`;
   }
   $('liveHost').innerHTML = `<section class="live" aria-label="HV71:s match just nu">${body}</section>`;
   if ($('lvOpen')) $('lvOpen').onclick = () => openMatch(gi);
