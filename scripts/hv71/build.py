@@ -630,6 +630,33 @@ def simulate(teams, table, remaining, b, cov, idx, rng):
     return pos_count, pts_samples
 
 
+# ---------------------------------------------------------------- skottzoner
+# Zoner i meter: x = ut från mållinjen, y = i sidled. Ritas likadant på skottsidan (rects).
+ZONES = [
+    {'name': 'Framför mål', 'rects': [[0, 5, -4, 4]]},
+    {'name': 'Slottet', 'rects': [[0, 11, -7, 7]]},              # minus Framför mål
+    {'name': 'Högt i slottet', 'rects': [[11, 16, -7, 7]]},
+    {'name': 'Kanterna', 'rects': [[0, 16, -15, -7], [0, 16, 7, 15]]},
+    {'name': 'Blålinjen och längre', 'rects': [[16, 24, -15, 15]]},
+    {'name': 'Bakom mål', 'rects': [[-4, 0, -15, 15]]},
+]
+
+
+def zone_of(x, y):
+    ay = abs(y)
+    if x < 0:
+        return 5
+    if x <= 5 and ay <= 4:
+        return 0
+    if x <= 11 and ay <= 7:
+        return 1
+    if x <= 16 and ay <= 7:
+        return 2
+    if x <= 16:
+        return 3
+    return 4
+
+
 # ---------------------------------------------------------------- hjälp
 
 def goal_pmf(xgs):
@@ -968,7 +995,7 @@ def main():
             for a in att:
                 mine_ = a['side'] == side
                 fl = (1 if a['goal'] else 0) | (2 if a['on_goal'] else 0) | (4 if a['blocked'] else 0) \
-                    | (8 if a['en'] else 0) | (16 if a['ps'] else 0)
+                    | (8 if a['en'] else 0) | (16 if a['ps'] else 0) | (32 if a['reb'] else 0)
                 if mine_:
                     who = nidx(a['pid'], a['pn'])
                     ass = [nidx(pid, pn) for pid, pn in a['as'][:2]] if a['goal'] else []
@@ -977,7 +1004,8 @@ def main():
                     ass = []
                 ass += [-1] * (2 - len(ass))
                 events.append([gi, a['T'], 1 if mine_ else 0, round(a['xg'], 4), fl, ST[a['st']],
-                               r(a.get('x'), 1), r(a.get('y'), 1), who, ass[0], ass[1]])
+                               r(a.get('x'), 1), r(a.get('y'), 1), who, ass[0], ass[1],
+                               zone_of(a['x'], a['y']) if a['has_loc'] else -1])
             # spelare, målvakter, skottkarta
             for a in att:
                 if a['side'] == side:
@@ -1018,6 +1046,20 @@ def main():
                             gl['xga5'] += a['xg']
                     if model_shot(a):
                         shotmap['against'].append([r(a['x'], 1), r(a['y'], 1), r(a['xg'], 3), int(a['goal']), a['st'], g['start'][:10]])
+
+    # --- Ligasnitt per skottzon och spelläge (oblockerade skott, utan tom kasse och straffar)
+    STC = {'5v5': 0, 'PP': 1, 'SH': 2, 'EV': 3}
+    zl = [[[0, 0, 0.0] for _ in range(4)] for _ in ZONES]
+    for al in att_by_game.values():
+        for a in al:
+            if not a['has_loc'] or a['blocked'] or a['en'] or a['ps'] or a['p'] > 4:
+                continue
+            c = zl[zone_of(a['x'], a['y'])][STC[a['st']]]
+            c[0] += 1
+            c[1] += a['goal']
+            c[2] += a.get('xg', 0.0)
+    shotzones = {'zones': ZONES, 'team_games': 2 * len(att_by_game),
+                 'league': [[[c[0], c[1], round(c[2], 2)] for c in z] for z in zl]}
 
     # --- Modellutvärdering på den här säsongen (osedd data)
     model_eval = evaluate(eval_pred, eval_y, base_rate)
@@ -1171,7 +1213,7 @@ def main():
         },
         'ratings': {'home_adv': r(math.exp(b[1]), 3), 'mu': r(math.exp(b[0]), 3), 'prior_sd': CONFIG['prior_sd'],
                     'goal_weight': CONFIG['goal_weight']},
-        'table': table,
+        'table': table, 'shotzones': shotzones,
         'hv': {
             'summary': summary, 'games': hv_games, 'rolling': rolling, 'upcoming': upcoming,
             'players': pl_out, 'goalies': gk_out, 'events': events, 'names': names,

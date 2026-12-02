@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="sv" class="hv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>HV71:s skott – henrikb.se</title>
+<meta name="description" content="Alla HV71:s skott och skotten mot HV71 på en karta. Filtrera på spelare, period, ställning, farliga chanser och zoner, och jämför med SHL-snittet.">
+<meta name="theme-color" content="#0B1E3D">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<style>
+@font-face{font-family:"Serif";src:url(../../assets/fonts/source-serif-4-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Serif";src:url(../../assets/fonts/source-serif-4-latin-400-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:"Serif";src:url(../../assets/fonts/source-serif-4-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Sans";src:url(../../assets/fonts/source-sans-3-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Sans";src:url(../../assets/fonts/source-sans-3-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Sans";src:url(../../assets/fonts/source-sans-3-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+
+/* Samma HV71-tema som resten av henrikb.se */
+:root{
+  --night:#0B1E3D; --raise:#132B52; --raise2:#1A3563;
+  --cream:#F4F6FA; --sage:#A9B6CC; --sun:#FCD213;
+  --line:rgba(244,246,250,.13); --grid:rgba(244,246,250,.09);
+  /* Diagramfärger (kontrollerade för färgblindhet mot bakgrunden) */
+  --c-hv:#BB930E; --c-opp:#5A8AD6;
+  --serif:"Serif",Georgia,"Times New Roman",serif;
+  --sans:"Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;background:var(--night)}
+body{margin:0;background:var(--night);color:var(--cream);font:400 17px/1.6 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--sun);outline-offset:3px;border-radius:3px}
+.wrap{max-width:880px;margin:0 auto;padding:0 20px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 0}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none}
+.brand img{width:38px;height:38px}
+.brand span{font:600 19px/1 var(--serif)}
+.top nav a{text-decoration:none;color:var(--sage);font-size:15.5px;padding:6px 10px;border-radius:6px}
+.top nav a:hover{color:var(--cream)}
+
+.pagehead{position:relative;padding:40px 0 30px 22px}
+.pagehead::before{content:"";position:absolute;left:0;top:46px;bottom:34px;width:6px;background:var(--sun);border-radius:3px}
+.pagehead h1{font:600 clamp(32px,5vw,44px)/1.1 var(--serif);margin:0 0 10px}
+.pagehead p{margin:0;color:var(--sage);max-width:60ch}
+.stamp{font-size:14px;color:var(--sage);margin-top:10px!important}
+
+section{padding:0 0 60px}
+h2{font:600 26px/1.2 var(--serif);margin:0 0 6px}
+.lead{color:var(--sage);margin:0 0 22px;max-width:62ch;font-size:16px}
+h3{font:600 15px/1.2 var(--sans);color:var(--sage);margin:28px 0 12px;letter-spacing:.01em}
+
+/* Siffrorna överst i varje del */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.tile{background:var(--raise);border-radius:12px;padding:16px 18px 15px}
+.tile .lbl{font-size:14px;color:var(--sage);line-height:1.3}
+.tile .val{font:600 34px/1.1 var(--sans);margin:6px 0 4px;font-variant-numeric:tabular-nums}
+.tile .val small{font-size:17px;font-weight:500;color:var(--sage);margin-left:4px}
+.tile .sub{font-size:13.5px;color:var(--sage);line-height:1.35}
+.tile .rank{display:inline-block;font-size:12.5px;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin-top:8px;color:var(--cream)}
+.tile.big .val{font-size:40px}
+
+/* Diagram */
+.chart{position:relative;background:var(--raise);border-radius:12px;padding:16px 16px 10px}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{font-family:var(--sans);fill:var(--sage);font-size:12px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--sage);margin:0 0 8px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:7px}
+.legend i.dot{width:10px;height:10px;border-radius:50%}
+.note{font-size:13.5px;color:var(--sage);margin:10px 2px 0}
+.tip{position:absolute;pointer-events:none;background:#06142B;border:1px solid var(--line);border-radius:8px;padding:8px 11px;font-size:13.5px;line-height:1.45;color:var(--cream);white-space:nowrap;opacity:0;transition:opacity .1s;z-index:5;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.tip b{font-weight:600}
+.tip .k{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+
+/* Tabeller */
+.tablewrap{overflow-x:auto;background:var(--raise);border-radius:12px;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--sage);font-size:13px;position:sticky;top:0;background:var(--raise)}
+th[data-k]{cursor:pointer;user-select:none}
+th[data-k]:hover{color:var(--cream)}
+th.on::after{content:" ▾"}
+th.on.asc::after{content:" ▴"}
+td:first-child,th:first-child{text-align:left;padding-left:16px}
+tr:last-child td{border-bottom:0}
+tr.me td{background:rgba(252,210,19,.09)}
+tr.me td:first-child{box-shadow:inset 4px 0 0 var(--sun)}
+td.l,th.l{text-align:left}
+.wrapfirst td:first-child{white-space:normal;min-width:150px}
+.pos{color:#8FD19E}.neg{color:#F0A0A0}
+.bar{display:inline-block;height:6px;border-radius:3px;background:var(--c-hv);vertical-align:middle;margin-right:8px}
+.bartrack{display:inline-block;width:64px;height:6px;border-radius:3px;background:var(--raise2);vertical-align:middle;margin-right:8px;overflow:hidden}
+.bartrack .bar{margin:0;display:block}
+.res{display:inline-block;min-width:34px;text-align:center;font-weight:600;font-size:12.5px;border-radius:5px;padding:1px 6px}
+.res.V{background:rgba(143,209,158,.16);color:#A6DDB3}
+.res.F{background:rgba(240,160,160,.14);color:#F3B3B3}
+.zone-sep td{border-bottom:2px dashed rgba(244,246,250,.22)}
+
+/* Knappar för skottkartan */
+.seg{display:inline-flex;background:var(--night);border:1px solid var(--line);border-radius:999px;padding:3px;margin:0 0 12px}
+.seg button{all:unset;cursor:pointer;font-size:14px;padding:5px 14px;border-radius:999px;color:var(--sage)}
+.seg button[aria-pressed="true"]{background:var(--sun);color:var(--night);font-weight:600}
+.seg button:focus-visible{outline:2px solid var(--sun)}
+
+.rink{max-width:520px;margin:0 auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+
+/* Metod */
+.prose{font:400 17.5px/1.7 var(--serif);max-width:66ch}
+.prose p{margin:0 0 1em}
+.prose strong{font-weight:600}
+details{background:var(--raise);border-radius:12px;padding:4px 18px;margin:0 0 10px}
+details summary{cursor:pointer;padding:12px 0;font-weight:600;list-style:none}
+details summary::-webkit-details-marker{display:none}
+details summary::before{content:"+";display:inline-block;width:20px;color:var(--sun)}
+details[open] summary::before{content:"−"}
+details .prose{font-size:16.5px;padding-bottom:8px}
+.empty{color:var(--sage);padding:40px 0}
+.readit{margin:16px 0 0;font-size:15.5px;line-height:1.55;color:var(--cream);max-width:66ch}
+.readit b{color:var(--sun);font-weight:600}
+
+footer{border-top:1px solid var(--line);padding:32px 0 48px;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;color:var(--sage);font-size:14.5px}
+.motto{font:600 15px/1 var(--serif);font-variant-caps:small-caps;letter-spacing:.14em;display:flex;align-items:center;gap:10px}
+.motto::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--sun)}
+
+
+/* Filterraden */
+.filters{position:sticky;top:0;z-index:6;background:rgba(11,30,61,.96);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);margin:0 -20px 34px;padding:12px 20px 10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.ftitle{font-size:13px;font-weight:600;color:var(--sage);margin-bottom:6px;letter-spacing:.02em}
+.frow,.tctl{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end}
+.frow label,.tctl label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--sage)}
+.frow label[hidden]{display:none}
+.frow select,.frow input,.tctl select{font:500 14.5px/1.2 var(--sans);color:var(--cream);background:var(--raise);border:1px solid var(--line);border-radius:8px;padding:7px 10px;color-scheme:dark;min-height:36px}
+.frow select:focus-visible,.frow input:focus-visible,.tctl select:focus-visible{outline:2px solid var(--sun);outline-offset:1px}
+.frow button{font:600 14px/1 var(--sans);background:none;border:1px solid var(--sun);color:var(--sun);border-radius:999px;padding:9px 14px;cursor:pointer}
+.frow button:hover{background:var(--sun);color:var(--night)}
+.fstatus{font-size:13.5px;color:var(--sage);margin-top:8px}
+.fstatus b{color:var(--cream);font-weight:600}
+.pagetabs{display:flex;gap:6px;margin:0 0 6px}
+.pagetabs a{font:600 14.5px/1 var(--sans);text-decoration:none;color:var(--sage);border:1px solid var(--line);border-radius:999px;padding:8px 14px}
+.pagetabs a[aria-current="page"]{background:var(--sun);color:var(--night);border-color:var(--sun)}
+.pagetabs a:not([aria-current]):hover{color:var(--cream);border-color:var(--sage)}
+.warn{display:inline-block;margin-left:8px;color:#F3C969}
+.tctl{margin:0 0 12px}
+.tctl label.chk{flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--cream);min-height:36px}
+.tctl input[type=checkbox]{width:17px;height:17px;accent-color:var(--sun)}
+table.clickrows tbody tr{cursor:pointer}
+table.clickrows tbody tr:hover td,table.clickrows tbody tr:focus-visible td{background:rgba(252,210,19,.06)}
+table.clickrows tbody tr:focus-visible{outline:2px solid var(--sun);outline-offset:-2px}
+/* Tryckbara grafer */
+.pick{background:var(--night);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0 2px;min-height:48px;font-size:15px;line-height:1.5}
+.pick .hint{color:var(--sage)}
+.pkhead{margin-bottom:2px}
+.pkbody{color:var(--sage)}
+.pkbody b{color:var(--cream)}
+.pkbtn{margin-top:8px;font:600 15px/1 var(--sans);background:var(--sun);color:var(--night);border:0;border-radius:999px;padding:10px 16px;cursor:pointer;min-height:40px}
+.pkbtn:hover{filter:brightness(1.08)}
+.pkhit{cursor:pointer}
+.dim{color:var(--sage);font-size:13px}
+.colkey{margin:12px 0 0;display:grid;gap:8px}
+.colkey div{display:grid;grid-template-columns:150px 1fr;gap:12px;font-size:14.5px;line-height:1.45}
+.colkey dt{font-weight:600;color:var(--cream)}
+.colkey dd{margin:0;color:var(--sage)}
+@media (max-width:640px){.colkey div{grid-template-columns:1fr;gap:1px}}
+.glossary{background:var(--raise);border-radius:12px;padding:2px 18px;margin:0 0 34px}
+.glossary summary{cursor:pointer;padding:12px 0;font-weight:600;list-style:none}
+.glossary summary::-webkit-details-marker{display:none}
+.glossary summary::before{content:"+";display:inline-block;width:20px;color:var(--sun)}
+.glossary[open] summary::before{content:"−"}
+.glossary .colkey{margin:0 0 14px}
+.grps{background:var(--raise);border-radius:12px;overflow:hidden}
+.grp{padding:12px 16px;border-bottom:1px solid var(--line)}
+.grp:last-child{border-bottom:0}
+.gk{font-size:14.5px;color:var(--cream)}
+.gv{font-size:15px;color:var(--sage);margin-top:2px}
+.gv b{color:var(--cream)}
+.tocard{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 18px;border:1px solid var(--sun);border-radius:12px;text-decoration:none;color:var(--sage);font-size:15.5px;line-height:1.45}
+.tocard b{color:var(--cream);font-size:18px}
+.tocard span:last-child{color:var(--sun);font-size:24px}
+.tocard:hover{background:var(--raise)}
+/* Matchen just nu */
+.live{background:linear-gradient(90deg,#0F2A55,#132B52);border:1px solid rgba(252,210,19,.35);border-radius:14px;padding:16px 18px 14px;margin:0 0 44px}
+.live .tile{background:rgba(11,30,61,.55)}
+.lvrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;font-size:20px}
+.lvrow b{font:600 22px/1.2 var(--serif)}
+.lvsub{color:var(--sage);font-size:15px}
+.badge{display:inline-block;background:#E5484D;color:#fff;font:700 12px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:5px 9px}
+.badge.done{background:var(--raise2);color:var(--cream)}
+.lvlink{display:inline-block;margin-top:8px;color:var(--sun);font-weight:600;text-decoration:none;font-size:15px}
+.lvlink.btn{background:none;border:0;cursor:pointer;padding:0;margin-left:14px;font-family:inherit}
+.lvlink:hover{text-decoration:underline}
+/* Matchvy */
+.overlay{position:fixed;inset:0;z-index:20;background:rgba(3,10,24,.72);overflow-y:auto;padding:28px 14px}
+.overlay[hidden]{display:none}
+.mbox{max-width:880px;margin:0 auto;background:var(--night);border:1px solid var(--line);border-radius:16px;padding:22px 22px 26px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.mhead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:16px}
+.mhead h2{margin:2px 0 0}
+.mdate{font-size:14px;color:var(--sage)}
+.close{font:400 28px/1 var(--sans);background:var(--raise);color:var(--cream);border:0;border-radius:999px;width:40px;height:40px;cursor:pointer;flex:none}
+.close:hover{background:var(--raise2)}
+.tiles.small{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.tiles.small .val{font-size:26px}
+@media (max-width:640px){.tiles.small{grid-template-columns:1fr 1fr;gap:8px}.tiles.small .tile{padding:12px}.tiles.small .val{font-size:22px}.tiles.small .sub{font-size:12.5px}}
+body.noscroll{overflow:hidden}
+@media (max-width:640px){.filters{margin:0 -20px 28px;position:static}.tiles{grid-template-columns:1fr 1fr;gap:8px}.tile{padding:12px 13px}.tile .val{font-size:24px!important}.tile .lbl{font-size:13px}.tile .sub{font-size:12.5px}.frow label{flex:1 1 44%}.frow select,.frow input{width:100%}.mbox{padding:16px 14px 20px}}
+
+@media (max-width:640px){
+  .tile .val{font-size:30px}
+  .two{grid-template-columns:1fr}
+  th,td{padding:8px 7px}
+  .hide-s{display:none}
+}
+@media (forced-colors:active){.bar{background:CanvasText}}
+
+/* ---------- Skottsidan ---------- */
+.sfil{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 12px;margin:0 0 6px}
+.sfil label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--sage)}
+.sfil select{font:500 14.5px/1.2 var(--sans);color:var(--cream);background:var(--raise);border:1px solid var(--line);border-radius:8px;padding:7px 10px;color-scheme:dark;min-height:38px;width:100%}
+.sfil select:focus-visible{outline:2px solid var(--sun);outline-offset:1px}
+.segs{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 12px}
+.segs .seg{margin:0}
+.reset{font:600 14px/1 var(--sans);background:none;border:1px solid var(--sun);color:var(--sun);border-radius:999px;padding:9px 14px;cursor:pointer}
+.reset:hover{background:var(--sun);color:var(--night)}
+.sumline{font-size:15px;color:var(--sage);margin:12px 0 0}
+.sumline b{color:var(--cream)}
+.bigrink{max-width:640px;margin:0 auto}
+.zlist{display:grid;gap:8px;margin-top:14px}
+.zrow{background:var(--raise);border-radius:12px;padding:12px 16px}
+.zrow .zn{font-weight:600;font-size:15.5px}
+.zrow .zs{font-size:14.5px;color:var(--sage);margin-top:2px}
+.zrow .zs b{color:var(--cream)}
+.zbar{display:grid;grid-template-columns:110px 1fr 54px;align-items:center;gap:8px;font-size:13.5px;color:var(--sage);margin-top:6px}
+.zbar .tr{height:8px;border-radius:4px;background:var(--raise2);overflow:hidden}
+.zbar .tr i{display:block;height:100%;border-radius:4px}
+.zbar span:last-child{text-align:right;color:var(--cream);font-variant-numeric:tabular-nums}
+.pick .pkbtn{display:inline-block;text-decoration:none}
+.more{color:#A6DDB3}.less{color:#F3B3B3}
+@media (max-width:640px){.sfil{grid-template-columns:1fr 1fr}.zbar{grid-template-columns:86px 1fr 50px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="../../"><img src="../../assets/favicon.svg" alt="" width="38" height="38"><span>henrikb.se</span></a>
+    <nav><a href="../../?t=HV71">HV71-inlägg</a></nav>
+  </header>
+
+  <div class="pagehead">
+    <nav class="pagetabs" aria-label="HV71 i siffror"><a href="../">Laget</a><a href="../spelare/">Spelarna</a><a href="./" aria-current="page">Skotten</a></nav>
+    <h1>HV71:s skott</h1>
+    <p>Alla skott i HV71:s matcher den här säsongen, på en karta. Välj vems skott, vilka matcher och vilka lägen du vill se, och jämför med snittlaget i SHL.</p>
+    <p class="stamp" id="stamp">Laddar…</p>
+  </div>
+
+  <main id="main"></main>
+
+  <footer>
+    <div class="motto">Simplex et Constans</div>
+    <div>Data: SHL (shl.se). Analys: egen. Inte officiell statistik.</div>
+  </footer>
+</div>
+<div class="tip" id="tip" role="status" aria-live="polite"></div>
+
+<script>
+/* ===================== CONFIG ===================== */
+const CONFIG = {
+  dataUrl: '../../data/hv71/stats.json',
+  danger: 0.15,          // "farlig chans": skott med minst så här hög xG
+  smallSample: 30        // färre skott än så i urvalet ger en varning
+};
+/* ================================================== */
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf = (v, d = 1) => v == null || isNaN(v) ? '–' : Number(v).toLocaleString('sv-SE', {minimumFractionDigits: d, maximumFractionDigits: d});
+const sg = (v, d = 1) => v == null ? '–' : (v > 0 ? '+' : '') + nf(v, d);
+const MON = ['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
+const dShort = s => { const [y, m, d] = s.slice(0, 10).split('-'); return `${+d} ${MON[m - 1]}`; };
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const readit = t => t ? `<p class="readit"><b>Så läser du det:</b> ${t.replace(/ %/g, ' %')}</p>` : '';
+const S = (tag, a = {}, inner = '') => `<${tag} ${Object.entries(a).map(([k, v]) => `${k}="${v}"`).join(' ')}>${inner}</${tag}>`;
+const tip = $('tip');
+function showTip(html, ev) {
+  tip.innerHTML = html; tip.style.opacity = 1;
+  const tw = tip.offsetWidth, th = tip.offsetHeight;
+  let x = ev.clientX + 14, y = ev.clientY - th - 12;
+  if (x + tw > window.innerWidth - 8) x = ev.clientX - tw - 14;
+  if (y < 8) y = ev.clientY + 16;
+  tip.style.left = (x + window.scrollX) + 'px'; tip.style.top = (y + window.scrollY) + 'px';
+}
+function hideTip() { tip.style.opacity = 0; }
+
+/* ===================== DATA ===================== */
+// Händelserad: [match, tid (s), HV71=1, xG, flaggor, spelläge, x (m), y (m), skytt/målvakt, ass1, ass2, zon, ställning]
+// flaggor: 1 mål, 2 på mål, 4 blockerat, 8 tom kasse, 16 straff, 32 retur. Spelläge (sett från skytten): 0 5 mot 5, 1 PP, 2 BP, 3 annat
+const GOAL = 1, ONG = 2, BLK = 4, EN = 8, PS = 16, REB = 32;
+let D, G, EV, NAMES, ZONES, ZL;
+const F = {side: 'for', period: 'all', place: 'all', opp: 'all', st: '5v5', utfall: 'all', per: 'all', score: 'all', farlig: 'all', who: 'all', view: 'dots'};
+const DEF = {...F};
+
+const hvState = e => e[2] ? e[5] : (e[5] === 1 ? 2 : e[5] === 2 ? 1 : e[5]);   // spelläget sett från HV71
+const perOf = T => T <= 1200 ? 1 : T <= 2400 ? 2 : T <= 3600 ? 3 : 4;
+
+function games() {
+  let idx = G.map((g, i) => i);
+  if (F.place !== 'all') idx = idx.filter(i => G[i].home === (F.place === 'home'));
+  if (F.opp !== 'all') idx = idx.filter(i => G[i].opp === F.opp);
+  if (F.period !== 'all') idx = idx.slice(-Number(F.period));
+  return idx;
+}
+function keep(e) {
+  const f = e[4];
+  if (e[2] !== (F.side === 'for' ? 1 : 0)) return false;
+  if (f & (EN | PS) || e[6] == null) return false;                       // tom kasse och straffar visas inte
+  if (F.st === '5v5' && e[5] !== 0) return false;
+  if (F.st === 'pp' && hvState(e) !== 1) return false;
+  if (F.st === 'sh' && hvState(e) !== 2) return false;
+  if (F.utfall === 'blocked') { if (!(f & BLK)) return false; } else if (f & BLK) return false;
+  if (F.utfall === 'goal' && !(f & GOAL)) return false;
+  if (F.utfall === 'saved' && !(f & ONG && !(f & GOAL))) return false;
+  if (F.utfall === 'miss' && f & ONG) return false;
+  const p = perOf(e[1]);
+  if (F.per === 'last5' && !(e[1] > 3300 && e[1] <= 3600)) return false;
+  if (!['all', 'last5'].includes(F.per) && p !== Number(F.per)) return false;
+  if (F.score !== 'all' && e[12] !== {lead: 1, tie: 0, trail: -1}[F.score]) return false;
+  if (F.farlig === 'danger' && e[3] < CONFIG.danger) return false;
+  if (F.farlig === 'reb' && !(f & REB)) return false;
+  if (F.who !== 'all' && e[8] !== Number(F.who)) return false;
+  return true;
+}
+// SHL-jämförelsen gäller bara när urvalet går att jämföra rättvist: inga filter på utfall, period i matchen, ställning, farlighet eller spelare
+const comparable = () => F.utfall === 'all' && F.per === 'all' && F.score === 'all' && F.farlig === 'all' && F.who === 'all';
+
+/* ===================== FILTER ===================== */
+function filtersHtml() {
+  const opt = (v, t, cur) => `<option value="${esc(v)}"${String(v) === String(cur) ? ' selected' : ''}>${esc(t)}</option>`;
+  const opps = [...new Set(G.map(g => g.opp))].sort((a, b) => a.localeCompare(b, 'sv'));
+  const who = new Map();
+  EV.forEach(e => { if (e[8] >= 0 && e[2] === (F.side === 'for' ? 1 : 0)) who.set(e[8], NAMES[e[8]]); });
+  const whoList = [...who.entries()].sort((a, b) => a[1].split(' ').slice(-1)[0].localeCompare(b[1].split(' ').slice(-1)[0], 'sv'));
+  const seg = (k, opts) => `<div class="seg" role="group">${opts.map(([v, t]) => `<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${F[k] === v}">${t}</button>`).join('')}</div>`;
+  return `<div class="segs">${seg('side', [['for', 'HV71:s skott'], ['against', 'Skott mot HV71']])}${seg('view', [['dots', 'Prickar'], ['zones', 'Zoner']])}</div>
+    <div class="sfil">
+      <label>Matcher<select data-f="period">${opt('all', 'Hela säsongen', F.period)}${opt('10', 'Senaste 10', F.period)}${opt('5', 'Senaste 5', F.period)}</select></label>
+      <label>Plats<select data-f="place">${opt('all', 'Hemma och borta', F.place)}${opt('home', 'Hemma', F.place)}${opt('away', 'Borta', F.place)}</select></label>
+      <label>Motståndare<select data-f="opp">${opt('all', 'Alla lag', F.opp)}${opps.map(o => opt(o, o, F.opp)).join('')}</select></label>
+      <label>Spelläge<select data-f="st">${opt('5v5', '5 mot 5', F.st)}${opt('all', 'Alla lägen', F.st)}${opt('pp', 'HV71 i powerplay', F.st)}${opt('sh', 'HV71 i boxplay', F.st)}</select></label>
+      <label>Utfall<select data-f="utfall">${opt('all', 'Alla skott', F.utfall)}${opt('goal', 'Bara mål', F.utfall)}${opt('saved', 'Räddade', F.utfall)}${opt('miss', 'Utanför mål', F.utfall)}${opt('blocked', 'Blockerade', F.utfall)}</select></label>
+      <label>Tid i matchen<select data-f="per">${opt('all', 'Hela matchen', F.per)}${opt('1', '1:a perioden', F.per)}${opt('2', '2:a perioden', F.per)}${opt('3', '3:e perioden', F.per)}${opt('4', 'Övertid', F.per)}${opt('last5', 'Sista 5 minuterna', F.per)}</select></label>
+      <label>Ställning<select data-f="score">${opt('all', 'Alla lägen', F.score)}${opt('lead', 'HV71 leder', F.score)}${opt('tie', 'Oavgjort', F.score)}${opt('trail', 'HV71 ligger under', F.score)}</select></label>
+      <label>Chanser<select data-f="farlig">${opt('all', 'Alla', F.farlig)}${opt('danger', 'Bara farliga chanser', F.farlig)}${opt('reb', 'Bara returer', F.farlig)}</select></label>
+      <label style="grid-column:span 2">${F.side === 'for' ? 'Skytt' : 'Målvakt i HV71'}<select data-f="who">${opt('all', F.side === 'for' ? 'Alla spelare' : 'Alla målvakter', F.who)}${whoList.map(([k, n]) => opt(k, n, F.who)).join('')}</select></label>
+    </div>
+    <button type="button" class="reset" id="reset"${Object.keys(DEF).every(k => k === 'side' || k === 'view' || F[k] === DEF[k]) ? ' hidden' : ''}>Återställ filtren</button>`;
+}
+function bind() {
+  document.querySelectorAll('[data-f]').forEach(s => s.onchange = () => { F[s.dataset.f] = s.value; render(); });
+  document.querySelectorAll('.segs [data-k]').forEach(b => b.onclick = () => { if (b.dataset.k === 'side' && F.side !== b.dataset.v) F.who = 'all'; F[b.dataset.k] = b.dataset.v; render(); });
+  $('reset').onclick = () => { Object.assign(F, {...DEF, side: F.side, view: F.view}); render(); };
+}
+
+/* ===================== KARTAN ===================== */
+const RK = {W: 30, Lmax: 24, pad: 5}, sx = y => (y + 15) * 20, sy = x => (x + RK.pad) * 20;
+function rinkBase() {
+  const W = RK.W, lc = 'rgba(244,246,250,.28)';
+  let g = S('path', {d: `M0,${sy(RK.Lmax)}V${sy(-4) + 170}Q0,${sy(-4)} 170,${sy(-4)}H${W * 20 - 170}Q${W * 20},${sy(-4)} ${W * 20},${sy(-4) + 170}V${sy(RK.Lmax)}`, fill: 'none', stroke: lc, 'stroke-width': 2});
+  g += S('line', {x1: 18, x2: W * 20 - 18, y1: sy(0), y2: sy(0), stroke: 'rgba(230,80,80,.5)', 'stroke-width': 2});
+  g += S('line', {x1: 0, x2: W * 20, y1: sy(18.9), y2: sy(18.9), stroke: 'rgba(90,138,214,.6)', 'stroke-width': 6});
+  g += S('path', {d: `M${sx(-1.83)},${sy(0)}A36.6,36.6 0 0 0 ${sx(1.83)},${sy(0)}`, fill: 'rgba(90,138,214,.18)', stroke: lc});
+  g += S('rect', {x: sx(-0.915), y: sy(-1.1), width: 36.6, height: 22, fill: 'none', stroke: 'rgba(230,80,80,.7)', 'stroke-width': 2});
+  [-7, 7].forEach(cy => { g += S('circle', {cx: sx(cy), cy: sy(6), r: 90, fill: 'none', stroke: 'rgba(230,80,80,.35)'}) + S('circle', {cx: sx(cy), cy: sy(6), r: 5, fill: 'rgba(230,80,80,.6)'}); });
+  return g;
+}
+function drawDots(list, col) {
+  const H = (RK.Lmax + RK.pad) * 20;
+  const L2 = list.filter(e => e[6] <= RK.Lmax && e[6] >= -4).sort((a, b) => (a[4] & GOAL) - (b[4] & GOAL) || a[3] - b[3]);
+  let g = rinkBase();
+  L2.forEach(e => { const gl = e[4] & GOAL; g += S('circle', {cx: sx(e[7]).toFixed(1), cy: sy(e[6]).toFixed(1), r: (2.5 + Math.sqrt(e[3]) * 15).toFixed(1), fill: gl ? col : 'none', stroke: col, 'stroke-opacity': gl ? 1 : .5, 'stroke-width': gl ? 2 : 1.2}); });
+  g += S('circle', {id: 'selRing', cx: -50, cy: -50, r: 16, fill: 'none', stroke: css('--cream'), 'stroke-width': 4, opacity: 0});
+  $('map').innerHTML = S('svg', {viewBox: `-4 0 ${RK.W * 20 + 8} ${H}`, role: 'img', 'aria-label': 'Skottkarta'}, g);
+  const svg = $('map').querySelector('svg');
+  // Tryck var som helst: närmaste skott väljs (stora fingrar, små prickar)
+  svg.addEventListener('click', ev => {
+    const p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; const q = p.matrixTransform(svg.getScreenCTM().inverse());
+    let best = null, bd = 40;
+    L2.forEach(e => { const d = Math.hypot(sx(e[7]) - q.x, sy(e[6]) - q.y); if (d < bd) { bd = d; best = e; } });
+    if (!best) return;
+    const r = svg.querySelector('#selRing'); r.setAttribute('cx', sx(best[7])); r.setAttribute('cy', sy(best[6])); r.setAttribute('opacity', 1);
+    pickShot(best);
+  });
+}
+function pickShot(e) {
+  const gm = G[e[0]], t = e[1], p = perOf(t), rel = t - (p - 1) * 1200;
+  const who = e[2] ? (e[8] >= 0 ? NAMES[e[8]] : 'HV71') : gm.opp;
+  const res = e[4] & GOAL ? 'Mål' : e[4] & BLK ? 'Blockerat' : e[4] & ONG ? 'Räddat' : 'Utanför';
+  const st = e[5] === 1 ? ' · powerplay' : e[5] === 2 ? ' · boxplay' : '';
+  const sc = {1: 'HV71 ledde', 0: 'oavgjort', '-1': 'HV71 låg under'}[e[12]];
+  $('pick').innerHTML = `<div class="pkhead"><b>${res}</b> · ${esc(who)}${e[4] & REB ? ' · retur' : ''}</div>
+    <div class="pkbody">${dShort(gm.date)} ${gm.home ? 'hemma mot' : 'borta mot'} ${esc(gm.opp)} · ${String(Math.floor(rel / 60)).padStart(2, '0')}:${String(rel % 60).padStart(2, '0')} i ${p === 4 ? 'övertid' : p + (p === 3 ? ':e' : ':a') + ' perioden'} · ${sc}${st}<br>
+    ${nf(Math.hypot(e[6], e[7]), 0)} m från mål · ${e[4] & BLK ? 'blockerade skott får ingen xG' : `chans att bli mål: <b>${nf(e[3] * 100, 0)} %</b> (xG ${nf(e[3], 2)})`}</div>
+    <a class="pkbtn" href="../#m=${encodeURIComponent(gm.uuid)}">Öppna matchen →</a>`;
+}
+// Zoner: färgstyrka = andel av urvalets förväntade mål
+function drawZones(list, col, stats) {
+  const H = (RK.Lmax + RK.pad) * 20, totXg = stats.reduce((t, z) => t + z.xg, 0) || 1;
+  let g = '';
+  const order = [1, 0, 2, 3, 4, 5];          // Slottet före Framför mål, så att Framför mål hamnar överst
+  order.forEach(k => {
+    const z = ZONES[k], a = Math.min(.85, .08 + 1.6 * stats[k].xg / totXg);
+    z.rects.forEach(r => { const x0 = Math.max(-4, r[0]), x1 = Math.min(RK.Lmax, r[1]);
+      g += S('rect', {x: sx(r[2]).toFixed(1), y: sy(x0).toFixed(1), width: ((r[3] - r[2]) * 20).toFixed(1), height: ((x1 - x0) * 20).toFixed(1), fill: col, 'fill-opacity': a.toFixed(2), stroke: css('--night'), 'stroke-width': 3}); });
+  });
+  g += rinkBase();
+  const lab = [[2.6, 0], [8.4, 0], [13.6, 0], [8, 11], [21, 0], [-2.2, 0]];
+  lab.forEach(([x, y], k) => {
+    const st = stats[k], small = k === 5;
+    g += S('text', {x: sx(y), y: sy(x) + (small ? 6 : 0), 'text-anchor': 'middle', style: `fill:${css('--cream')};font-size:${small ? 30 : 46}px;font-weight:700`}, small ? `${st.n} skott · ${st.g} mål` : st.n);
+    if (!small) g += S('text', {x: sx(y), y: sy(x) + 34, 'text-anchor': 'middle', style: `fill:${css('--cream')};font-size:28px`}, k === 3 ? `${st.g} mål · båda sidor` : `${st.g} mål`);
+  });
+  $('map').innerHTML = S('svg', {viewBox: `-4 0 ${RK.W * 20 + 8} ${H}`, role: 'img', 'aria-label': 'Skott per zon'}, g);
+}
+
+/* ===================== SIFFROR ===================== */
+function zoneStats(list) {
+  const z = ZONES.map(() => ({n: 0, g: 0, xg: 0, on: 0}));
+  list.forEach(e => { if (e[11] < 0) return; const s = z[e[11]]; s.n++; s.g += e[4] & GOAL ? 1 : 0; s.xg += e[3]; s.on += e[4] & ONG ? 1 : 0; });
+  return z;
+}
+function leaguePerGame(k) {
+  const sts = F.st === '5v5' ? [0] : F.st === 'all' ? [0, 1, 2, 3] : F.side === 'for' ? [F.st === 'pp' ? 1 : 2] : [F.st === 'pp' ? 2 : 1];
+  const c = sts.reduce((t, s) => t + ZL.league[k][s][0], 0);
+  return c / ZL.team_games;
+}
+function zoneList(stats, nGames) {
+  const cmp = comparable() && F.utfall !== 'blocked';
+  const col = F.side === 'for' ? css('--c-hv') : css('--c-opp');
+  const rows = ZONES.map((z, k) => {
+    const s = stats[k], per = nGames ? s.n / nGames : 0, lg = leaguePerGame(k), diff = lg ? 100 * (per / lg - 1) : null;
+    const mx = Math.max(per, lg, .01) * 1.15;
+    const bars = cmp ? `<div class="zbar"><span>${F.side === 'for' ? 'HV71' : 'Mot HV71'}</span><span class="tr"><i style="width:${(100 * per / mx).toFixed(1)}%;background:${col}"></i></span><span>${nf(per, 1)}</span></div>
+      <div class="zbar"><span>SHL-snitt</span><span class="tr"><i style="width:${(100 * lg / mx).toFixed(1)}%;background:var(--sage)"></i></span><span>${nf(lg, 1)}</span></div>` : '';
+    const dTxt = cmp && diff != null && s.n >= 10 ? ` · <span class="${(diff > 0) === (F.side === 'for') ? 'more' : 'less'}">${sg(diff, 0)} % mot SHL-snittet</span>` : '';
+    return `<div class="zrow"><div class="zn">${esc(z.name)}</div>
+      <div class="zs"><b>${s.n}</b> skott · <b>${s.g}</b> mål · förväntat ${nf(s.xg, 1)}${s.on ? ` · skottprocent ${nf(100 * s.g / s.on, 1)} %` : ''}${dTxt}</div>${bars}</div>`;
+  }).join('');
+  return `<h3>Zon för zon${cmp ? ', skott per match jämfört med SHL-snittet' : ''}</h3><div class="zlist">${rows}</div>
+    ${cmp ? '' : '<p class="note">Jämförelsen med SHL visas när bara matcher, plats, motståndare och spelläge är valda. De andra filtren finns inte för hela ligan.</p>'}`;
+}
+function readText(list, stats, nGames) {
+  if (!list.length) return '';
+  const who = F.side === 'for' ? 'HV71' : 'motståndarna';
+  const g = list.reduce((t, e) => t + (e[4] & GOAL ? 1 : 0), 0), xg = list.reduce((t, e) => t + e[3], 0);
+  if (F.utfall === 'blocked') return `${list.length} skott blockerades. Blockerade skott får ingen förväntad målchans, eftersom de aldrig når målet.`;
+  const out = [];
+  const dif = g - xg;
+  if (F.utfall === 'all') out.push(Math.abs(dif) < Math.max(2, Math.sqrt(xg)) ? `Det blev ${g} mål på ${nf(xg, 1)} förväntade, alltså ungefär som chanserna säger.`
+    : dif > 0 ? `Det blev ${g} mål på ${nf(xg, 1)} förväntade. ${F.side === 'for' ? 'HV71 har fått ut mer än chanserna säger' : 'Motståndarna har fått in fler än chanserna säger, vilket talar mot målvakterna'}.`
+    : `Det blev ${g} mål på ${nf(xg, 1)} förväntade. ${F.side === 'for' ? 'HV71 har fått ut mindre än chanserna säger' : 'Målvakterna har räddat mer än chanserna säger'}.`);
+  if (comparable() && nGames) {
+    const d = ZONES.map((z, k) => ({k, n: stats[k].n, d: 100 * (stats[k].n / nGames / leaguePerGame(k) - 1)})).filter(x => x.n >= 15 && isFinite(x.d));
+    if (d.length) {
+      const hi = d.reduce((a, b) => b.d > a.d ? b : a), lo = d.reduce((a, b) => b.d < a.d ? b : a);
+      if (hi.d >= 15) out.push(`${F.side === 'for' ? 'HV71 skjuter' : 'HV71 släpper till'} klart mer än snittlaget från ${ZONES[hi.k].name.toLowerCase()} (${sg(hi.d, 0)} %).`);
+      if (lo.d <= -15) out.push(`${F.side === 'for' ? 'HV71 skjuter' : 'HV71 släpper till'} klart mindre än snittlaget från ${ZONES[lo.k].name.toLowerCase()} (${sg(lo.d, 0)} %).`);
+    }
+  }
+  if (list.length < CONFIG.smallSample) out.push(`Obs: bara ${list.length} skott i urvalet, så slumpen spelar stor roll.`);
+  return out.join(' ');
+}
+
+/* ===================== RITA ===================== */
+function render() {
+  $('filters').innerHTML = filtersHtml(); bind();
+  const idx = games(), set = new Set(idx);
+  const list = EV.filter(e => set.has(e[0]) && keep(e));
+  const col = F.side === 'for' ? css('--c-hv') : css('--c-opp');
+  const stats = zoneStats(list);
+  const g = list.reduce((t, e) => t + (e[4] & GOAL ? 1 : 0), 0), xg = list.reduce((t, e) => t + e[3], 0), on = list.filter(e => e[4] & ONG).length;
+  const blk = F.utfall === 'blocked';
+  $('tiles').innerHTML = `<div class="tile"><div class="lbl">Skott</div><div class="val">${list.length}</div><div class="sub">${idx.length} matcher · ${nf(idx.length ? list.length / idx.length : 0, 1)} per match</div></div>
+    <div class="tile"><div class="lbl">Mål</div><div class="val">${g}</div><div class="sub">${blk ? '' : `förväntat ${nf(xg, 1)}`}</div></div>
+    <div class="tile"><div class="lbl">Skottprocent</div><div class="val">${on ? nf(100 * g / on, 1) + '<small>%</small>' : '–'}</div><div class="sub">mål per skott på mål</div></div>
+    <div class="tile"><div class="lbl">Mål minus förväntat</div><div class="val">${blk ? '–' : sg(g - xg, 1)}</div><div class="sub">${F.side === 'for' ? 'plus = bättre avslut än chanserna' : 'minus = målvakterna räddar mer'}</div></div>`;
+  $('legend').innerHTML = F.view === 'dots'
+    ? `<span><i class="dot" style="background:${col}"></i>Mål</span><span><i class="dot" style="border:1.5px solid ${col};background:none"></i>Skott, större = farligare</span>`
+    : `<span><i class="dot" style="background:${col}"></i>Starkare färg = större del av chanserna</span><span>Stor siffra = skott</span>`;
+  if (F.view === 'dots') drawDots(list, col); else drawZones(list, col, stats);
+  $('pick').innerHTML = F.view === 'dots' ? '<span class="hint">Tryck på en prick för att se skottet.</span>' : '';
+  $('pick').hidden = F.view !== 'dots';
+  $('zones').innerHTML = zoneList(stats, idx.length);
+  $('read').innerHTML = readit(readText(list, stats, idx.length));
+}
+
+fetch(CONFIG.dataUrl + '?v=' + Date.now(), {cache: 'no-store'}).then(r => r.json()).then(d => {
+  D = d; G = d.hv.games; EV = d.hv.events || []; NAMES = d.hv.names || []; ZL = d.shotzones; ZONES = ZL ? ZL.zones : [];
+  if (!ZL || !EV.length || EV[0].length < 12) { $('main').innerHTML = '<p class="empty">Skottdatan uppdateras. Titta in igen om en stund.</p>'; return; }
+  // ställning när skottet kom (sett från HV71), räknad ur målen i matchen
+  const byG = G.map(() => []); EV.forEach(e => byG[e[0]].push(e));
+  byG.forEach(l => { let h = 0, o = 0; l.sort((a, b) => a[1] - b[1] || (a[4] & GOAL) - (b[4] & GOAL)); l.forEach(e => { e[12] = Math.sign(h - o); if (e[4] & GOAL) { if (e[2]) h++; else o++; } }); });
+  $('stamp').textContent = `Säsong ${d.season} · ${G.length} matcher · uppdaterad ${new Date(d.updated).toLocaleString('sv-SE', {timeZone: 'Europe/Stockholm', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'})}`;
+  $('main').innerHTML = `
+    <section id="karta">
+      <div id="filters" class="filtbox"></div>
+      <div class="tiles" id="tiles" style="margin:14px 0"></div>
+      <div class="chart"><div class="legend" id="legend"></div><div class="bigrink" id="map"></div><div class="pick" id="pick" aria-live="polite"></div></div>
+      <div id="read"></div>
+      <div id="zones"></div>
+    </section>
+    <details class="glossary" style="margin-top:34px"><summary>Vad betyder orden?</summary><dl class="colkey">
+      <div><dt>Skott</dt><dd>Skott som inte blockerades: på mål (räddade eller mål) och utanför. Skott mot tom kasse och straffar räknas inte. Blockerade skott kan väljas för sig.</dd></div>
+      <div><dt>xG (förväntade mål)</dt><dd>Varje skott får en chans att bli mål utifrån avstånd, vinkel, om det är en retur och spelläget. 0,10 betyder att ett sådant skott går in 1 gång av 10. Förväntat = summan av chanserna.</dd></div>
+      <div><dt>Farlig chans</dt><dd>Ett skott med minst ${nf(CONFIG.danger * 100, 0)} % chans att bli mål. Ungefär ett av sju sådana går in.</dd></div>
+      <div><dt>Retur</dt><dd>Ett skott inom 3 sekunder efter lagets förra skott i samma period.</dd></div>
+      <div><dt>Ställning</dt><dd>Ställningen precis innan skottet. Lag som ligger under skjuter oftast mer.</dd></div>
+      <div><dt>Skottprocent</dt><dd>Mål delat med skott på mål.</dd></div>
+      <div><dt>Zonerna</dt><dd>Framför mål: upp till 5 m ut och 4 m åt sidan. Slottet: resten ut till 11 m, mellan tekningsprickarna. Högt i slottet: 11–16 m ut, mellan prickarna. Kanterna: utanför prickarna, upp till 16 m ut. Blålinjen och längre: mer än 16 m ut. Bakom mål: bakom mållinjen.</dd></div>
+      <div><dt>SHL-snittet</dt><dd>Hur många skott ett genomsnittligt SHL-lag har per match från zonen, i samma spelläge. Räknat på alla ligans matcher den här säsongen.</dd></div>
+      <div><dt>Positionen</dt><dd>Var på isen SHL har registrerat skottet. Sett mot målet som skjuts på, så HV71:s skott och skotten mot HV71 ritas på samma halva.</dd></div>
+    </dl></details>`;
+  render();
+}).catch(e => { $('main').innerHTML = `<p class="empty">Skottdatan kunde inte hämtas (${esc(e.message)}).</p>`; });
+</script>
+</body>
+</html>

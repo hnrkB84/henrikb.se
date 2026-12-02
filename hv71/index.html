@@ -159,6 +159,11 @@ table.clickrows tbody tr:focus-visible{outline:2px solid var(--sun);outline-offs
 .pkbtn:hover{filter:brightness(1.08)}
 .pkhit{cursor:pointer}
 .dim{color:var(--sage);font-size:13px}
+.ztab td:first-child{white-space:normal}
+.ztab th{white-space:normal;vertical-align:bottom}
+.zd{font-size:13px;color:var(--sage)}
+.zd.pos{color:#8FD19E}.zd.neg{color:#F0A0A0}
+@media (max-width:640px){.ztab th,.ztab td{padding:8px 6px}.ztab td:first-child,.ztab th:first-child{padding-left:12px}}
 .colkey{margin:12px 0 0;display:grid;gap:8px}
 .colkey div{display:grid;grid-template-columns:150px 1fr;gap:12px;font-size:14.5px;line-height:1.45}
 .colkey dt{font-weight:600;color:var(--cream)}
@@ -223,7 +228,7 @@ body.noscroll{overflow:hidden}
   </header>
 
   <div class="pagehead">
-    <nav class="pagetabs" aria-label="HV71 i siffror"><a href="./" aria-current="page">Laget</a><a href="spelare/">Spelarna</a></nav>
+    <nav class="pagetabs" aria-label="HV71 i siffror"><a href="./" aria-current="page">Laget</a><a href="spelare/">Spelarna</a><a href="skott/">Skotten</a></nav>
     <h1>HV71 i siffror</h1>
     <p>Vad säger skotten, chanserna och målvakterna om säsongen? Allt räknas om automatiskt efter varje matchkväll, direkt från SHL:s egen data.</p>
     <p class="stamp" id="stamp">Laddar…</p>
@@ -740,6 +745,19 @@ function drawShots(idx) {
   $('shotLegend').innerHTML = `<span><i class="dot" style="background:${col}"></i>Mål</span><span><i class="dot" style="border:1.5px solid ${col};background:none"></i>Skott, storlek = xG</span>`;
   $('shotNote').textContent = `${items.length} skott, ${goals} mål, ${nf(xg, 1)} förväntade mål (xG). Utan blockerade skott, tom kasse och straffar.`;
 }
+// Zonöversikt: skott per match från varje zon, HV71 och motståndarna, mot SHL-snittet (samma spelläge)
+function drawZonePrev(idx) {
+  const Z = D.shotzones; if (!Z || !EV.length || EV[0].length < 12) { $('zonePrev').innerHTML = ''; return; }
+  const cnt = side => { const c = Z.zones.map(() => 0); for (const i of idx) for (const e of EVG[i]) if (e[2] === side && stOk(e) && !(e[4] & (BLK | EN | PS)) && e[11] >= 0) c[e[11]]++; return c; };
+  const sts = side => F.st === '5v5' ? [0] : F.st === 'all' ? [0, 1, 2, 3] : side ? [F.st === 'pp' ? 1 : 2] : [F.st === 'pp' ? 2 : 1];
+  const lg = (k, side) => sts(side).reduce((t, s) => t + Z.league[k][s][0], 0) / Z.team_games;
+  const f = cnt(1), a = cnt(0), n = idx.length;
+  const cell = (cnt, l, good) => { const v = cnt / n, d = l ? 100 * (v / l - 1) : 0; const c = Math.abs(d) < 10 ? 'zd' : (d > 0) === good ? 'zd pos' : 'zd neg';
+    return `<td>${nf(v, 1)}${cnt >= 10 && l ? `<br><span class="${c}">${sg(d, 0)} %</span>` : ''}</td>`; };
+  const rows = Z.zones.map((z, k) => `<tr><td class="l">${esc(z.name)}</td>${cell(f[k], lg(k, 1), true)}${cell(a[k], lg(k, 0), false)}<td>${nf(lg(k, 1), 1)}</td></tr>`).join('');
+  $('zonePrev').innerHTML = `<div class="tablewrap"><table class="ztab"><thead><tr><th class="l">Zon</th><th>HV71:s skott</th><th>Skott mot HV71</th><th>SHL-snitt</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="note">Skott per match, ${esc(ST_LABEL[F.st])}, utan blockerade skott. Procenten är skillnaden mot SHL-snittet (visas när det finns minst 10 skott). Grön = bra för HV71 (fler egna skott, färre emot), röd = dåligt, grå = nära snittet.</p>`;
+}
 function readShots(idx) {
   const f = shotItems(idx, 1, ''), a = shotItems(idx, 0, '');
   if (!f.length || !a.length) return '';
@@ -981,9 +999,9 @@ function renderFiltered() {
   $('fStatus').innerHTML = statusText(idx);
   $('fReset').hidden = isDefault();
   if (!idx.length) {
-    ['lagetTiles', 'lagetRead', 'luckBox', 'trendRead', 'matchList', 'matchRead', 'shotRead'].forEach(k => $(k).innerHTML = '');
+    ['lagetTiles', 'lagetRead', 'luckBox', 'trendRead', 'matchList', 'matchRead', 'zonePrev'].forEach(k => $(k).innerHTML = '');
     $('lagetTiles').innerHTML = '<p class="note">Inga matcher i urvalet. Ändra filtret.</p>';
-    $('trendChart').innerHTML = ''; $('rink').innerHTML = '';
+    $('trendChart').innerHTML = '';
     return;
   }
   const s = summary(idx);
@@ -992,7 +1010,7 @@ function renderFiltered() {
   drawTrend(idx); $('trendRead').innerHTML = readit(readTrend(idx));
   $('matchList').innerHTML = matchTable(idx); $('matchRead').innerHTML = readit(readMatcher(idx));
   $('matchList').querySelectorAll('tr[data-i]').forEach(tr => { tr.onclick = () => openMatch(+tr.dataset.i); tr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openMatch(+tr.dataset.i); } }; });
-  drawShots(idx); $('shotRead').innerHTML = readit(readShots(idx));
+  drawZonePrev(idx);
   drawLuck(idx);
 }
 
@@ -1040,15 +1058,14 @@ async function start() {
     <section id="matcher"><h2>Matcherna</h2>
       <p class="lead">xG är summan av chanserna: hur många mål ett snittlag hade gjort på exakt de skotten. <b style="color:var(--cream)">Rättvis vinstchans</b> är hur ofta HV71 hade vunnit om matchen spelats om med exakt samma skott, där varje skott går in med sin xG-sannolikhet. Den räknas fram exakt, utan slump. Oavgjort efter 60 minuter räknas som en halv vinst.</p>
       ${secUpcoming()}<h3>Spelade</h3><div id="matchList"></div><div id="matchRead"></div></section>
-    <section id="skott"><h2>Skottkartan</h2>
-      <p class="lead">Varje prick är ett skott som inte blockerades, sett mot målet. Ju större prick, desto farligare chans. Ifyllda prickar blev mål.</p>
-      <div class="seg" role="group" aria-label="Visa skott"><button type="button" data-v="for" aria-pressed="true">HV71:s skott</button><button type="button" data-v="against" aria-pressed="false">Skott mot HV71</button></div>
-      <div class="chart"><div class="legend" id="shotLegend"></div><div class="rink" id="rink"></div><p class="note" id="shotNote"></p></div><div id="shotRead"></div></section>
+    <section id="skott"><h2>Skotten</h2>
+      <p class="lead">Var HV71 skjuter ifrån och var motståndarna kommer till skott, zon för zon, med samma filter som ovan. Siffran är antal skott per match, jämfört med snittlaget i SHL.</p>
+      <div id="zonePrev"></div>
+      <a class="tocard" href="skott/" style="margin-top:14px"><span><b>Utforska alla skott</b><br>Karta med varje skott. Filtrera på spelare, målvakt, period, ställning, farliga chanser och returer.</span><span aria-hidden="true">→</span></a></section>
     <section id="spelare"><a class="tocard" href="spelare/"><span><b>Spelare och målvakter</b><br>Istid, form, vem som skapar chanserna och vem som borde ha fler mål. Allt om spelarna finns på spelarsidan.</span><span aria-hidden="true">→</span></a></section>
     ${secLeague()}${secMethod(d)}`;
 
   drawPosChart(d); drawCal(d); bindFilters(); loadLive();
-  document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { shotView = b.dataset.v; document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b)); drawShots(selected()); $('shotRead').innerHTML = readit(readShots(selected())); });
   $('tMetric').onchange = e => { T.metric = e.target.value; drawTrend(selected()); };
   $('tWin').onchange = e => { T.win = +e.target.value; drawTrend(selected()); $('trendRead').innerHTML = readit(readTrend(selected())); };
   $('tSplit').onchange = e => { T.split = e.target.checked; drawTrend(selected()); };
