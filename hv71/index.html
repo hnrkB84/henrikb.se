@@ -880,7 +880,8 @@ async function start() {
     <div id="filterHost">${filterBar()}</div>
     <section id="laget"><h2>Läget</h2>
       <p class="lead">Poängen säger var laget står. Skotten och chanserna säger mer om var det är på väg, eftersom tur jämnar ut sig men spelet består. Andelar över 50 % betyder att HV71 har mer av det än motståndarna. Placeringen i SHL visas när filtret står på hela säsongen och 5 mot 5.</p>
-      <div class="tiles" id="lagetTiles"></div><div id="lagetRead"></div></section>
+      <div class="tiles" id="lagetTiles"></div><div id="lagetRead"></div>
+      <a class="lvlink" id="foLine" href="spelare/#tekningar" hidden></a></section>
     <section id="trender"><h2>Trender</h2>
       <p class="lead">Välj ett mått och se det match för match. Prickarna är enskilda matcher, linjen ett glidande snitt som jämnar ut slumpen.</p>
       ${secTrend()}<div id="trendRead"></div></section>
@@ -924,6 +925,21 @@ async function start() {
   window.addEventListener('resize', () => { if (Math.abs(window.innerWidth - lw) < 40) return; lw = window.innerWidth; drawPosChart(d); drawTrend(selected()); });
 }
 start();
+</script>
+<script>
+/* Tekningar: en rad på lagsidan, detaljer på spelarsidan */
+(async function foLine() {
+  try {
+    const d = await (await fetch('../data/hv71/players.json?v=' + Date.now(), {cache: 'no-store'})).json();
+    const fo = d.league && d.league.fo; if (!fo || !fo.teams) return;
+    const t = fo.teams.map(x => ({...x, p: x.w / Math.max(1, x.w + x.l)})).sort((a, b) => b.p - a.p);
+    const i = t.findIndex(x => x.team === fo.hv); if (i < 0) return;
+    const txt = `Tekningar: HV71 vinner ${(100 * t[i].p).toLocaleString('sv-SE', {maximumFractionDigits: 1})} % – plats ${i + 1} av ${t.length} i SHL. Mer på spelarsidan →`;
+    const fill = () => { const el = document.getElementById('foLine'); if (el && el.hidden) { el.textContent = txt; el.hidden = false; } };
+    fill();
+    new MutationObserver(fill).observe(document.getElementById('main') || document.body, {childList: true, subtree: true});   // sidan ritas om när filtret ändras
+  } catch (e) { /* spelardata saknas – raden visas inte */ }
+})();
 </script>
 </body>
 </html>

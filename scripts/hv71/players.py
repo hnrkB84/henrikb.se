@@ -27,6 +27,7 @@ import os
 REFETCH_HOURS = 36
 MIN_TOI = 100 * 60          # sekunder: med i ligajämförelsen
 MIN_SOG_GK = 150            # skott på mål emot: målvakter i ligajämförelsen
+MIN_FO = 30                 # tekningar: med i tekningsplaceringen
 PRIOR_MIN = 100
 PRIOR_SHOTS = 100
 PRIOR_GOALS = 10
@@ -197,6 +198,7 @@ def run(B, ctx, out, log):
     # ---------- hela ligan: hämta och summera per spelare ----------
     L = {}     # pid -> summering för ligajämförelsen
     LG = {}    # målvakter
+    TF = {}    # tekningar per lag: [vunna, förlorade]
     fetched_fail = 0
     pdata = {}
     for item in ctx['league']:
@@ -218,7 +220,12 @@ def run(B, ctx, out, log):
                     continue
                 s = L.setdefault(r['pid'], {'pos': {}, 'toi': 0, 'ixg': 0.0, 'c': 0, 'p1': 0, 'gx': 0, 'sxg': 0.0, 'n': 0,
                                             'gf5': 0, 'ga5': 0, 'tgf5': 0, 'tga5': 0, 'xga5': 0.0, 'xs2': 0.0,
-                                            'pts': 0, 'gp': 0, 'name': '', 'team': ''})
+                                            'pts': 0, 'gp': 0, 'name': '', 'team': '', 'fow': 0, 'fol': 0})
+                s['fow'] += r['fow']
+                s['fol'] += r['fol']
+                tf = TF.setdefault(team_name, [0, 0])
+                tf[0] += r['fow']
+                tf[1] += r['fol']
                 s['name'] = r['name'] or s['name']
                 s['team'] = team_name or s['team']
                 s['gp'] += 1
@@ -308,6 +315,16 @@ def run(B, ctx, out, log):
                 return None
             b = (min if low else max)(cand, key=fn)
             return {'name': b['name'], 'team': b['team'], 'v': round(fn(b), 3)}
+        # Ligans osäkerhetsjusterade värden (samma krympning som i webbläsaren) – för "plats X av N"
+        def post(m, pairs):
+            if not m:
+                return []
+            t2 = m['tau'] ** 2
+            return sorted((round(m['mu'] + t2 / (t2 + v) * (x - m['mu']), 5) for x, v in pairs), reverse=True)
+        ebo[grp]['rank'] = {
+            'pts': post(ebo[grp]['pts'], [(s['pts'] / h(s), avg['pts60'] / h(s)) for s in rows]),
+            'off': post(ebo[grp]['off'], [(s['ixg'] / h(s), s['xs2'] / h(s) ** 2) for s in rows]),
+        }
         top[grp] = {
             'toi': {'avg': round(avg['toi'], 1), 'best': best(lambda s: s['toi'] / s['gp'])},
             'pts60': {'avg': round(avg['pts60'], 3), 'best': best(lambda s: s['pts'] / h(s))},
@@ -317,6 +334,27 @@ def run(B, ctx, out, log):
         }
     gk_rows = [k for k in LG.values() if k['sa'] >= MIN_SOG_GK]
     ebo['G'] = {'sv': eb([(100 * (k['xga'] - k['ga']) / k['sa'], 1e4 * k['var'] / k['sa'] ** 2) for k in gk_rows])}
+    if ebo['G']['sv']:
+        m = ebo['G']['sv']
+        t2 = m['tau'] ** 2
+        ebo['G']['rank'] = sorted((round(m['mu'] + t2 / (t2 + v) * (x - m['mu']), 5) for x, v in
+                                   [(100 * (k['xga'] - k['ga']) / k['sa'], 1e4 * k['var'] / k['sa'] ** 2) for k in gk_rows]), reverse=True)
+    # Tekningar: andel vunna, krympt mot 50 % (binomial slump p(1−p)/n)
+    fo_rows = [s for s in L.values() if s['fow'] + s['fol'] >= MIN_FO]
+    fo_eb = eb([(s['fow'] / (s['fow'] + s['fol']), 0.25 / (s['fow'] + s['fol'])) for s in fo_rows])
+    hv_name = ''
+    if ctx['games']:
+        g0 = ctx['games'][0]
+        hv_name = (g0['g'].get('home' if g0['side'] == 'h' else 'away') or {}).get('name', '')
+    fo = {'min': MIN_FO, 'eb': fo_eb, 'n': len(fo_rows), 'hv': hv_name,
+          'teams': sorted(({'team': t, 'w': v[0], 'l': v[1]} for t, v in TF.items() if t), key=lambda x: -x['w'] / max(1, x['w'] + x['l']))}
+    if fo_eb:
+        t2 = fo_eb['tau'] ** 2
+        fo['rank'] = sorted((round(fo_eb['mu'] + t2 / (t2 + 0.25 / (s['fow'] + s['fol'])) * (s['fow'] / (s['fow'] + s['fol']) - fo_eb['mu']), 5)
+                             for s in fo_rows), reverse=True)
+        best = max(fo_rows, key=lambda s: s['fow'] / (s['fow'] + s['fol']) if s['fow'] + s['fol'] >= 150 else 0)
+        fo['best'] = {'name': best['name'], 'team': best['team'], 'v': round(100 * best['fow'] / (best['fow'] + best['fol']), 1),
+                      'n': best['fow'] + best['fol']}
     gbest = [k for k in LG.values() if k['sa'] >= 2 * MIN_SOG_GK]
     sa_tot = sum(k['sa'] for k in gk_rows)
     top['G'] = {'sv': {'avg': round(100 - 100 * sum(k['ga'] for k in gk_rows) / sa_tot, 2) if sa_tot else None,
@@ -387,7 +425,7 @@ def run(B, ctx, out, log):
     res = {
         'updated': out['updated'], 'season': out['season'], 'team': out['team'],
         'games': games, 'skaters': sk_out, 'goalies': gk_out, 'missing_games': missing,
-        'league': {'games': len(pdata), 'eb': ebo, 'top': top, 'mu': {k: {kk: round(vv, 4) for kk, vv in v.items()} for k, v in mu.items()},
+        'league': {'games': len(pdata), 'eb': ebo, 'top': top, 'fo': fo, 'mu': {k: {kk: round(vv, 4) for kk, vv in v.items()} for k, v in mu.items()},
                    'ref': ref, 'prior': {'min': PRIOR_MIN, 'shots': PRIOR_SHOTS, 'goals': PRIOR_GOALS},
                    'min_toi': MIN_TOI // 60, 'min_sog_gk': MIN_SOG_GK},
         'xg_model': {'mode': out['model']['mode'], 'auc': (out['model'].get('test') or {}).get('auc')},
