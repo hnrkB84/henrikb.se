@@ -460,7 +460,7 @@ function rankBar(label, rk, sub) {
   return `<span class="rb"><span class="rbh"><span>${label}</span>${rk ? `<b>plats ${rk.r} av ${rk.n}</b>` : ''}</span>${rk ? `<span class="rbt"><i style="width:${Math.max(3, w).toFixed(1)}%"></i></span>` : ''}<span class="rbs">${sub}</span></span>`;
 }
 function roleLabel(grp, k) {
-  if (grp === 'D') return k <= 2 ? 'Förstapar' : k <= 4 ? 'Andrapar' : k <= 6 ? 'Tredjepar' : 'Sjunde back eller längre ner';
+  if (grp === 'D') return k <= 2 ? 'Förstapar' : k <= 4 ? 'Andrapar' : k <= 6 ? 'Tredjepar' : k === 7 ? 'Sjunde back' : 'Reservback';
   return k <= 3 ? 'Förstakedja' : k <= 6 ? 'Andrakedja' : k <= 9 ? 'Tredjekedja' : k <= 12 ? 'Fjärdekedja' : 'Extraforward';
 }
 // Roll nu: rangordning efter istid per match de senaste 5 matcherna (minst 2 av dem spelade)
