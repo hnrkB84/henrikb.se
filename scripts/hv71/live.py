@@ -241,7 +241,10 @@ def run(B):
     if not g:
         B.log('LIVE: matchen finns inte i SHL:s schema')
         return
-    if g['state'] == 'pre-game':
+    B.log(f"LIVE: SHL:s schema säger state={g['state']!r}")
+    # Schemat från SHL kan stå kvar på 'pre-game' långt efter nedsläpp, så efter
+    # nedsläpp avgör händelserna i play-by-play i stället.
+    if g['state'] == 'pre-game' and now < kickoff(up):
         if not same or state.get('status') != 'pre':
             write_pre(stats, up, root, B.log, live_path)
         B.log('LIVE: före nedsläpp')
