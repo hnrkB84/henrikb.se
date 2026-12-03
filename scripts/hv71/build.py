@@ -197,6 +197,34 @@ def compact_teamstats(d):
     return out or None
 
 
+def check_score(g):
+    """SHL:s spelschema kan hänga efter en stund efter slutsignalen (resultat 0–0, ingen vinnare).
+    Då räknas resultatet ur målen i play-by-play i stället. Straffläggning: vinnaren får ett mål."""
+    ev = (g.get('data') or {}).get('ev') or []
+    reg = [e for e in ev if e.get('k') == 'G' and 1 <= period(e.get('p')) <= 4]
+    hg = sum(1 for e in reg if e['s'] == 'h')
+    ag = len(reg) - hg
+    if (g.get('hs') or 0) + (g.get('as') or 0) >= hg + ag and g.get('hs') is not None:
+        return
+    so = False
+    if hg == ag:
+        sh = [e for e in ev if e.get('k') == 'G' and period(e.get('p')) >= 5]
+        sh_h = sum(1 for e in sh if e['s'] == 'h')
+        if not sh or sh_h * 2 == len(sh):
+            log('  resultatet saknas hos SHL och går inte att räkna ut', g['uuid'])
+            return
+        so = True
+        if sh_h * 2 > len(sh):
+            hg += 1
+        else:
+            ag += 1
+    log(f"  SHL:s schema saknar resultat för {g['uuid']}, räknat ur målen: {hg}–{ag}")
+    g['hs'], g['as'] = hg, ag
+    g['hwin'] = hg > ag
+    g['so'] = so
+    g['ot'] = so or any(period(e.get('p')) == 4 for e in reg)
+
+
 def load_games(season, games, with_teamstats):
     """Hämtar play-by-play för spelade matcher; sparade matcher läses från cachen."""
     cdir = os.path.join(ROOT, CONFIG['cache_dir'], season['code'])
@@ -235,6 +263,7 @@ def load_games(season, games, with_teamstats):
             save_json(path, data, compact=True)
             fetched += 1
         g['data'] = data
+        check_score(g)
     log(f'  {season["label"]}: {sum(1 for g in games if g.get("data"))} matcher med data ({fetched} nyhämtade)')
     return games
 

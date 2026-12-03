@@ -254,6 +254,10 @@ def run(B):
         B.log('LIVE: matchen är slut, kör hela statistiken')
         B.main()
         hv_s, op_s = (g['hs'], g['as']) if up['home'] else (g['as'], g['hs'])
+        new = load_json(os.path.join(root, B.CONFIG['out_file'])) or {}
+        done_g = next((x for x in (new.get('hv') or {}).get('games', []) if x['uuid'] == up['uuid']), None)
+        if done_g:                       # resultatet ur statistiken (SHL:s schema kan hänga efter)
+            hv_s, op_s = done_g['gf'], done_g['ga']
         keep = {k: v for k, v in state.items() if k not in ('status', 'updated', 'p_win_now')} if same else {}
         write_json(live_path, {**keep, **base_state(up, 'hv71-match-' + up['uuid']),
                                'status': 'final', 'score': [hv_s, op_s]})
