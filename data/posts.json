@@ -1,17 +1,36 @@
 [
   {
+    "id": "hv71-infor-zyt3yj9ebd",
+    "kind": "inlagg",
+    "tags": [
+      "HV71"
+    ],
+    "title": "Inför Färjestad–HV71",
+    "date": "2026-12-03",
+    "text": "HV71 gästar Färjestad lördag 5 december kl. 18.00. Färjestad är favorit: HV71 vinner i 30 % av fallen enligt modellen.\n\n**[Se hela genomgången: lagen mot varandra, formen, målvakterna och skyttarna →](https://henrikb.se/hv71/infor/)**\n\n## Var matchen avgörs\n- Målvakterna skiljer sig: Färjestads har räddat klart mer än förväntat, HV71:s inte.\n- Färjestads boxplay (85,3 %) är starkt och HV71:s powerplay (16,0 %) har haft det tungt. Räkna inte med powerplaymål.\n- Färjestad har fått ut mer än chanserna säger (PDO 105,5). Det kan vara tur, men också skickliga avslut eller bra målvaktsspel.\n\nFärjestad är favorit, men HV71 vinner ändå ungefär tre av tio sådana matcher. Det är långt ifrån avgjort.\n\n*Siffrorna är automatiskt framräknade ur SHL:s matchdata. Under matchen: följ den på [Matchen](https://henrikb.se/hv71/live/).*",
+    "auto": {
+      "game": "zyt3yj9ebd",
+      "sig": [
+        21,
+        20
+      ],
+      "v": 3,
+      "hash": "3d90b3b8df4a"
+    }
+  },
+  {
     "id": "hv71-match-aio3ph6j0x",
     "kind": "inlagg",
     "tags": [
       "HV71"
     ],
-    "title": "LIVE: HV71–Skellefteå 2–1 efter 2:a perioden",
+    "title": "Efter HV71–Skellefteå 0–0",
     "date": "2026-12-03",
-    "text": "Efter 2:a perioden leder HV71 med 2–1. HV71 har haft mer av chanserna. Vinstchansen just nu: 74 % (före matchen 43 %).\n\n**[Följ matchen på live-sidan: skottkartan, perioderna och alla siffror →](https://henrikb.se/hv71/live/)**\n\n*Nästa uppdatering kommer efter nästa period. Siffrorna är framräknade ur SHL:s matchdata.*",
+    "text": "HV71 förlorade 0–0 hemma mot Skellefteå. En jämn match som HV71 förlorade.\n\n## Matchen i siffror\n- **Om samma chanser spelas om:** HV71 vinner i 47 % av fallen.\n- **Förväntade mål (xG):** HV71 2,0 – Skellefteå 2,2\n- **Skott på mål:** 22–22. Skottförsök 33–49.\n- **Andel av chanserna 5 mot 5:** 53,0 %\n- **Powerplay:** 0 mål på 1 lägen. Boxplay: 0 insläppta på 2.\n\n## Facit mot förhandssnacket\nInför matchen gav modellen HV71 43 % att vinna. Det gick ungefär som siffrorna sa.\n\n## Perioderna\n- **1:a perioden:** mål 1–1, chanser (xG) 0,8–0,4, skott 10–8\n- **2:a perioden:** mål 1–0, chanser (xG) 1,0–1,0, skott 7–7\n- **3:e perioden:** mål 0–1, chanser (xG) 0,2–0,8, skott 5–6\n- **Övertid:** mål 0–1, chanser (xG) 0,0–0,0, skott 0–1\n\n## Målen\n- 03:13 i 1:a perioden **Skellefteå.** xG 0,10\n- 10:29 i 1:a perioden **HV71:** Linus Lindström (Hugo Fransson, Lucas Lagerberg). xG 0,10\n- 08:53 i 2:a perioden **HV71:** Pavol Regenda (Mike Hardman, Justin Kloos). xG 0,29\n- 15:44 i 3:e perioden **Skellefteå.** xG 0,07\n- 01:55 i övertid **Skellefteå.** xG 0,00, i tom kasse\n\n## HV71:s bästa\n- **Mike Hardman:** 1 assist, 3 skott på mål, 0,33 förväntade mål\n- **Pavol Regenda:** 1 mål, 2 skott på mål, 0,30 förväntade mål\n- **Justin Kloos:** 1 assist, 2 skott på mål, 0,21 förväntade mål\n\n## Målvakten\n- **Herman Liv:** 19 räddningar på 21 skott, 0,2 mål bättre än förväntat.\n\n## Vad matchen betydde\n- **Chansen att nå slutspel:** från 44 % till 39 %\n- **Risken för Play Out:** från 23 % till 25 %\n- **Tabellen:** HV71 är 12:e med 20 poäng.\n\n## Så läser du det\nEn förlust på marginalerna. Den kunde lika gärna ha gått åt andra hållet.\n\n**[Bläddra i matchen period för period, med skottkartan →](https://henrikb.se/hv71/live/?match=aio3ph6j0x)**\n\n*[Chanserna minut för minut finns i matchvyn](https://henrikb.se/hv71/laget/#m=aio3ph6j0x). Siffrorna är automatiskt framräknade ur SHL:s matchdata.*",
     "auto": {
       "game": "aio3ph6j0x",
-      "stage": "p2",
-      "hash": "7329197958bf"
+      "stage": "final",
+      "hash": "8572af008421"
     }
   },
   {
