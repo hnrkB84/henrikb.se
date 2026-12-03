@@ -447,8 +447,8 @@ function verdict(s) {
     else out.push(`Chanserna är ungefär jämnt fördelade (${nf(s.xgp)} %, ${st}).`);
   }
   if (s.pdo != null && s.n >= 3) {
-    if (s.pdo >= 101.5) out.push(`PDO ${nf(s.pdo)} är högt, så resultaten är troligen bättre än spelet.`);
-    else if (s.pdo <= 98.5) out.push(`PDO ${nf(s.pdo)} är lågt, så resultaten är troligen sämre än spelet. Det brukar vända av sig självt.`);
+    if (s.pdo >= 101.5) out.push(`PDO ${nf(s.pdo)} är högt: HV71 har fått ut mer mål än chanserna säger. Det kan vara tur, men också skickliga avslut eller bra målvaktsspel. Siffran säger inte vilket.`);
+    else if (s.pdo <= 98.5) out.push(`PDO ${nf(s.pdo)} är lågt: HV71 har gjort färre mål och släppt in fler än chanserna säger. Det kan vara otur, men också svaga avslut eller svagt målvaktsspel. Siffran säger inte vilket.`);
     else out.push(`PDO ${nf(s.pdo)} ligger nära snittet, så resultaten speglar spelet ganska väl.`);
   }
   return out.join(' ');
@@ -558,17 +558,17 @@ function drawLuck(idx) {
   const act = games.reduce((t, g) => t + g.pts, 0), exp = games.reduce((t, g) => t + xptsOf(g), 0);
   const [lo, hi] = pointsInterval(games), diff = act - exp;
   const outside = act < lo ? 'otur' : act > hi ? 'tur' : null;
-  const verdictT = outside === 'otur' ? 'Mer otur än slumpen brukar ge' : outside === 'tur' ? 'Mer tur än slumpen brukar ge' : 'Inom det normala';
+  const verdictT = outside === 'otur' ? 'Färre poäng än slumpen förklarar' : outside === 'tur' ? 'Fler poäng än slumpen förklarar' : 'Inom det normala';
   const grp = [
-    {k: 'Matcher där HV71 hade mest chanser', sub: 'rättvis vinstchans över 60 %', f: g => g.p_win >= .6},
-    {k: 'Jämna matcher', sub: 'rättvis vinstchans 40–60 %', f: g => g.p_win > .4 && g.p_win < .6},
-    {k: 'Matcher där motståndarna hade mest chanser', sub: 'rättvis vinstchans under 40 %', f: g => g.p_win <= .4}
+    {k: 'Matcher där HV71 hade mest chanser', sub: 'vinstchans med samma chanser över 60 %', f: g => g.p_win >= .6},
+    {k: 'Jämna matcher', sub: 'vinstchans med samma chanser 40–60 %', f: g => g.p_win > .4 && g.p_win < .6},
+    {k: 'Matcher där motståndarna hade mest chanser', sub: 'vinstchans med samma chanser under 40 %', f: g => g.p_win <= .4}
   ].map(x => { const gs = games.filter(x.f); return {...x, n: gs.length, w: gs.filter(g => g.res[0] === 'V').length, pts: gs.reduce((t, g) => t + g.pts, 0), xp: gs.reduce((t, g) => t + xptsOf(g), 0)}; });
   const rows = grp.map(x => `<div class="grp"><div class="gk">${x.k} <span class="dim">(${x.sub})</span></div>
       <div class="gv">${x.n ? `<b>${x.w} vunna av ${x.n}</b> · ${x.pts} poäng, förväntat ${nf(x.xp, 1)}` : 'Inga matcher'}</div></div>`).join('');
   let read;
-  if (outside === 'otur') read = `HV71 har ${nf(-diff, 1)} poäng färre än chanserna säger. Det är mer än slumpen brukar ge: om matcherna spelats om med samma chanser hade poängen hamnat mellan ${lo} och ${hi} i 9 fall av 10. Laget har alltså haft otur, och spelet är bättre än tabellen.`;
-  else if (outside === 'tur') read = `HV71 har ${nf(diff, 1)} poäng fler än chanserna säger. Det är mer än slumpen brukar ge: om matcherna spelats om med samma chanser hade poängen hamnat mellan ${lo} och ${hi} i 9 fall av 10. Laget har alltså haft tur, och tabellen är snällare än spelet.`;
+  if (outside === 'otur') read = `HV71 har ${nf(-diff, 1)} poäng färre än chanserna säger. Det är mer än slumpen brukar ge: om matcherna spelats om med samma chanser hade poängen hamnat mellan ${lo} och ${hi} i 9 fall av 10. Det tyder på otur, men kan också bero på avslut eller målvaktsspel som chanserna inte fångar.`;
+  else if (outside === 'tur') read = `HV71 har ${nf(diff, 1)} poäng fler än chanserna säger. Det är mer än slumpen brukar ge: om matcherna spelats om med samma chanser hade poängen hamnat mellan ${lo} och ${hi} i 9 fall av 10. Det tyder på tur, men kan också bero på avslut eller målvaktsspel som chanserna inte fångar.`;
   else read = `Skillnaden mellan faktiska och förväntade poäng (${sg(diff, 1)}) ligger inom vad slumpen brukar ge: om matcherna spelats om med samma chanser hade poängen hamnat mellan ${lo} och ${hi} i 9 fall av 10. Det går inte att säga att laget haft tur eller otur.`;
   if (n < CONFIG.smallSample) read += ` Obs: bara ${n} ${n === 1 ? 'match' : 'matcher'} i urvalet.`;
   $('luckBox').innerHTML = `<div class="tiles">
@@ -600,7 +600,7 @@ function drawLuckChart(idx) {
   const legend = `<div class="legend"><span><i style="background:${css('--c-hv')}"></i>Faktiska poäng</span><span><i style="background:repeating-linear-gradient(90deg,${css('--c-opp')} 0 5px,transparent 5px 8px)"></i>Förväntade poäng</span></div>`;
   host.innerHTML = legend + S('svg', {viewBox: `0 0 ${Wd} ${H}`, role: 'img', 'aria-label': 'Faktiska och förväntade poäng, summerade över säsongen'}, g + pickLayer(idx, x, Tp, H - B, Wd));
   wirePick(host, idx, x, k => { const p = pts[k], gm = G[p.i];
-    return `Poäng: <b>${gm.pts}</b>, förväntade <b>${nf(xptsOf(gm), 1)}</b> (rättvis vinstchans ${pc(gm.p_win)})<br>Hittills: ${p.a} poäng mot ${nf(p.e, 1)} förväntade`; });
+    return `Poäng: <b>${gm.pts}</b>, förväntade <b>${nf(xptsOf(gm), 1)}</b> (vinstchans med samma chanser ${pc(gm.p_win)})<br>Hittills: ${p.a} poäng mot ${nf(p.e, 1)} förväntade`; });
 }
 
 /* ---------- tryckbara grafer: en match i taget ---------- */
@@ -651,7 +651,7 @@ function secUpcoming() {
 function matchTable(idx) {
   const rows = [...idx].reverse();
   return `<div class="tablewrap"><table class="clickrows">
-      <thead><tr><th class="l">Datum</th><th class="l">Motstånd</th><th>Resultat</th><th>xG</th><th class="hide-s">Skott</th><th>Rättvis vinstchans</th></tr></thead>
+      <thead><tr><th class="l">Datum</th><th class="l">Motstånd</th><th>Resultat</th><th>xG</th><th class="hide-s">Skott</th><th>Med samma chanser</th></tr></thead>
       <tbody>${rows.map(i => { const m = G[i];
         return `<tr data-i="${i}" tabindex="0" role="button" aria-label="Öppna matchen mot ${esc(m.opp)} ${dShort(m.date)}"><td class="l">${dShort(m.date)}</td><td class="l">${m.home ? '' : '<span style="color:var(--sage)">@ </span>'}${esc(m.opp)}</td>
         <td><span class="res ${m.res[0]}">${m.res}</span> ${m.gf}–${m.ga}</td><td>${nf(m.xgf)}–${nf(m.xga)}</td><td class="hide-s">${m.sf}–${m.sa}</td><td>${winBar(m.p_win)}</td></tr>`; }).join('')}</tbody>
@@ -660,7 +660,7 @@ function matchTable(idx) {
 }
 function readMatcher(idx) {
   const g = idx.map(i => G[i]), unl = g.filter(m => m.res[0] === 'F' && m.p_win >= .6).length, luck = g.filter(m => m.res[0] === 'V' && m.p_win <= .4).length;
-  const t = unl > luck + 1 ? 'Tabellen är alltså elakare mot HV71 än spelet.' : luck > unl + 1 ? 'Tabellen är alltså snällare mot HV71 än spelet.' : 'Turen har jämnat ut sig ganska väl.';
+  const t = unl > luck + 1 ? 'Tabellen är alltså elakare mot HV71 än spelet.' : luck > unl + 1 ? 'Tabellen är alltså snällare mot HV71 än spelet.' : 'Plus och minus har tagit ut varandra ganska väl.';
   return `HV71 har förlorat ${unl} ${unl === 1 ? 'match' : 'matcher'} där laget hade klart mest chanser, och vunnit ${luck} där motståndarna hade det. ${t}`;
 }
 
@@ -736,7 +736,7 @@ function readPlayers(rows) {
   const top = [...rows].sort((a, b) => b.ixg - a.ixg)[0];
   const cold = rows.filter(x => x.ixg >= 2).sort((a, b) => a.gax - b.gax)[0], hot = rows.filter(x => x.ixg >= 2).sort((a, b) => b.gax - a.gax)[0];
   let t = `Mest chanser skapar ${esc(top.name)} (${nf(top.ixg)} förväntade mål).`;
-  if (cold && cold.gax <= -2) t += ` ${esc(cold.name)} har gjort ${nf(-cold.gax, 0)} mål färre än chanserna, och sådana glapp brukar vända.`;
+  if (cold && cold.gax <= -2) t += ` ${esc(cold.name)} har gjort ${nf(-cold.gax, 0)} mål färre än chanserna, Det kan vara otur, men också avsluten.`;
   if (hot && hot.gax >= 3) t += ` ${esc(hot.name)} ligger ${nf(hot.gax, 0)} mål över och kan svalna.`;
   return t;
 }
@@ -785,7 +785,7 @@ function openMatch(i) {
   box.innerHTML = `<div class="mhead"><div><div class="mdate">${dShort(m.date)} · ${m.home ? 'hemma' : 'borta'}</div><h2 id="mTitle">${head} ${score}${ext}</h2></div><button type="button" class="close" id="mClose" aria-label="Stäng">×</button></div>
     <div class="tiles small">
       ${tileHtml('Förväntade mål (xG)', `${nf(m.xgf)}–${nf(m.xga)}`, 'HV71 först, alla spellägen', '')}
-      ${tileHtml('Rättvis vinstchans', pc(m.p_win), 'Om matchen spelats om med samma chanser', '')}
+      ${tileHtml('Om samma chanser spelas om', pc(m.p_win), 'Så ofta vinner HV71', '')}
       ${tileHtml('Skott på mål', `${m.sf}–${m.sa}`, `Skottförsök ${all.cf}–${all.ca}`, '')}
       ${tileHtml('Andel av chanserna 5 mot 5', nf(share(five.xgf, five.xga)) + '<small>%</small>', `Powerplay ${m.ppo} lägen, boxplay ${m.ppoa}`, '')}
     </div>
@@ -858,7 +858,7 @@ function secLeague() {
       <div><dt>M / P</dt><dd>Spelade matcher och poäng.</dd></div>
       <div><dt>Mål</dt><dd>Gjorda och insläppta mål.</dd></div>
       <div><dt>xG% 5v5</dt><dd>Hur stor del av målchanserna laget har haft när båda lagen är fulltaliga. Över 50 % = laget skapar mer än det släpper till.</dd></div>
-      <div><dt>PDO</dt><dd>Skottprocent plus räddningsprocent. Snittet i ligan är alltid 100. Långt över = medvind, långt under = motvind. Brukar jämna ut sig.</dd></div>
+      <div><dt>PDO</dt><dd>Skottprocent plus räddningsprocent. Snittet i ligan är alltid 100. Långt från 100 beror ofta delvis på tur, men kan också spegla avslut och målvaktsspel.</dd></div>
       <div><dt>Styrka</dt><dd>Hur många mål laget vinner eller förlorar med per match mot ett genomsnittligt SHL-lag. +0,50 = ett halvt mål bättre än snittlaget. Räknas ur både mål och chanser, med hänsyn till vilka lag de mött. Det är den här siffran <a href="../prognos/" style="color:var(--sun)">prognosen</a> bygger på.</dd></div>
       <div><dt>Förv. P</dt><dd>Förväntade poäng: hur många poäng laget i snitt hade fått om alla matcher spelats om med samma chanser.</dd></div>
       <div><dt>Tur</dt><dd>Poäng minus förväntade poäng. Plus = fler poäng än chanserna säger, minus = färre. Fetstil = större skillnad än slumpen brukar ge.</dd></div>
@@ -989,16 +989,16 @@ async function start() {
       <div><dt>Andel av chanserna (xG %)</dt><dd>Lagets xG delat med båda lagens xG. Över 50 % = laget skapar mer än det släpper till.</dd></div>
       <div><dt>Skottförsök (Corsi)</dt><dd>Alla skott: på mål, utanför och blockerade. Andelen visar vem som har pucken mest.</dd></div>
       <div><dt>5 mot 5</dt><dd>När båda lagen är fulltaliga. Där spelas det mesta av matchen, och där syns bäst hur bra laget är.</dd></div>
-      <div><dt>PDO</dt><dd>Skottprocent plus räddningsprocent. Snittet är alltid 100. Långt från 100 betyder oftast tur eller otur, som brukar jämna ut sig.</dd></div>
+      <div><dt>PDO</dt><dd>Skottprocent plus räddningsprocent. Snittet är alltid 100. Långt från 100 beror ofta delvis på tur eller otur, men kan också spegla avslut och målvaktsspel.</dd></div>
       <div><dt>GSAx</dt><dd>Räddade mål över förväntan: hur många fler mål målvakterna räddat än en genomsnittlig SHL-målvakt hade gjort på samma skott. Plus är bra.</dd></div>
       <div><dt>Powerplay / boxplay</dt><dd>Spel i numerärt överläge (motståndaren har en utvisning) och i underläge (HV71 har en utvisning).</dd></div>
-      <div><dt>Rättvis vinstchans</dt><dd>Hur ofta HV71 hade vunnit om matchen spelats om med exakt samma skott, där varje skott går in med sin xG-chans. Oavgjort efter 60 minuter räknas som en halv vinst.</dd></div>
-      <div><dt>Förväntade poäng</dt><dd>Rättvis vinstchans omräknad till poäng: seger efter 60 minuter 3, oavgjort i snitt 1,5, förlust 0.</dd></div>
+      <div><dt>Vinstchans med samma chanser</dt><dd>Hur ofta HV71 hade vunnit om matchen spelats om med exakt samma skott, där varje skott går in med sin xG-chans. Oavgjort efter 60 minuter räknas som en halv vinst.</dd></div>
+      <div><dt>Förväntade poäng</dt><dd>Vinstchansen med samma chanser omräknad till poäng: seger efter 60 minuter 3, oavgjort i snitt 1,5, förlust 0.</dd></div>
       <div><dt>90 % intervall</dt><dd>Hur säkra siffrorna är. Det verkliga värdet ligger med stor sannolikhet inom intervallet. Få matcher ger brett intervall.</dd></div>
       <div><dt>Styrka</dt><dd>Hur många mål laget vinner eller förlorar med per match mot ett genomsnittligt SHL-lag. Prognosen bygger på den.</dd></div>
     </dl></details>
     <section id="laget"><h2>Läget</h2>
-      <p class="lead">Poängen säger var laget står. Skotten och chanserna säger mer om var det är på väg, eftersom tur jämnar ut sig men spelet består. Andelar över 50 % betyder att HV71 har mer av det än motståndarna. Placeringen i SHL visas när filtret står på hela säsongen och 5 mot 5.</p>
+      <p class="lead">Poängen säger var laget står. Skotten och chanserna säger mer om var det är på väg, eftersom chanserna är stabilare än målen från match till match. Andelar över 50 % betyder att HV71 har mer av det än motståndarna. Placeringen i SHL visas när filtret står på hela säsongen och 5 mot 5.</p>
       <div class="tiles" id="lagetTiles"></div><div id="lagetRead"></div>
       <a class="lvlink" id="foLine" href="../spelare/#tekningar" hidden></a></section>
     ${secLeague()}
@@ -1009,7 +1009,7 @@ async function start() {
       <p class="lead">Välj ett mått och se det match för match. Prickarna är enskilda matcher, linjen ett glidande snitt som jämnar ut slumpen.</p>
       ${secTrend()}<div id="trendRead"></div></section>
     <section id="matcher"><h2>Matcherna</h2>
-      <p class="lead">xG är summan av chanserna: hur många mål ett snittlag hade gjort på exakt de skotten. <b style="color:var(--cream)">Rättvis vinstchans</b> är hur ofta HV71 hade vunnit om matchen spelats om med exakt samma skott, där varje skott går in med sin xG-sannolikhet. Den räknas fram exakt, utan slump. Oavgjort efter 60 minuter räknas som en halv vinst.</p>
+      <p class="lead">xG är summan av chanserna: hur många mål ett snittlag hade gjort på exakt de skotten. <b style="color:var(--cream)">Vinstchans med samma chanser</b> är hur ofta HV71 hade vunnit om matchen spelats om med exakt samma skott, där varje skott går in med sin xG-sannolikhet. Den räknas fram exakt, utan slump. Oavgjort efter 60 minuter räknas som en halv vinst.</p>
       ${secUpcoming()}<h3>Spelade</h3><div id="matchList"></div><div id="matchRead"></div></section>
     <section id="vidare"><h2>Mer om HV71</h2>
       <div class="tocards">

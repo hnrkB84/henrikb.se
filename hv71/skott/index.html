@@ -240,6 +240,13 @@ body.noscroll{overflow:hidden}
 @media (max-width:640px){.sfil{grid-template-columns:1fr 1fr}.zbar{grid-template-columns:86px 1fr 50px}}
 @media (max-width:640px){.pagetabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-20px;padding-right:20px}.pagetabs::-webkit-scrollbar{display:none}.pagetabs a{padding:8px 11px;font-size:14px;flex:none}}
 .crumb{display:inline-block;font-size:14px;color:var(--sage);text-decoration:none;margin:0 0 10px}.crumb:hover{color:var(--cream)}
+.morefil{margin:10px 0 0;border:1px solid var(--line);border-radius:10px;padding:0 12px}
+.morefil summary{cursor:pointer;padding:11px 0;font-weight:600;font-size:15px;color:var(--cream);list-style:none}
+.morefil summary::-webkit-details-marker{display:none}
+.morefil summary::before{content:"+ ";color:var(--sun)}
+.morefil[open] summary::before{content:"− "}
+.morefil summary b{color:var(--sun)}
+.morefil .sfil{padding:0 0 12px}
 </style>
 </head>
 <body>
@@ -302,6 +309,7 @@ const GOAL = 1, ONG = 2, BLK = 4, EN = 8, PS = 16, REB = 32;
 let D, G, EV, NAMES, ZONES, ZL;
 const F = {side: 'for', period: 'all', place: 'all', opp: 'all', st: '5v5', utfall: 'all', per: 'all', score: 'all', farlig: 'all', who: 'all', view: 'dots'};
 const DEF = {...F};
+let MORE_OPEN = false;      // "Fler filter" står öppen om man öppnat den
 
 const hvState = e => e[2] ? e[5] : (e[5] === 1 ? 2 : e[5] === 2 ? 1 : e[5]);   // spelläget sett från HV71
 const perOf = T => T <= 1200 ? 1 : T <= 2400 ? 2 : T <= 3600 ? 3 : 4;
@@ -343,24 +351,28 @@ function filtersHtml() {
   const who = new Map();
   EV.forEach(e => { if (e[8] >= 0 && e[2] === (F.side === 'for' ? 1 : 0)) who.set(e[8], NAMES[e[8]]); });
   const whoList = [...who.entries()].sort((a, b) => a[1].split(' ').slice(-1)[0].localeCompare(b[1].split(' ').slice(-1)[0], 'sv'));
+  const nMore = ['place', 'opp', 'utfall', 'per', 'score', 'farlig', 'who'].filter(k => F[k] !== DEF[k]).length;
   const seg = (k, opts) => `<div class="seg" role="group">${opts.map(([v, t]) => `<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${F[k] === v}">${t}</button>`).join('')}</div>`;
   return `<div class="segs">${seg('side', [['for', 'HV71:s skott'], ['against', 'Skott mot HV71']])}${seg('view', [['dots', 'Prickar'], ['zones', 'Zoner']])}</div>
     <div class="sfil">
       <label>Matcher<select data-f="period">${opt('all', 'Hela säsongen', F.period)}${opt('10', 'Senaste 10', F.period)}${opt('5', 'Senaste 5', F.period)}</select></label>
+      <label>Spelläge<select data-f="st">${opt('5v5', '5 mot 5', F.st)}${opt('all', 'Alla lägen', F.st)}${opt('pp', 'HV71 i powerplay', F.st)}${opt('sh', 'HV71 i boxplay', F.st)}</select></label>
+    </div>
+    <details class="morefil" id="morefil"${MORE_OPEN ? ' open' : ''}><summary>Fler filter${nMore ? ` <b>(${nMore} ${nMore === 1 ? "vald" : "valda"})</b>` : ''}</summary><div class="sfil">
       <label>Plats<select data-f="place">${opt('all', 'Hemma och borta', F.place)}${opt('home', 'Hemma', F.place)}${opt('away', 'Borta', F.place)}</select></label>
       <label>Motståndare<select data-f="opp">${opt('all', 'Alla lag', F.opp)}${opps.map(o => opt(o, o, F.opp)).join('')}</select></label>
-      <label>Spelläge<select data-f="st">${opt('5v5', '5 mot 5', F.st)}${opt('all', 'Alla lägen', F.st)}${opt('pp', 'HV71 i powerplay', F.st)}${opt('sh', 'HV71 i boxplay', F.st)}</select></label>
       <label>Utfall<select data-f="utfall">${opt('all', 'Alla skott', F.utfall)}${opt('goal', 'Bara mål', F.utfall)}${opt('saved', 'Räddade', F.utfall)}${opt('miss', 'Utanför mål', F.utfall)}${opt('blocked', 'Blockerade', F.utfall)}</select></label>
       <label>Tid i matchen<select data-f="per">${opt('all', 'Hela matchen', F.per)}${opt('1', '1:a perioden', F.per)}${opt('2', '2:a perioden', F.per)}${opt('3', '3:e perioden', F.per)}${opt('4', 'Övertid', F.per)}${opt('last5', 'Sista 5 minuterna', F.per)}</select></label>
       <label>Ställning<select data-f="score">${opt('all', 'Alla lägen', F.score)}${opt('lead', 'HV71 leder', F.score)}${opt('tie', 'Oavgjort', F.score)}${opt('trail', 'HV71 ligger under', F.score)}</select></label>
       <label>Chanser<select data-f="farlig">${opt('all', 'Alla', F.farlig)}${opt('danger', 'Bara farliga chanser', F.farlig)}${opt('reb', 'Bara returer', F.farlig)}</select></label>
       <label style="grid-column:span 2">${F.side === 'for' ? 'Skytt' : 'Målvakt i HV71'}<select data-f="who">${opt('all', F.side === 'for' ? 'Alla spelare' : 'Alla målvakter', F.who)}${whoList.map(([k, n]) => opt(k, n, F.who)).join('')}</select></label>
-    </div>
+    </div></details>
     <button type="button" class="reset" id="reset"${Object.keys(DEF).every(k => k === 'side' || k === 'view' || F[k] === DEF[k]) ? ' hidden' : ''}>Återställ filtren</button>`;
 }
 function bind() {
   document.querySelectorAll('[data-f]').forEach(s => s.onchange = () => { F[s.dataset.f] = s.value; render(); });
   document.querySelectorAll('.segs [data-k]').forEach(b => b.onclick = () => { if (b.dataset.k === 'side' && F.side !== b.dataset.v) F.who = 'all'; F[b.dataset.k] = b.dataset.v; render(); });
+  $('morefil').ontoggle = () => { MORE_OPEN = $('morefil').open; };
   $('reset').onclick = () => { Object.assign(F, {...DEF, side: F.side, view: F.view}); render(); };
 }
 
@@ -506,8 +518,8 @@ fetch(CONFIG.dataUrl + '?v=' + Date.now(), {cache: 'no-store'}).then(r => r.json
   $('main').innerHTML = `
     <section id="karta">
       <div id="filters" class="filtbox"></div>
+      <div class="chart" style="margin-top:14px"><div class="legend" id="legend"></div><div class="bigrink" id="map"></div><div class="pick" id="pick" aria-live="polite"></div></div>
       <div class="tiles" id="tiles" style="margin:14px 0"></div>
-      <div class="chart"><div class="legend" id="legend"></div><div class="bigrink" id="map"></div><div class="pick" id="pick" aria-live="polite"></div></div>
       <div id="read"></div>
       <div id="zones"></div>
     </section>

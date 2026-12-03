@@ -454,13 +454,13 @@ function render() {
   };
   const ppRow = ppo ? `<div class="cmpr"><span class="v" style="font-size:17px">${ppg[0]} av ${ppo[0]}</span><span class="l">Powerplay<small>mål av lägen</small></span><span class="v r" style="font-size:17px">${ppg[1]} av ${ppo[1]}</span></div>` : '';
 
-  // Rättvis ställning, vinstchans, målvakt
+  // Om samma chanser spelas om, vinstchans, målvakt
   const [fw, ft, fl] = fair(mine.filter(e => !(e[FL] & BLK)).map(e => e[XG]), them.filter(e => !(e[FL] & BLK)).map(e => e[XG]));
   const split = `<div class="split"><i style="width:${100 * fw}%;background:${hvC}"></i><i style="width:${100 * ft}%;background:var(--sage)"></i><i style="width:${100 * fl}%;background:${opC}"></i></div>`;
   const facts = [];
   if (M.status === 'live' && M.now != null && SEL === 'all') facts.push(`<div class="fact"><div class="fk">Vinstchans just nu</div><div class="fv">${pc(M.now)}</div>
       <div class="fx">Chansen att HV71 vinner matchen, räknat på ställningen, tiden som är kvar och lagens styrka den här säsongen. Före matchen: ${pc(M.pre)}.</div></div>`);
-  facts.push(`<div class="fact"><div class="fk">Rättvis ställning ${esc(label)}</div>${split}
+  facts.push(`<div class="fact"><div class="fk">Om samma chanser spelas om (${esc(label)})</div>${split}
       <div class="fx">Spelas ${SEL === 'all' ? (M.status === 'live' ? 'perioderna' : 'matchen') : 'perioden'} om med exakt samma chanser leder HV71 i <b style="color:var(--cream)">${pc(fw)}</b> av fallen, det står lika i ${pc(ft)} och ${esc(M.opp)} leder i ${pc(fl)}.</div></div>`);
   const gkShots = them.filter(e => e[FL] & ONG && !(e[FL] & EN));
   if (gkShots.length) {
@@ -562,7 +562,7 @@ function moreHtml(ev, mine, them, label) {
     ${x5[0] + x5[1] > 0 ? `<li><b>Fem mot fem:</b> HV71 har haft ${pc(x5[0] / (x5[0] + x5[1]))} av chanserna när lagen var fulltaliga.<br><span class="x">50 % är jämnt. Visar vem som styr spelet utan utvisningar.</span></li>` : ''}
     ${M.fo && SEL === 'all' ? line('Vunna tekningar', M.fo[0], M.fo[1], `HV71 vann ${pc(M.fo[0] / (M.fo[0] + M.fo[1]))}. Enligt SHL:s spelarstatistik, hela matchen.`) : ''}
   </ul>`;
-  h += `<div class="h4">Så räknas det</div><p class="note" style="margin:0 0 14px">Skott på mål = skott som målvakten fick ta eller som gick in. Chanser (xG) = hur många mål skotten brukar bli i snitt, utifrån avstånd, vinkel, retur och spelläge. Rättvis ställning = vad som händer om exakt samma chanser spelas om många gånger. Powerplay = när motståndaren har en utvisad och laget är fler på isen. Straffar och skott i straffläggning räknas inte. Allt är framräknat ur SHL:s matchdata.</p>`;
+  h += `<div class="h4">Så räknas det</div><p class="note" style="margin:0 0 14px">Skott på mål = skott som målvakten fick ta eller som gick in. Chanser (xG) = hur många mål skotten brukar bli i snitt, utifrån avstånd, vinkel, retur och spelläge. Om samma chanser spelas om = vad som händer om exakt samma chanser spelas om många gånger. Det säger något om chanserna, inte om avslut och målvaktsspel. Powerplay = när motståndaren har en utvisad och laget är fler på isen. Straffar och skott i straffläggning räknas inte. Allt är framräknat ur SHL:s matchdata.</p>`;
   return h + '</details>';
 }
 

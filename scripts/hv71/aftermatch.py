@@ -46,7 +46,7 @@ def build(out, old, gi):
     L.append('')
 
     L.append('## Matchen i siffror')
-    L.append(f'- **Rättvis vinstchans:** {P.pct(pw)}. Så ofta hade HV71 vunnit om matchen spelats om med samma chanser.')
+    L.append(f'- **Om samma chanser spelas om:** HV71 vinner i {P.pct(pw)} av fallen.')
     L.append(f'- **Förväntade mål (xG):** HV71 {P.sv(g["xgf"])} – {opp} {P.sv(g["xga"])}')
     L.append(f'- **Skott på mål:** {g["sf"]}–{g["sa"]}. Skottförsök {g["cf"]}–{g["ca"]}.')
     s5 = 100 * g['xgf5'] / (g['xgf5'] + g['xga5']) if g['xgf5'] + g['xga5'] else None
@@ -158,12 +158,12 @@ def build(out, old, gi):
         L.append('')
 
     if won:
-        read = ('Ett resultat som håller: HV71 vann på spel, inte på tur.' if pw >= .6 else
-                'Poängen är välkomna, men HV71 vann mer på effektivitet och tur än på spel.' if pw <= .4 else
+        read = ('HV71 vann och hade också mest chanser.' if pw >= .6 else
+                'Poängen är välkomna, men motståndarna hade mer chanser. HV71 vann på avslut, målvaktsspel eller marginaler.' if pw <= .4 else
                 'En seger på marginalerna. Sådana matcher kan gå åt båda hållen.')
     else:
-        read = ('HV71 gjorde nog för att vinna. Spelar laget så här brukar poängen komma.' if pw >= .6 else
-                f'{opp} var bättre, och resultatet var rättvist.' if pw <= .4 else
+        read = ('HV71 skapade nog för att vinna men fick inte utdelning den här gången.' if pw >= .6 else
+                f'{opp} skapade mer, och resultatet följer chanserna.' if pw <= .4 else
                 'En förlust på marginalerna. Den kunde lika gärna ha gått åt andra hållet.')
     L.append('## Så läser du det')
     L.append(read)

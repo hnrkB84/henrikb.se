@@ -452,7 +452,7 @@ function render(D) {
   // 6. Skyttarna
   const shBox = t => `<div class="tb${t === H ? ' hv' : ''}"><h3>${esc(t.name)}</h3>${t.shooters.map(x => `<div class="pl"><b>${esc(x.name)}</b><span>${x.g} mål · ${nf(x.ixg)} förväntade</span></div>`).join('')}</div>`;
   const sh = `<section><h2>Farligaste skyttarna</h2>
-    <p class="lead">De som skapat mest egna chanser. "Förväntade" = hur många mål chanserna borde ha gett. Den som ligger under brukar komma ikapp.</p>
+    <p class="lead">De som skapat mest egna chanser. "Förväntade" = hur många mål chanserna borde ha gett. Ligger någon långt under kan det vara otur, men också svaga avslut.</p>
     <div class="box2">${shBox(H)}${shBox(O)}</div></section>`;
 
   // 7. Var matchen avgörs

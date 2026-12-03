@@ -70,6 +70,16 @@ section{padding:0 0 52px}
 .card li{padding-left:16px;position:relative;margin:3px 0}
 .card li::before{content:"";position:absolute;left:2px;top:.6em;width:6px;height:6px;border-radius:50%;background:var(--sun)}
 .card.wide{grid-column:1/-1}
+.mcards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 40px}
+.mcards:empty{display:none}
+.mc{display:block;background:var(--raise);border-radius:16px;padding:16px 18px 14px;text-decoration:none;border:1px solid transparent;transition:border-color .15s}
+.mc:hover{border-color:var(--sun)}
+.mc .k{font:700 12px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--sage)}
+.mc .t{font:600 21px/1.2 var(--serif);margin:8px 0 2px}
+.mc .t b{color:var(--sun);font-weight:600;white-space:nowrap}
+.mc .s{color:var(--sage);font-size:14.5px;line-height:1.45}
+.mc .s b{color:var(--cream);font-weight:600}
+.mc .go{display:block;margin-top:10px;color:var(--sun);font-weight:600;font-size:14.5px}
 .card .go{margin-top:auto;color:var(--sun);font-weight:600;font-size:15px}
 
 .words{display:grid;gap:10px}
@@ -92,7 +102,7 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px;display:flex;justify
 .motto::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--sun)}
 
 @media (max-width:640px){
-  .cards{grid-template-columns:1fr}
+  .cards,.mcards{grid-template-columns:1fr}
   .card{padding:18px 18px 16px}
   .card svg{width:46px;height:46px;margin-bottom:8px}
   .hero p{font-size:17px}
@@ -115,6 +125,7 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px;display:flex;justify
   </div>
 
   <a class="live" id="live" href="live/" hidden></a>
+  <div class="mcards" id="mcards"></div>
 
   <section>
     <h2>Sex delar</h2>
@@ -124,7 +135,7 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px;display:flex;justify
         <svg viewBox="0 0 54 54" aria-hidden="true"><rect x="1" y="1" width="52" height="52" rx="13" fill="#1A3563"/><polyline points="10,38 19,30 27,33 35,20 44,15" fill="none" stroke="#FCD213" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><line x1="10" y1="43" x2="44" y2="43" stroke="#A9B6CC" stroke-width="1.5" opacity=".5"/></svg>
         <h3>Laget</h3>
         <p class="what">Hur bra är HV71 egentligen, och vart är säsongen på väg?</p>
-        <ul><li>Läget och prognos för slutplaceringen</li><li>Tur eller skicklighet: poäng mot förväntade poäng</li><li>Trender, alla matcher och hela ligan</li></ul>
+        <ul><li>Läget och hela ligan</li><li>Tur eller skicklighet: poäng mot förväntade poäng</li><li>Trender och alla matcher</li></ul>
         <span class="go">Till laget →</span>
       </a>
       <a class="card" href="spelare/">
@@ -176,8 +187,8 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px;display:flex;justify
     <p class="lead">Det mesta på sidorna bygger på de här tre. Varje del har dessutom en egen ordlista.</p>
     <dl class="words">
       <div class="word"><dt>Chanser (xG, förväntade mål)</dt><dd>Varje skott får en chans att bli mål utifrån var det kom ifrån, vinkeln, om det var en retur och om laget var fler på isen. 0,25 betyder att ett sådant skott går in ungefär var fjärde gång. Summan är hur många mål chanserna brukar bli.</dd></div>
-      <div class="word"><dt>Rättvis ställning</dt><dd>Vad som händer om exakt samma chanser spelas om många gånger. Visar om resultatet speglar spelet eller om det var marginaler.</dd></div>
-      <div class="word"><dt>Förväntade poäng</dt><dd>Hur många poäng HV71 brukar få med de chanser laget skapat och släppt till. Jämförs med de verkliga poängen för att se om laget haft tur eller otur.</dd></div>
+      <div class="word"><dt>Om samma chanser spelas om</dt><dd>Vad som händer om exakt samma chanser spelas om många gånger. Visar om resultatet följer chanserna. Avslut och målvaktsspel räknas inte in, så en skillnad är inte alltid tur.</dd></div>
+      <div class="word"><dt>Förväntade poäng</dt><dd>Hur många poäng HV71 brukar få med de chanser laget skapat och släppt till. Jämförs med de verkliga poängen. Är skillnaden större än slumpen förklarar sägs det, men den kan också bero på avslut eller målvaktsspel.</dd></div>
     </dl>
   </section>
 
@@ -201,6 +212,35 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const get = u => fetch(u + '?v=' + Date.now(), {cache: 'no-store'}).then(r => r.ok ? r.json() : null).catch(() => null);
 const hhmm = d => d.toLocaleTimeString('sv-SE', {timeZone: 'Europe/Stockholm', hour: '2-digit', minute: '2-digit'}).replace(':', '.');
+const MONTHS = ['januari','februari','mars','april','maj','juni','juli','augusti','september','oktober','november','december'];
+const DAYS = ['söndag','måndag','tisdag','onsdag','torsdag','fredag','lördag'];
+const nf = (v, d = 1) => v == null ? '–' : Number(v).toLocaleString('sv-SE', {minimumFractionDigits: d, maximumFractionDigits: d});
+const dayTxt = iso => { const t = new Date(iso), now = new Date(), sth = x => x.toLocaleDateString('sv-SE', {timeZone: 'Europe/Stockholm'});
+  if (sth(t) === sth(now)) return (+t.toLocaleString('sv-SE', {timeZone: 'Europe/Stockholm', hour: 'numeric', hour12: false}) >= 17 ? 'i kväll' : 'i dag') + ' ' + hhmm(t);
+  const p = t.toLocaleDateString('sv-SE', {timeZone: 'Europe/Stockholm'}).split('-'); return `${DAYS[new Date(+p[0], p[1] - 1, +p[2]).getDay()]} ${+p[2]} ${MONTHS[p[1] - 1]} ${hhmm(t)}`; };
+let LIVE_ON = false;
+Promise.all([get('../data/hv71/stats.json'), get('../data/hv71/infor.json')]).then(([d, I]) => {
+  if (!d || LIVE_ON) return;
+  const cards = [];
+  const g = d.hv.games[d.hv.games.length - 1];
+  if (g) {
+    const head = g.home ? `HV71–${esc(g.opp)}` : `${esc(g.opp)}–HV71`, sc = g.home ? `${g.gf}–${g.ga}` : `${g.ga}–${g.gf}`;
+    const ot = /SL/.test(g.res) ? ' e. straffar' : /ÖT/.test(g.res) ? ' e. övertid' : '';
+    const p = g.date.split('-');
+    cards.push(`<a class="mc" href="live/?match=${encodeURIComponent(g.uuid)}"><div class="k">Senaste matchen · ${+p[2]} ${MONTHS[p[1] - 1]}</div>
+      <div class="t">${head} <b>${sc}</b>${ot}</div>
+      <div class="s">Förväntade mål <b>${g.home ? nf(g.xgf) + '–' + nf(g.xga) : nf(g.xga) + '–' + nf(g.xgf)}</b> · skott på mål ${g.home ? g.sf + '–' + g.sa : g.sa + '–' + g.sf}</div>
+      <span class="go">Skottkartan och perioderna →</span></a>`);
+  }
+  if (I && Date.now() < new Date(I.iso).getTime()) {
+    const head = I.home ? `HV71–${esc(I.opp)}` : `${esc(I.opp)}–HV71`;
+    cards.push(`<a class="mc" href="infor/"><div class="k">Nästa match · ${dayTxt(I.iso)}</div>
+      <div class="t">${head}</div>
+      <div class="s">HV71 vinner i <b>${Math.round(I.p_win * 100)}\u00a0%</b> av fallen · förväntade mål ${I.home ? nf(I.xg[0]) + '–' + nf(I.xg[1]) : nf(I.xg[1]) + '–' + nf(I.xg[0])}</div>
+      <span class="go">Inför matchen →</span></a>`);
+  }
+  $('mcards').innerHTML = cards.join('');
+});
 get('../data/hv71/stats.json').then(d => {
   if (!d) return;
   $('stamp').textContent = `Säsong ${d.season} · ${d.hv.games.length} HV71-matcher · uppdaterad ${new Date(d.updated).toLocaleString('sv-SE', {timeZone: 'Europe/Stockholm', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'})}`;
@@ -215,7 +255,7 @@ get('../data/hv71/live.json').then(L => {
   else if (L.status === 'live' && age < 5) { const s = L.score || [0, 0]; txt = `<span class="badge">LIVE</span><b>${head} ${L.home ? s[0] + '–' + s[1] : s[1] + '–' + s[0]}</b>`; }
   if (!txt) return;
   $('live').innerHTML = txt + '<span class="go">Följ matchen →</span>';
-  $('live').hidden = false;
+  $('live').hidden = false; LIVE_ON = true; $('mcards').innerHTML = '';
 });
 </script>
 </body>

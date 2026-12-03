@@ -832,7 +832,7 @@ const TLDEF = {
        e: 'Hur många mål hans skott borde ge per match, utifrån var och hur han skjuter.'},
   due: {t: 'Borde ha fler mål', u: 'förväntade minus gjorda mål', f: v => sg(v, 1), v: x => x.xs.reduce((a, q) => a + q, 0) - x.gx,
         m: r => r[L.xs].reduce((a, q) => a + q, 0) - (r[L.gx] || 0),
-        e: 'Förväntade mål minus gjorda mål på hans skott. Plus = han har haft otur och borde få mer utdelning. Minus = fler mål än chanserna säger.'}
+        e: 'Förväntade mål minus gjorda mål på hans skott. Plus = färre mål än chanserna säger: otur eller svaga avslut. Minus = fler mål än chanserna säger.'}
 };
 function secTopp(rows, idx) {
   const d = TLDEF[TL.k], last10 = idx.slice(-10);
@@ -934,7 +934,7 @@ function secForm() {
     if (f.xSig) w.push(`${arrow(f.xSig)} ${f.xSig > 0 ? 'fler' : 'färre'} egna chanser: ${nf(f.xR, 2)} per 60 min, tidigare ${nf(f.xE, 2)}`);
     let t = w.join('<br>');
     if (f.xSig > 0 && f.pR <= f.pE) t += `<br><b>Het men osynlig:</b> fler chanser men inte fler poäng än tidigare`;
-    if (f.cold) t += `${t ? '<br>' : ''}Färre mål än chanserna säger, mer än slumpen brukar ge (${f.recGx} mål på ${nf(f.recIxg, 1)} förväntade) – brukar vända om chanserna fortsätter`;
+    if (f.cold) t += `${t ? '<br>' : ''}Färre mål än chanserna säger, mer än slumpen brukar ge (${f.recGx} mål på ${nf(f.recIxg, 1)} förväntade) – kan vara otur eller avsluten`;
     if (f.hot) t += `${t ? '<br>' : ''}Fler mål än chanserna motiverar (${f.recGx} på ${nf(f.recIxg, 1)} förväntade) – räkna med att det mattas av`;
     return t;
   };

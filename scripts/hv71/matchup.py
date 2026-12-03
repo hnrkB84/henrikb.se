@@ -22,7 +22,7 @@ DAYS = ['måndag', 'tisdag', 'onsdag', 'torsdag', 'fredag', 'lördag', 'söndag'
 MONTHS = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti',
           'september', 'oktober', 'november', 'december']
 SITE = 'https://henrikb.se/hv71/'
-FORMAT = 2          # ändras när inläggets upplägg ändras, så att befintliga inför-inlägg skrivs om
+FORMAT = 3          # ändras när inläggets upplägg ändras, så att befintliga inför-inlägg skrivs om
 
 
 def sv(v, d=1):
@@ -119,7 +119,7 @@ def compute(out, ctx, up):
             ('ppp', 'Powerplay', 'Andel powerplay som blir mål.', True, 1, ' %'),
             ('pkp', 'Boxplay', 'Andel boxplay utan insläppt mål.', True, 1, ' %'),
             ('_gk', 'Målvakterna mot förväntat', 'Insläppta mål jämfört med vad skotten brukar ge. Plus = räddat mer än förväntat.', True, 1, ' mål'),
-            ('pdo5', 'PDO (tur)', 'Lagets räddnings- plus skyttprocent 5 mot 5. Snittet är 100. Långt över eller under brukar jämna ut sig.', None, 1, '')]
+            ('pdo5', 'PDO', 'Lagets räddnings- plus skyttprocent 5 mot 5. Snittet är 100. Långt från 100 beror ofta delvis på tur, men kan också spegla avslut och målvaktsspel.', None, 1, '')]
     rows = []
     for k, lbl, ex, hi, d_, unit in spec:
         a, b = H.get(k), O.get(k)
@@ -143,7 +143,7 @@ def keys_text(H, O, on, gk_hv, gk_opp, fo, mean):
     if abs(d) >= 4:
         a, b = (hn, on) if d > 0 else (on, hn)
         keys.append((abs(d), f'{a} skapar klart mer 5 mot 5 än {b} ({sv(max(H["xgfp5"], O["xgfp5"]))} % mot {sv(min(H["xgfp5"], O["xgfp5"]))} % av chanserna). '
-                             + ('HV71 behöver hålla undan framför eget mål.' if d < 0 else 'Fortsätter HV71 så borde målen komma.')))
+                             + ('HV71 behöver hålla undan framför eget mål.' if d < 0 else 'HV71 har övertaget i spelet.')))
     mpp, mpk = mean('ppp'), mean('pkp')
     if None not in (H['ppp'], O['pkp']):
         sc = (H['ppp'] - mpp) - (O['pkp'] - mpk)
@@ -162,9 +162,9 @@ def keys_text(H, O, on, gk_hv, gk_opp, fo, mean):
         better, worse = (hn, on) if gd > 0 else (on, hn)
         keys.append((abs(gd), f'Målvakterna skiljer sig: {gen(better)} har räddat klart mer än förväntat, {gen(worse)} inte.'))
     if H['pdo5'] is not None and H['pdo5'] <= 98.5:
-        keys.append((2 * (100 - H['pdo5']), f'HV71 har haft otur i avsluten och i målet (PDO {sv(H["pdo5"])}). Spelar laget som vanligt finns det mål att hämta.'))
+        keys.append((2 * (100 - H['pdo5']), f'HV71 har gjort färre mål och släppt in fler än chanserna säger (PDO {sv(H["pdo5"])}). Det kan vara otur, men också svaga avslut eller svagt målvaktsspel.'))
     if O['pdo5'] is not None and O['pdo5'] >= 101.5:
-        keys.append((2 * (O['pdo5'] - 100), f'{on} har haft medvind (PDO {sv(O["pdo5"])}) och har fått ut mer än spelet motiverar.'))
+        keys.append((2 * (O['pdo5'] - 100), f'{on} har fått ut mer än chanserna säger (PDO {sv(O["pdo5"])}). Det kan vara tur, men också skickliga avslut eller bra målvaktsspel.'))
     if fo and fo['xgp'] is not None and O['xgfp5'] is not None and abs(fo['xgp'] - O['xgfp5']) >= 4:
         up_ = fo['xgp'] > O['xgfp5']
         keys.append((abs(fo['xgp'] - O['xgfp5']), f'{on} är {"i stigande form" if up_ else "i sämre form än säsongen i stort"}: {sv(fo["xgp"])} % av chanserna de senaste {fo["n"]} matcherna.'))
