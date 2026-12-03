@@ -1,5 +1,20 @@
 [
   {
+    "id": "hv71-match-aio3ph6j0x",
+    "kind": "inlagg",
+    "tags": [
+      "HV71"
+    ],
+    "title": "Efter HV71–Skellefteå 2–3",
+    "date": "2026-12-03",
+    "text": "HV71 förlorade 2–3 efter övertid hemma mot Skellefteå. En jämn match som HV71 förlorade.\n\n## Matchen i siffror\n- **Om samma chanser spelas om:** HV71 vinner i 48 % av fallen.\n- **Förväntade mål (xG):** HV71 2,1 – Skellefteå 2,2\n- **Skott på mål:** 22–22. Skottförsök 33–49.\n- **Andel av chanserna 5 mot 5:** 53,0 %\n- **Powerplay:** 0 mål på 1 lägen. Boxplay: 0 insläppta på 2.\n\n## Facit mot förhandssnacket\nInför matchen gav modellen HV71 43 % att vinna. Det gick ungefär som siffrorna sa.\n\n## Perioderna\n- **1:a perioden:** mål 1–1, chanser (xG) 0,8–0,4, skott 10–8\n- **2:a perioden:** mål 1–0, chanser (xG) 1,1–1,0, skott 7–7\n- **3:e perioden:** mål 0–1, chanser (xG) 0,2–0,8, skott 5–6\n- **Övertid:** mål 0–1, chanser (xG) 0,0–0,0, skott 0–1\n\n## Målen\n- 03:13 i 1:a perioden **Skellefteå.** xG 0,10\n- 10:29 i 1:a perioden **HV71:** Linus Lindström (Hugo Fransson, Lucas Lagerberg). xG 0,11\n- 08:53 i 2:a perioden **HV71:** Pavol Regenda (Mike Hardman, Justin Kloos). xG 0,32\n- 15:44 i 3:e perioden **Skellefteå.** xG 0,07\n- 01:55 i övertid **Skellefteå.** xG 0,00, i tom kasse\n\n## HV71:s bästa\n- **Mike Hardman:** 1 assist, 3 skott på mål, 0,34 förväntade mål\n- **Pavol Regenda:** 1 mål, 2 skott på mål, 0,33 förväntade mål\n- **Justin Kloos:** 1 assist, 2 skott på mål, 0,21 förväntade mål\n\n## Målvakten\n- **Herman Liv:** 19 räddningar på 21 skott, 0,2 mål bättre än förväntat.\n\n## Vad matchen betydde\n- **Chansen att nå slutspel:** från 44 % till 42 %\n- **Risken för Play Out:** från 23 % till 23 %\n- **Tabellen:** HV71 är 12:e med 21 poäng.\n\n## Så läser du det\nEn förlust på marginalerna. Den kunde lika gärna ha gått åt andra hållet.\n\n**[Bläddra i matchen period för period, med skottkartan →](https://henrikb.se/hv71/live/?match=aio3ph6j0x)**\n\n*[Chanserna minut för minut finns i matchvyn](https://henrikb.se/hv71/laget/#m=aio3ph6j0x). Siffrorna är automatiskt framräknade ur SHL:s matchdata.*",
+    "auto": {
+      "game": "aio3ph6j0x",
+      "stage": "final",
+      "hash": "f28f62cfcedd"
+    }
+  },
+  {
     "id": "hv71-infor-zyt3yj9ebd",
     "kind": "inlagg",
     "tags": [
