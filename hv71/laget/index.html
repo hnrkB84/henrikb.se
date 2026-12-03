@@ -221,6 +221,10 @@ body.noscroll{overflow:hidden}
 @media (max-width:640px){.pagetabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-20px;padding-right:20px}.pagetabs::-webkit-scrollbar{display:none}.pagetabs a{padding:8px 11px;font-size:14px;flex:none}}
 .crumb{display:inline-block;font-size:14px;color:var(--sage);text-decoration:none;margin:0 0 10px}.crumb:hover{color:var(--cream)}
 .tocards{display:grid;gap:10px}
+.scope{font-size:14px;color:var(--sage);margin:-4px 0 14px;padding:6px 10px;border-left:3px solid var(--sun);background:rgba(252,210,19,.05);border-radius:0 6px 6px 0}
+.scope b{color:var(--cream)}
+.sortnote{font-size:13.5px;color:var(--sage);margin:0 0 8px}
+.sortnote b{color:var(--cream)}
 </style>
 </head>
 <body>
@@ -387,7 +391,7 @@ function filterBar() {
   return `<div class="filters" id="filters" role="region" aria-label="Filter">
     <div class="ftitle">Filtrera HV71:s matcher</div>
     <div class="frow">
-      <label>Period<select id="fPeriod">${opt('all', 'Hela säsongen', F.period)}${opt('10', 'Senaste 10', F.period)}${opt('5', 'Senaste 5', F.period)}${opt('custom', 'Välj datum', F.period)}</select></label>
+      <label>Period<select id="fPeriod">${opt('all', 'Hela säsongen', F.period)}${opt('10', 'Senaste 10', F.period)}${opt('5', 'Senaste 5', F.period)}${opt('3', 'Senaste 3', F.period)}${opt('1', 'Senaste matchen', F.period)}${opt('custom', 'Välj datum', F.period)}</select></label>
       <label class="dates"${F.period === 'custom' ? '' : ' hidden'}>Från<input type="date" id="fFrom" value="${esc(F.from)}"></label>
       <label class="dates"${F.period === 'custom' ? '' : ' hidden'}>Till<input type="date" id="fTo" value="${esc(F.to)}"></label>
       <label>Plats<select id="fPlace">${opt('all', 'Hemma och borta', F.place)}${opt('home', 'Hemma', F.place)}${opt('away', 'Borta', F.place)}</select></label>
@@ -425,7 +429,9 @@ function loadHash() {
 }
 function statusText(idx) {
   const parts = [];
-  if (F.period === '10' || F.period === '5') parts.push(`senaste ${F.period} matcherna`);
+  if (F.period === 'all') parts.push('hela säsongen');
+  else if (F.period === '1') parts.push('senaste matchen');
+  else if (F.period !== 'custom') parts.push(`senaste ${F.period} matcherna`);
   if (F.period === 'custom') parts.push(`${F.from ? dShort(F.from) : 'början'} – ${F.to ? dShort(F.to) : 'nu'}`);
   if (F.place !== 'all') parts.push(F.place === 'home' ? 'hemma' : 'borta');
   if (F.opp !== 'all') parts.push('mot ' + F.opp);
@@ -750,7 +756,8 @@ function sortable(id, rows, cols, defKey, rowCls, defAsc = false) {
   if (!rows.length) { host.innerHTML = '<p class="note" style="padding:14px 16px">Inget i urvalet.</p>'; return; }
   const render = () => {
     const sorted = [...rows].sort((a, b) => { const x = a[key], y = b[key]; if (x == null) return 1; if (y == null) return -1; return (typeof x === 'string' ? x.localeCompare(y, 'sv') : x - y) * (asc ? 1 : -1); });
-    host.innerHTML = `<table><thead><tr>${cols.map(c => `<th${c.k ? ` data-k="${c.k}"` : ''} class="${c.l ? 'l ' : ''}${c.hide ? 'hide-s ' : ''}${c.k === key ? 'on' + (asc ? ' asc' : '') : ''}" ${c.t ? `title="${c.t}"` : ''}>${c.h}</th>`).join('')}</tr></thead>
+    const col = cols.find(c => c.k === key), dir = typeof rows[0][key] === 'string' ? (asc ? 'A–Ö' : 'Ö–A') : (asc ? 'lägst först' : 'högst först');
+    host.innerHTML = `<p class="sortnote">Sorterat på <b>${col ? col.h : ''}</b>, ${dir}. Tryck på en kolumnrubrik för att sortera om.</p><table><thead><tr>${cols.map(c => `<th${c.k ? ` data-k="${c.k}"` : ''} class="${c.l ? 'l ' : ''}${c.hide ? 'hide-s ' : ''}${c.k === key ? 'on' + (asc ? ' asc' : '') : ''}" ${c.t ? `title="${c.t}"` : ''}>${c.h}</th>`).join('')}</tr></thead>
       <tbody>${sorted.map(r => `<tr class="${rowCls ? rowCls(r) : ''}">${cols.map(c => `<td class="${c.l ? 'l ' : ''}${c.hide ? 'hide-s ' : ''}${c.cl ? c.cl(r) : ''}">${c.f(r)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
     host.querySelectorAll('th[data-k]').forEach(th => th.onclick = () => { const k = th.dataset.k; if (k === key) asc = !asc; else { key = k; asc = typeof rows[0][k] === 'string' || k === 'pos'; } render(); });
   };
@@ -852,6 +859,7 @@ function readLuckLeague() {
 }
 function secLeague() {
   return `<section id="ligan"><h2>Hela ligan</h2>
+    <p class="scope">Gäller: <b>hela säsongen</b> · alla lag · filtret ovan påverkar inte tabellen</p>
     <p class="lead">Tabellen som den ser ut, med lagens underliggande siffror bredvid. Gäller alltid hela säsongen, filtret påverkar inte tabellen. Styrka är modellens bedömning av hur många mål laget gör mer eller färre än ett snittlag per match. Förv. P är förväntade poäng på chanserna, och Tur är poäng minus förväntade poäng.</p>
     <div class="tablewrap" id="lgTable"></div>
     <dl class="colkey">
@@ -870,6 +878,7 @@ function secMethod(d) {
   return `<section id="metod">
     <h2>Så räknar vi</h2>
     <p class="lead">Allt kommer från SHL:s egen matchdata, där varje skott har en position på isen. Här är det nördiga, för den som vill granska.</p>
+    <a class="tocard" href="../xg/" style="margin:0 0 16px"><span><b>Så fungerar vår xG-modell</b><br>Förklarat utan förkunskaper: hur chanserna räknas, vad modellen inte vet och hur vi vet att den stämmer.</span><span aria-hidden="true">→</span></a>
     <details open><summary>Förväntade mål (xG) och hur bra modellen är</summary><div class="prose">
       <p>Varje skott som inte blockeras får en sannolikhet att bli mål. Den kommer från en <strong>logistisk regression</strong> på avstånd, vinkel, om skottet kommer bakom mållinjen, om det är en retur (inom ${m.rebound_sec} sekunder efter förra skottet) och spelläget (powerplay, boxplay).</p>
       ${m.mode === 'cv' ? `<p>Modellen tränas på <strong>årets matcher med ${m.folds}-faldig korsvalidering</strong>: varje match får sin xG från en modell som tränats på de andra matcherna. Det behövs eftersom SHL registrerar skottpositioner annorlunda i år än tidigare säsonger.${po ? ` En modell tränad på ${pr.seasons.join(' och ')} hade i år förväntat sig ${nf(po.xg, 0)} mål där det blev ${po.goals}.` : ''}</p>`
@@ -950,6 +959,7 @@ async function loadLive() {
 function renderFiltered() {
   const idx = selected();
   $('fStatus').innerHTML = statusText(idx);
+  document.querySelectorAll('[data-scope]').forEach(x => x.innerHTML = 'Gäller: ' + statusText(idx));
   $('fReset').hidden = isDefault();
   if (!idx.length) {
     ['lagetTiles', 'lagetRead', 'luckBox', 'trendRead', 'matchList', 'matchRead'].forEach(k => $(k).innerHTML = '');
@@ -985,7 +995,7 @@ async function start() {
   $('main').innerHTML = '<div id="liveHost"></div>' + `
     <div id="filterHost">${filterBar()}</div>
     <details class="glossary"><summary>Vad betyder orden?</summary><dl class="colkey">
-      <div><dt>xG (förväntade mål)</dt><dd>Varje skott får en chans att bli mål, utifrån avstånd, vinkel, om det är en retur och om laget spelar i powerplay. 0,10 betyder att ett sådant skott går in 1 gång av 10. Summan över en match är hur många mål ett genomsnittslag hade gjort på exakt de skotten.</dd></div>
+      <div><dt>xG (förväntade mål)</dt><dd>Varje skott får en chans att bli mål, utifrån avstånd, vinkel, om det är en retur och om laget spelar i powerplay. 0,10 betyder att ett sådant skott går in 1 gång av 10. Summan över en match är hur många mål ett genomsnittslag hade gjort på exakt de skotten. <a href="../xg/" style="color:var(--sun)">Så fungerar vår xG-modell →</a></dd></div>
       <div><dt>Andel av chanserna (xG %)</dt><dd>Lagets xG delat med båda lagens xG. Över 50 % = laget skapar mer än det släpper till.</dd></div>
       <div><dt>Skottförsök (Corsi)</dt><dd>Alla skott: på mål, utanför och blockerade. Andelen visar vem som har pucken mest.</dd></div>
       <div><dt>5 mot 5</dt><dd>När båda lagen är fulltaliga. Där spelas det mesta av matchen, och där syns bäst hur bra laget är.</dd></div>
@@ -998,17 +1008,21 @@ async function start() {
       <div><dt>Styrka</dt><dd>Hur många mål laget vinner eller förlorar med per match mot ett genomsnittligt SHL-lag. Prognosen bygger på den.</dd></div>
     </dl></details>
     <section id="laget"><h2>Läget</h2>
+      <p class="scope" data-scope></p>
       <p class="lead">Poängen säger var laget står. Skotten och chanserna säger mer om var det är på väg, eftersom chanserna är stabilare än målen från match till match. Andelar över 50 % betyder att HV71 har mer av det än motståndarna. Placeringen i SHL visas när filtret står på hela säsongen och 5 mot 5.</p>
       <div class="tiles" id="lagetTiles"></div><div id="lagetRead"></div>
       <a class="lvlink" id="foLine" href="../spelare/#tekningar" hidden></a></section>
     ${secLeague()}
     <section id="tur"><h2>Tur eller skicklighet?</h2>
+      <p class="scope" data-scope></p>
       <p class="lead">Varje match kan räknas om till <b style="color:var(--cream)">förväntade poäng</b>: hur många poäng HV71 i snitt hade fått om matchen spelats om med samma chanser. Seger efter 60 minuter ger 3 poäng, oavgjort efter 60 ger i snitt 1,5 (2 eller 1 efter övertid eller straffar), förlust 0. Jämför man med de faktiska poängen syns hur mycket tur eller otur laget haft. Följer filtret, utom spelläget.</p>
       <div id="luckBox"></div></section>
     <section id="trender"><h2>Trender</h2>
+      <p class="scope" data-scope></p>
       <p class="lead">Välj ett mått och se det match för match. Prickarna är enskilda matcher, linjen ett glidande snitt som jämnar ut slumpen.</p>
       ${secTrend()}<div id="trendRead"></div></section>
     <section id="matcher"><h2>Matcherna</h2>
+      <p class="scope" data-scope></p>
       <p class="lead">xG är summan av chanserna: hur många mål ett snittlag hade gjort på exakt de skotten. <b style="color:var(--cream)">Vinstchans med samma chanser</b> är hur ofta HV71 hade vunnit om matchen spelats om med exakt samma skott, där varje skott går in med sin xG-sannolikhet. Den räknas fram exakt, utan slump. Oavgjort efter 60 minuter räknas som en halv vinst.</p>
       ${secUpcoming()}<h3>Spelade</h3><div id="matchList"></div><div id="matchRead"></div></section>
     <section id="vidare"><h2>Mer om HV71</h2>

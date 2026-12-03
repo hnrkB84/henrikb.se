@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="sv" class="hv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Så fungerar vår xG-modell – HV71 i siffror – henrikb.se</title>
+<meta name="description" content="Förväntade mål (xG) förklarat: hur varje skott får en chans att bli mål, vad modellen tar hänsyn till, vad den inte vet och hur vi vet att den stämmer.">
+<meta name="theme-color" content="#0B1E3D">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<style>
+@font-face{font-family:"Serif";src:url(../../assets/fonts/source-serif-4-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Serif";src:url(../../assets/fonts/source-serif-4-latin-400-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:"Serif";src:url(../../assets/fonts/source-serif-4-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Sans";src:url(../../assets/fonts/source-sans-3-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Sans";src:url(../../assets/fonts/source-sans-3-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Sans";src:url(../../assets/fonts/source-sans-3-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+
+/* Samma HV71-tema som resten av henrikb.se */
+:root{
+  --night:#0B1E3D; --raise:#132B52; --raise2:#1A3563;
+  --cream:#F4F6FA; --sage:#A9B6CC; --sun:#FCD213;
+  --line:rgba(244,246,250,.13); --grid:rgba(244,246,250,.09);
+  /* Diagramfärger (kontrollerade för färgblindhet mot bakgrunden) */
+  --c-hv:#BB930E; --c-opp:#5A8AD6;
+  --serif:"Serif",Georgia,"Times New Roman",serif;
+  --sans:"Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;background:var(--night)}
+body{margin:0;background:var(--night);color:var(--cream);font:400 17px/1.6 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--sun);outline-offset:3px;border-radius:3px}
+.wrap{max-width:880px;margin:0 auto;padding:0 20px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 0}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none}
+.brand img{width:38px;height:38px}
+.brand span{font:600 19px/1 var(--serif)}
+.top nav a{text-decoration:none;color:var(--sage);font-size:15.5px;padding:6px 10px;border-radius:6px}
+.top nav a:hover{color:var(--cream)}
+
+.pagehead{position:relative;padding:40px 0 30px 22px}
+.pagehead::before{content:"";position:absolute;left:0;top:46px;bottom:34px;width:6px;background:var(--sun);border-radius:3px}
+.pagehead h1{font:600 clamp(32px,5vw,44px)/1.1 var(--serif);margin:0 0 10px}
+.pagehead p{margin:0;color:var(--sage);max-width:60ch}
+.stamp{font-size:14px;color:var(--sage);margin-top:10px!important}
+
+section{padding:0 0 60px}
+h2{font:600 26px/1.2 var(--serif);margin:0 0 6px}
+.lead{color:var(--sage);margin:0 0 22px;max-width:62ch;font-size:16px}
+h3{font:600 15px/1.2 var(--sans);color:var(--sage);margin:28px 0 12px;letter-spacing:.01em}
+
+/* Siffrorna överst i varje del */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.tile{background:var(--raise);border-radius:12px;padding:16px 18px 15px}
+.tile .lbl{font-size:14px;color:var(--sage);line-height:1.3}
+.tile .val{font:600 34px/1.1 var(--sans);margin:6px 0 4px;font-variant-numeric:tabular-nums}
+.tile .val small{font-size:17px;font-weight:500;color:var(--sage);margin-left:4px}
+.tile .sub{font-size:13.5px;color:var(--sage);line-height:1.35}
+.tile .rank{display:inline-block;font-size:12.5px;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin-top:8px;color:var(--cream)}
+.tile.big .val{font-size:40px}
+
+/* Diagram */
+.chart{position:relative;background:var(--raise);border-radius:12px;padding:16px 16px 10px}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{font-family:var(--sans);fill:var(--sage);font-size:12px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--sage);margin:0 0 8px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:7px}
+.legend i.dot{width:10px;height:10px;border-radius:50%}
+.note{font-size:13.5px;color:var(--sage);margin:10px 2px 0}
+.tip{position:absolute;pointer-events:none;background:#06142B;border:1px solid var(--line);border-radius:8px;padding:8px 11px;font-size:13.5px;line-height:1.45;color:var(--cream);white-space:nowrap;opacity:0;transition:opacity .1s;z-index:5;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.tip b{font-weight:600}
+.tip .k{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+
+/* Tabeller */
+.tablewrap{overflow-x:auto;background:var(--raise);border-radius:12px;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--sage);font-size:13px;position:sticky;top:0;background:var(--raise)}
+th[data-k]{cursor:pointer;user-select:none}
+th[data-k]:hover{color:var(--cream)}
+th.on::after{content:" ▾"}
+th.on.asc::after{content:" ▴"}
+td:first-child,th:first-child{text-align:left;padding-left:16px}
+tr:last-child td{border-bottom:0}
+tr.me td{background:rgba(252,210,19,.09)}
+tr.me td:first-child{box-shadow:inset 4px 0 0 var(--sun)}
+td.l,th.l{text-align:left}
+.wrapfirst td:first-child{white-space:normal;min-width:150px}
+.pos{color:#8FD19E}.neg{color:#F0A0A0}
+.bar{display:inline-block;height:6px;border-radius:3px;background:var(--c-hv);vertical-align:middle;margin-right:8px}
+.bartrack{display:inline-block;width:64px;height:6px;border-radius:3px;background:var(--raise2);vertical-align:middle;margin-right:8px;overflow:hidden}
+.bartrack .bar{margin:0;display:block}
+.res{display:inline-block;min-width:34px;text-align:center;font-weight:600;font-size:12.5px;border-radius:5px;padding:1px 6px}
+.res.V{background:rgba(143,209,158,.16);color:#A6DDB3}
+.res.F{background:rgba(240,160,160,.14);color:#F3B3B3}
+.zone-sep td{border-bottom:2px dashed rgba(244,246,250,.22)}
+
+/* Knappar för skottkartan */
+.seg{display:inline-flex;background:var(--night);border:1px solid var(--line);border-radius:999px;padding:3px;margin:0 0 12px}
+.seg button{all:unset;cursor:pointer;font-size:14px;padding:5px 14px;border-radius:999px;color:var(--sage)}
+.seg button[aria-pressed="true"]{background:var(--sun);color:var(--night);font-weight:600}
+.seg button:focus-visible{outline:2px solid var(--sun)}
+
+.rink{max-width:520px;margin:0 auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+
+/* Metod */
+.prose{font:400 17.5px/1.7 var(--serif);max-width:66ch}
+.prose p{margin:0 0 1em}
+.prose strong{font-weight:600}
+details{background:var(--raise);border-radius:12px;padding:4px 18px;margin:0 0 10px}
+details summary{cursor:pointer;padding:12px 0;font-weight:600;list-style:none}
+details summary::-webkit-details-marker{display:none}
+details summary::before{content:"+";display:inline-block;width:20px;color:var(--sun)}
+details[open] summary::before{content:"−"}
+details .prose{font-size:16.5px;padding-bottom:8px}
+.empty{color:var(--sage);padding:40px 0}
+.readit{margin:16px 0 0;font-size:15.5px;line-height:1.55;color:var(--cream);max-width:66ch}
+.readit b{color:var(--sun);font-weight:600}
+
+footer{border-top:1px solid var(--line);padding:32px 0 48px;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;color:var(--sage);font-size:14.5px}
+.motto{font:600 15px/1 var(--serif);font-variant-caps:small-caps;letter-spacing:.14em;display:flex;align-items:center;gap:10px}
+.motto::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--sun)}
+
+
+/* Filterraden */
+.filters{position:sticky;top:0;z-index:6;background:rgba(11,30,61,.96);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);margin:0 -20px 34px;padding:12px 20px 10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.ftitle{font-size:13px;font-weight:600;color:var(--sage);margin-bottom:6px;letter-spacing:.02em}
+.frow,.tctl{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end}
+.frow label,.tctl label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--sage)}
+.frow label[hidden]{display:none}
+.frow select,.frow input,.tctl select{font:500 14.5px/1.2 var(--sans);color:var(--cream);background:var(--raise);border:1px solid var(--line);border-radius:8px;padding:7px 10px;color-scheme:dark;min-height:36px}
+.frow select:focus-visible,.frow input:focus-visible,.tctl select:focus-visible{outline:2px solid var(--sun);outline-offset:1px}
+.frow button{font:600 14px/1 var(--sans);background:none;border:1px solid var(--sun);color:var(--sun);border-radius:999px;padding:9px 14px;cursor:pointer}
+.frow button:hover{background:var(--sun);color:var(--night)}
+.fstatus{font-size:13.5px;color:var(--sage);margin-top:8px}
+.fstatus b{color:var(--cream);font-weight:600}
+.pagetabs{display:flex;gap:6px;margin:0 0 6px}
+.pagetabs a{font:600 14.5px/1 var(--sans);text-decoration:none;color:var(--sage);border:1px solid var(--line);border-radius:999px;padding:8px 14px}
+.pagetabs a[aria-current="page"]{background:var(--sun);color:var(--night);border-color:var(--sun)}
+.pagetabs a:not([aria-current]):hover{color:var(--cream);border-color:var(--sage)}
+.warn{display:inline-block;margin-left:8px;color:#F3C969}
+.tctl{margin:0 0 12px}
+.tctl label.chk{flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--cream);min-height:36px}
+.tctl input[type=checkbox]{width:17px;height:17px;accent-color:var(--sun)}
+table.clickrows tbody tr{cursor:pointer}
+table.clickrows tbody tr:hover td,table.clickrows tbody tr:focus-visible td{background:rgba(252,210,19,.06)}
+table.clickrows tbody tr:focus-visible{outline:2px solid var(--sun);outline-offset:-2px}
+/* Tryckbara grafer */
+.pick{background:var(--night);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0 2px;min-height:48px;font-size:15px;line-height:1.5}
+.pick .hint{color:var(--sage)}
+.pkhead{margin-bottom:2px}
+.pkbody{color:var(--sage)}
+.pkbody b{color:var(--cream)}
+.pkbtn{margin-top:8px;font:600 15px/1 var(--sans);background:var(--sun);color:var(--night);border:0;border-radius:999px;padding:10px 16px;cursor:pointer;min-height:40px}
+.pkbtn:hover{filter:brightness(1.08)}
+.pkhit{cursor:pointer}
+.dim{color:var(--sage);font-size:13px}
+.colkey{margin:12px 0 0;display:grid;gap:8px}
+.colkey div{display:grid;grid-template-columns:150px 1fr;gap:12px;font-size:14.5px;line-height:1.45}
+.colkey dt{font-weight:600;color:var(--cream)}
+.colkey dd{margin:0;color:var(--sage)}
+@media (max-width:640px){.colkey div{grid-template-columns:1fr;gap:1px}}
+.glossary{background:var(--raise);border-radius:12px;padding:2px 18px;margin:0 0 34px}
+.glossary summary{cursor:pointer;padding:12px 0;font-weight:600;list-style:none}
+.glossary summary::-webkit-details-marker{display:none}
+.glossary summary::before{content:"+";display:inline-block;width:20px;color:var(--sun)}
+.glossary[open] summary::before{content:"−"}
+.glossary .colkey{margin:0 0 14px}
+.grps{background:var(--raise);border-radius:12px;overflow:hidden}
+.grp{padding:12px 16px;border-bottom:1px solid var(--line)}
+.grp:last-child{border-bottom:0}
+.gk{font-size:14.5px;color:var(--cream)}
+.gv{font-size:15px;color:var(--sage);margin-top:2px}
+.gv b{color:var(--cream)}
+.tocard{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 18px;border:1px solid var(--sun);border-radius:12px;text-decoration:none;color:var(--sage);font-size:15.5px;line-height:1.45}
+.tocard b{color:var(--cream);font-size:18px}
+.tocard span:last-child{color:var(--sun);font-size:24px}
+.tocard:hover{background:var(--raise)}
+/* Matchen just nu */
+.live{background:linear-gradient(90deg,#0F2A55,#132B52);border:1px solid rgba(252,210,19,.35);border-radius:14px;padding:16px 18px 14px;margin:0 0 44px}
+.live .tile{background:rgba(11,30,61,.55)}
+.lvrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;font-size:20px}
+.lvrow b{font:600 22px/1.2 var(--serif)}
+.lvsub{color:var(--sage);font-size:15px}
+.badge{display:inline-block;background:#E5484D;color:#fff;font:700 12px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:5px 9px}
+.badge.done{background:var(--raise2);color:var(--cream)}
+.lvlink{display:inline-block;margin-top:8px;color:var(--sun);font-weight:600;text-decoration:none;font-size:15px}
+.lvlink.btn{background:none;border:0;cursor:pointer;padding:0;margin-left:14px;font-family:inherit}
+.lvlink:hover{text-decoration:underline}
+/* Matchvy */
+.overlay{position:fixed;inset:0;z-index:20;background:rgba(3,10,24,.72);overflow-y:auto;padding:28px 14px}
+.overlay[hidden]{display:none}
+.mbox{max-width:880px;margin:0 auto;background:var(--night);border:1px solid var(--line);border-radius:16px;padding:22px 22px 26px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.mhead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:16px}
+.mhead h2{margin:2px 0 0}
+.mdate{font-size:14px;color:var(--sage)}
+.close{font:400 28px/1 var(--sans);background:var(--raise);color:var(--cream);border:0;border-radius:999px;width:40px;height:40px;cursor:pointer;flex:none}
+.close:hover{background:var(--raise2)}
+.tiles.small{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.tiles.small .val{font-size:26px}
+@media (max-width:640px){.tiles.small{grid-template-columns:1fr 1fr;gap:8px}.tiles.small .tile{padding:12px}.tiles.small .val{font-size:22px}.tiles.small .sub{font-size:12.5px}}
+body.noscroll{overflow:hidden}
+@media (max-width:640px){.filters{margin:0 -20px 28px;position:static}.tiles{grid-template-columns:1fr 1fr;gap:8px}.tile{padding:12px 13px}.tile .val{font-size:24px!important}.tile .lbl{font-size:13px}.tile .sub{font-size:12.5px}.frow label{flex:1 1 44%}.frow select,.frow input{width:100%}.mbox{padding:16px 14px 20px}}
+
+@media (max-width:640px){
+  .tile .val{font-size:30px}
+  .two{grid-template-columns:1fr}
+  th,td{padding:8px 7px}
+  .hide-s{display:none}
+}
+@media (forced-colors:active){.bar{background:CanvasText}}
+
+/* ---------- Skottsidan ---------- */
+.sfil{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 12px;margin:0 0 6px}
+.sfil label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--sage)}
+.sfil select{font:500 14.5px/1.2 var(--sans);color:var(--cream);background:var(--raise);border:1px solid var(--line);border-radius:8px;padding:7px 10px;color-scheme:dark;min-height:38px;width:100%}
+.sfil select:focus-visible{outline:2px solid var(--sun);outline-offset:1px}
+.segs{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 12px}
+.segs .seg{margin:0}
+.reset{font:600 14px/1 var(--sans);background:none;border:1px solid var(--sun);color:var(--sun);border-radius:999px;padding:9px 14px;cursor:pointer}
+.reset:hover{background:var(--sun);color:var(--night)}
+.sumline{font-size:15px;color:var(--sage);margin:12px 0 0}
+.sumline b{color:var(--cream)}
+.bigrink{max-width:640px;margin:0 auto}
+.zlist{display:grid;gap:8px;margin-top:14px}
+.zrow{background:var(--raise);border-radius:12px;padding:12px 16px}
+.zrow .zn{font-weight:600;font-size:15.5px}
+.zrow .zs{font-size:14.5px;color:var(--sage);margin-top:2px}
+.zrow .zs b{color:var(--cream)}
+.zbar{display:grid;grid-template-columns:110px 1fr 54px;align-items:center;gap:8px;font-size:13.5px;color:var(--sage);margin-top:6px}
+.zbar .tr{height:8px;border-radius:4px;background:var(--raise2);overflow:hidden}
+.zbar .tr i{display:block;height:100%;border-radius:4px}
+.zbar span:last-child{text-align:right;color:var(--cream);font-variant-numeric:tabular-nums}
+.pick .pkbtn{display:inline-block;text-decoration:none}
+.more{color:#A6DDB3}.less{color:#F3B3B3}
+@media (max-width:640px){.sfil{grid-template-columns:1fr 1fr}.zbar{grid-template-columns:86px 1fr 50px}}
+
+/* ---------- Matchsidan ---------- */
+.mhead2{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0 6px}
+.score{font:600 clamp(34px,8vw,46px)/1.1 var(--serif);margin:4px 0 6px}
+.score small{font:500 17px/1 var(--sans);color:var(--sage);margin-left:8px}
+.precard{background:var(--raise);border-radius:14px;padding:18px 18px 16px;font-size:16.5px;line-height:1.55}
+.precard b{color:var(--sun)}
+.persel{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.persel button{font:600 14.5px/1 var(--sans);background:none;color:var(--sage);border:1px solid var(--line);border-radius:999px;padding:9px 14px;cursor:pointer;min-height:38px}
+.persel button[aria-pressed="true"]{background:var(--sun);color:var(--night);border-color:var(--sun)}
+.cmp{background:var(--raise);border-radius:12px;padding:6px 16px;margin:14px 0 0}
+.cmph,.cmpr{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
+.cmph{font-size:13.5px;color:var(--sage);padding:8px 0 4px;font-weight:600}
+.cmph span:last-child,.cmpr .r{text-align:right}
+.cmpr{padding:9px 0;border-top:1px solid var(--line)}
+.cmpr .v{font:600 22px/1 var(--sans);font-variant-numeric:tabular-nums}
+.cmpr .l{font-size:14px;color:var(--sage);text-align:center;line-height:1.25}
+.cmpr .l small{display:block;font-size:12px}
+.cmpbar{grid-column:1/-1;display:flex;height:5px;border-radius:3px;overflow:hidden;background:var(--raise2);margin-top:6px;gap:2px}
+.cmpbar i{display:block;height:100%}
+.facts{display:grid;gap:10px;margin:14px 0 0}
+.fact{background:var(--raise);border-radius:12px;padding:13px 16px}
+.fact .fk{font-size:13.5px;color:var(--sage);font-weight:600}
+.fact .fv{font:600 22px/1.2 var(--sans);margin:3px 0 3px;font-variant-numeric:tabular-nums}
+.fact .fx{font-size:14px;color:var(--sage);line-height:1.45}
+.split{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:6px 0 4px;gap:2px}
+.split i{display:block;height:100%}
+.more2{margin-top:22px}
+.more2 summary{font-size:16px}
+.evl{list-style:none;margin:0 0 16px;padding:0}
+.evl li{padding:9px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.45}
+.evl li:first-child{border-top:0}
+.evl .t{color:var(--sage);font-variant-numeric:tabular-nums;margin-right:6px}
+.evl .tm{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.evl .x{color:var(--sage);font-size:13.5px}
+.h4{font:600 14.5px/1.2 var(--sans);color:var(--cream);margin:16px 0 4px}
+.upd{font-size:14px;color:var(--sage);margin:6px 0 0}
+@media (min-width:700px){.facts{grid-template-columns:1fr 1fr 1fr}}
+@media (max-width:640px){.pagetabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-20px;padding-right:20px}.pagetabs::-webkit-scrollbar{display:none}.pagetabs a{padding:8px 11px;font-size:14px;flex:none}}
+.crumb{display:inline-block;font-size:14px;color:var(--sage);text-decoration:none;margin:0 0 10px}.crumb:hover{color:var(--cream)}
+
+/* ---------- xG-sidan ---------- */
+main section{padding:0 0 38px;margin:0}
+.steps{display:grid;gap:10px;counter-reset:s}
+.step{display:flex;gap:14px;background:var(--raise);border-radius:12px;padding:15px 16px;font-size:16px;line-height:1.5}
+.step::before{counter-increment:s;content:counter(s);flex:none;width:30px;height:30px;border-radius:50%;background:var(--sun);color:var(--night);font:700 16px/30px var(--sans);text-align:center}
+.step b{color:var(--cream)}
+.step span{color:var(--sage)}
+.ex2{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 0}
+.exb{background:var(--raise);border-radius:12px;padding:12px 14px}
+.exb .p{font:600 26px/1.1 var(--sans);color:var(--sun);font-variant-numeric:tabular-nums}
+.exb .d{font-size:13.5px;color:var(--sage);line-height:1.4;margin-top:4px}
+.heat{max-width:520px;margin:0 auto}
+.scale{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sage);margin:10px 0 0;justify-content:center}
+.scale i{display:block;width:160px;height:10px;border-radius:5px}
+.fx{display:grid;gap:8px}
+.fxr{background:var(--raise);border-radius:12px;padding:12px 16px}
+.fxr .h{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.fxr .h b{font-size:16px}
+.fxr .h span{font:600 18px/1 var(--sans);color:var(--sun);font-variant-numeric:tabular-nums;white-space:nowrap}
+.fxr p{margin:4px 0 0;color:var(--sage);font-size:14.5px;line-height:1.45}
+.nots{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.nots li{background:var(--raise);border-radius:12px;padding:12px 16px;font-size:15px;line-height:1.45;color:var(--sage)}
+.nots li b{color:var(--cream)}
+.proof{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cal{background:var(--raise);border-radius:12px;padding:12px 16px 8px}
+.calr{display:grid;grid-template-columns:64px 1fr 64px;gap:10px;align-items:center;font-size:13.5px;padding:5px 0;font-variant-numeric:tabular-nums}
+.calr .b{position:relative;height:16px}
+.calr .b i{position:absolute;left:0;height:6px;border-radius:3px}
+.calr .b i.m{top:1px;background:var(--sage);opacity:.55}
+.calr .b i.o{top:9px;background:var(--sun)}
+.calr span:last-child{text-align:right;color:var(--cream)}
+.calr span:first-child{color:var(--sage)}
+.calh{display:grid;grid-template-columns:64px 1fr 64px;gap:10px;font-size:12.5px;color:var(--sage);padding:4px 0 6px;border-bottom:1px solid var(--line)}
+.calh span:last-child{text-align:right}
+@media (max-width:560px){.ex2,.proof{grid-template-columns:1fr 1fr}.ex2 .exb:last-child,.proof .tile:last-child{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="../../"><img src="../../assets/favicon.svg" alt="" width="38" height="38"><span>henrikb.se</span></a>
+    <nav><a href="../../?t=HV71">HV71-inlägg</a></nav>
+  </header>
+
+  <div class="pagehead">
+    <a class="crumb" href="../">← HV71 i siffror</a>
+    <h1>Så fungerar vår xG-modell</h1>
+    <p>xG betyder <b style="color:var(--cream)">förväntade mål</b> (expected goals). Det mäter hur bra chanserna var, inte bara hur många mål det blev. Nästan alla siffror på de här sidorna bygger på det.</p>
+    <p class="stamp" id="stamp">Laddar…</p>
+  </div>
+
+  <main id="main"></main>
+
+  <footer>
+    <div class="motto">Simplex et Constans</div>
+    <div>Data: SHL. Analys: egen. Inte officiell statistik.</div>
+  </footer>
+</div>
+<div class="tip" id="tip" role="status" aria-live="polite"></div>
+<script>
+/* ===================== CONFIG ===================== */
+const CONFIG = { dataUrl: '../../data/hv71/stats.json' };
+/* ================================================== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf = (v, d = 1) => v == null || isNaN(v) ? '–' : Number(v).toLocaleString('sv-SE', {minimumFractionDigits: d, maximumFractionDigits: d});
+const pcs = (p, d = 0) => `${nf(100 * p, d)} %`;
+const every = p => { const n = Math.round(1 / p); if (n <= 1) return 'nästan varje gång'; if (n === 2) return 'varannan gång'; const r = n % 100; return `var ${n}:${(n % 10 === 1 || n % 10 === 2) && r !== 11 && r !== 12 ? 'a' : 'e'} gång`; };
+const S = (tag, a = {}, inner = '') => `<${tag} ${Object.entries(a).map(([k, v]) => `${k}="${v}"`).join(' ')}>${inner}</${tag}>`;
+
+/* Samma formel som scripts/hv71/build.py (feats + predict). x = meter ut från mållinjen, y = meter i sidled. */
+function prob(coef, x, y, o = {}) {
+  const d = Math.max(Math.hypot(x, y), 0.3), a = Math.atan2(Math.abs(y), x) * 180 / Math.PI / 90;
+  const f = [1, d, Math.log(d), a, a * a, x < 0 ? 1 : 0, o.reb ? 1 : 0, o.pp ? 1 : 0, o.sh ? 1 : 0];
+  const z = f.reduce((t, v, i) => t + v * coef[i], 0);
+  return 1 / (1 + Math.exp(-z));
+}
+// gul skala på marinblått: genomskinligt → solgult
+const heatCol = p => { const t = Math.min(1, Math.sqrt(p / 0.35)), a = [19, 43, 82], b = [252, 210, 19];
+  return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',')})`; };
+
+function render(d) {
+  const m = d.model, c = m.coef, t = m.test;
+  $('stamp').textContent = `Modellen räknas om efter varje matchkväll · säsong ${d.season} · uppdaterad ${new Date(d.updated).toLocaleString('sv-SE', {timeZone: 'Europe/Stockholm', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'})}`;
+  const ex = [[6, 0, 'Slottet, 6 meter rakt framför mål'], [10, 7, 'Från sidan, ungefär vid tekningscirkeln'], [19, 0, 'Från blålinjen']];
+
+  const steps = `<section><h2>Tre steg</h2><div class="steps">
+    <div class="step"><span><b>Varje skott får en chans att bli mål</b>, från 0 till 100 %. Den beror på var skottet kom ifrån och i vilket läge.</span></div>
+    <div class="step"><span><b>Chansen kommer från verkliga skott.</b> Modellen har gått igenom ${nf(t.n, 0)} skott i SHL den här säsongen och sett hur ofta skott från varje plats och läge blev mål.</span></div>
+    <div class="step"><span><b>Chanserna läggs ihop.</b> Tre skott på 20, 30 och 50 % blir 1,0 förväntat mål. Det är så "förväntade mål" och "chanser (xG)" räknas för ett lag, en spelare eller en match.</span></div>
+  </div>
+  <div class="ex2">${ex.map(([x, y, txt]) => `<div class="exb"><div class="p">${pcs(prob(c, x, y))}</div><div class="d">${txt}. Går in ungefär ${every(prob(c, x, y))}.</div></div>`).join('')}</div>
+  <p class="note">Exemplen gäller ett vanligt skott, 5 mot 5, inte en retur.</p></section>`;
+
+  const heat = `<section><h2>Var chanserna finns</h2>
+    <p class="lead">Ju gulare, desto större chans att ett skott därifrån blir mål. Målet är högst upp. Tryck på isen för att se chansen på just den platsen.</p>
+    <div class="chart"><div class="heat" id="heat"></div>
+      <div class="scale"><span>0 %</span><i style="background:linear-gradient(90deg,${heatCol(0)},${heatCol(0.05)},${heatCol(0.15)},${heatCol(0.35)})"></i><span>35 %+</span></div>
+      <div class="pick" id="pick" aria-live="polite"><span class="hint">Tryck på isen.</span></div></div></section>`;
+
+  // Vad påverkar chansen: jämför ett referensskott (8 m, lite från sidan) med varianter
+  const ref = prob(c, 8, 3), rel = q => q / ref;
+  const fx = `<section><h2>Vad modellen tar hänsyn till</h2>
+    <p class="lead">Jämfört med samma skott från 8 meter, lite från sidan (${pcs(ref)} chans):</p>
+    <div class="fx">
+      <div class="fxr"><div class="h"><b>Avståndet</b><span>${pcs(prob(c, 4, 1))} → ${pcs(prob(c, 16, 3))}</span></div><p>Viktigast av allt. Från 4 meter går ett skott in ungefär ${nf(prob(c, 4, 1) / prob(c, 16, 3), 0)} gånger så ofta som från 16 meter.</p></div>
+      <div class="fxr"><div class="h"><b>Vinkeln</b><span>${pcs(prob(c, 8, 0))} → ${pcs(prob(c, 3, 7))}</span></div><p>Rakt framifrån är bättre än från en snäv vinkel nära sargen, även på samma avstånd.</p></div>
+      <div class="fxr"><div class="h"><b>Retur</b><span>× ${nf(rel(prob(c, 8, 3, {reb: 1})), 1)}</span></div><p>Ett skott inom ${m.rebound_sec} sekunder efter lagets förra skott. Målvakten är ofta ur position.</p></div>
+      <div class="fxr"><div class="h"><b>Powerplay</b><span>× ${nf(rel(prob(c, 8, 3, {pp: 1})), 1)}</span></div><p>Laget är fler på isen och får bättre tid och ytor, även när skottet kommer från samma plats.</p></div>
+      <div class="fxr"><div class="h"><b>Boxplay</b><span>× ${nf(rel(prob(c, 8, 3, {sh: 1})), 1)}</span></div><p>Skott när laget är färre, ofta lägen där motståndaren tappat pucken.</p></div>
+      <div class="fxr"><div class="h"><b>Bakom mållinjen</b><span>${pcs(prob(c, -1, 3))}</span></div><p>Skott från bakom mål blir sällan mål.</p></div>
+    </div>
+    <p class="note">Straffar räknas som ${pcs(m.ps_xg)}. Skott mot tom kasse och blockerade skott får ingen chans alls, eftersom SHL inte anger var blockerade skott kom ifrån.</p></section>`;
+
+  const nots = `<section><h2>Det här vet modellen inte</h2>
+    <p class="lead">SHL:s matchstatistik har var skottet kom ifrån, men inte allt som händer runt det. Därför vet modellen inte:</p>
+    <ul class="nots">
+      <li><b>Hur skottet var:</b> handled, slagskott, direktskott, eller hur hårt det var.</li>
+      <li><b>Vad som hände före:</b> en passning tvärs över, ett friläge eller en kontring. De gör chansen mycket bättre än platsen ensam säger.</li>
+      <li><b>Trafiken framför mål:</b> skymd målvakt och styrningar.</li>
+      <li><b>Vem som skjuter:</b> alla får samma chans från samma plats. Därför syns skickliga avslutare som "fler mål än förväntat".</li>
+    </ul>
+    <p class="note">Det gör att förväntade mål är ett bra mått på mängden chanser, men inte ett facit. Skillnad mellan mål och förväntade mål kan vara otur, men också skicklighet eller sådant modellen inte ser.</p></section>`;
+
+  const auc = Math.round(100 * t.auc);
+  const proof = `<section><h2>Hur vi vet att den stämmer</h2>
+    <p class="lead">Modellen bedöms bara på matcher den inte har tränats på. Säsongens matcher delas i fem delar: den lär sig på fyra och gissar på den femte, fem gånger om.</p>
+    <div class="proof tiles">
+      <div class="tile"><div class="lbl">Förväntade mål</div><div class="val">${nf(t.xg, 1)}</div><div class="sub">på skott modellen inte sett</div></div>
+      <div class="tile"><div class="lbl">Verkliga mål</div><div class="val">${t.goals}</div><div class="sub">på samma ${nf(t.n, 0)} skott</div></div>
+      <div class="tile"><div class="lbl">Träffsäkerhet</div><div class="val">${auc} %</div><div class="sub">se förklaringen nedan</div></div>
+    </div>
+    <p class="note">Träffsäkerhet (AUC): tar man ett skott som blev mål och ett som inte blev det, ger modellen målet högre chans i ${auc} fall av 100. Att gissa ger 50, och ju närmare 100 desto bättre.</p>
+    <h3 class="h4" style="margin-top:20px">Stämmer chanserna?</h3>
+    <p class="lead">Skotten sorterade i tio lika stora grupper efter chansen modellen gav. Grått = vad modellen sa, gult = hur ofta det faktiskt blev mål.</p>
+    <div class="cal"><div class="calh"><span>Modellen</span><span></span><span>Blev mål</span></div>
+      ${(() => { const mx = Math.max(...t.calib.map(b => Math.max(b.pred, b.obs))); return t.calib.map(b => `<div class="calr"><span>${pcs(b.pred, 1)}</span><span class="b"><i class="m" style="width:${100 * b.pred / mx}%"></i><i class="o" style="width:${100 * b.obs / mx}%"></i></span><span>${pcs(b.obs, 1)}</span></div>`).join(''); })()}
+    </div></section>`;
+
+  const why = `<section><h2>Varför bara den här säsongen?</h2>
+    <p>SHL mäter skottens positioner på ett annat sätt den här säsongen än tidigare. En modell från förra säsongerna gav ${nf(m.prior_on_current ? m.prior_on_current.xg : null, 0)} förväntade mål där det blev ${t.goals}, alltså för högt. Därför lär sig modellen bara av årets skott, och räknas om efter varje matchkväll när fler skott kommer in.</p>
+    <p class="note">Tekniskt: logistisk regression på avstånd, log(avstånd), vinkel, vinkel², bakom mål, retur, powerplay och boxplay. Hela metoden finns under <a href="../laget/#metod" style="color:var(--sun)">Så räknar vi</a> på lagsidan.</p></section>`;
+
+  $('main').innerHTML = steps + heat + fx + nots + proof + why;
+  drawHeat(c);
+}
+
+function drawHeat(c) {
+  const s = 20, X0 = -4, X1 = 24, W = 30, cell = 1;
+  const px = y => (y + 15) * s, py = x => (x - X0) * s;
+  let g = `<defs><clipPath id="rinkclip"><rect x="0" y="0" width="${W * s}" height="${(X1 - X0) * s}" rx="120"/></clipPath></defs><g clip-path="url(#rinkclip)" shape-rendering="crispEdges">`;
+  for (let x = X0; x < X1; x += cell) for (let y = -15; y < 15; y += cell) {
+    const p = prob(c, x + cell / 2, y + cell / 2);
+    g += S('rect', {x: px(y), y: py(x), width: s * cell + 1, height: s * cell + 1, fill: heatCol(p)});
+  }
+  g += '</g>';
+  const lc = 'rgba(244,246,250,.35)';
+  g += S('line', {x1: 0, x2: W * s, y1: py(0), y2: py(0), stroke: 'rgba(230,80,80,.7)', 'stroke-width': 2});
+  g += S('line', {x1: 0, x2: W * s, y1: py(18.9), y2: py(18.9), stroke: 'rgba(90,138,214,.8)', 'stroke-width': 6});
+  g += S('rect', {x: px(-0.915), y: py(-1.1), width: 1.83 * s, height: 1.1 * s, fill: 'none', stroke: 'rgba(230,80,80,.9)', 'stroke-width': 2});
+  g += S('path', {d: `M${px(-1.83)},${py(0)}A${1.83 * s},${1.83 * s} 0 0 0 ${px(1.83)},${py(0)}`, fill: 'none', stroke: lc, 'stroke-width': 2});
+  [-7, 7].forEach(cy => { g += S('circle', {cx: px(cy), cy: py(6), r: 4.5 * s, fill: 'none', stroke: lc}); });
+  g += S('rect', {x: 0, y: 0, width: W * s, height: (X1 - X0) * s, rx: 120, fill: 'none', stroke: lc, 'stroke-width': 2});
+  g += S('circle', {id: 'mk', cx: -50, cy: -50, r: 12, fill: 'none', stroke: '#F4F6FA', 'stroke-width': 4, opacity: 0});
+  $('heat').innerHTML = S('svg', {viewBox: `-2 -2 ${W * s + 4} ${(X1 - X0) * s + 4}`, role: 'img', 'aria-label': 'Karta över chansen att ett skott blir mål från olika platser'}, g);
+  const svg = $('heat').querySelector('svg');
+  svg.addEventListener('click', ev => {
+    const p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; const q = p.matrixTransform(svg.getScreenCTM().inverse());
+    const y = q.x / s - 15, x = q.y / s + X0;
+    const mk = svg.querySelector('#mk'); mk.setAttribute('cx', q.x); mk.setAttribute('cy', q.y); mk.setAttribute('opacity', 1);
+    const pr = prob(c, x, y);
+    $('pick').innerHTML = `<b>${pcs(pr, 1)}</b> chans att bli mål · ${nf(Math.hypot(x, y), 0)} meter från mål${x < 0 ? ', bakom mållinjen' : ''}. Som retur: ${pcs(prob(c, x, y, {reb: 1}), 1)}, i powerplay: ${pcs(prob(c, x, y, {pp: 1}), 1)}.`;
+  });
+}
+
+fetch(CONFIG.dataUrl + '?v=' + Date.now(), {cache: 'no-store'}).then(r => r.json()).then(render)
+  .catch(e => { $('main').innerHTML = `<p class="empty">Statistiken kunde inte hämtas (${esc(e.message)}).</p>`; });
+</script>
+</body>
+</html>

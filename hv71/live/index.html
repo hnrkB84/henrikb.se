@@ -562,7 +562,7 @@ function moreHtml(ev, mine, them, label) {
     ${x5[0] + x5[1] > 0 ? `<li><b>Fem mot fem:</b> HV71 har haft ${pc(x5[0] / (x5[0] + x5[1]))} av chanserna när lagen var fulltaliga.<br><span class="x">50 % är jämnt. Visar vem som styr spelet utan utvisningar.</span></li>` : ''}
     ${M.fo && SEL === 'all' ? line('Vunna tekningar', M.fo[0], M.fo[1], `HV71 vann ${pc(M.fo[0] / (M.fo[0] + M.fo[1]))}. Enligt SHL:s spelarstatistik, hela matchen.`) : ''}
   </ul>`;
-  h += `<div class="h4">Så räknas det</div><p class="note" style="margin:0 0 14px">Skott på mål = skott som målvakten fick ta eller som gick in. Chanser (xG) = hur många mål skotten brukar bli i snitt, utifrån avstånd, vinkel, retur och spelläge. Om samma chanser spelas om = vad som händer om exakt samma chanser spelas om många gånger. Det säger något om chanserna, inte om avslut och målvaktsspel. Powerplay = när motståndaren har en utvisad och laget är fler på isen. Straffar och skott i straffläggning räknas inte. Allt är framräknat ur SHL:s matchdata.</p>`;
+  h += `<div class="h4">Så räknas det</div><p class="note" style="margin:0 0 14px">Skott på mål = skott som målvakten fick ta eller som gick in. Chanser (xG) = hur många mål skotten brukar bli i snitt, utifrån avstånd, vinkel, retur och spelläge. <a href="../xg/" style="color:var(--sun)">Så fungerar xG-modellen →</a> Om samma chanser spelas om = vad som händer om exakt samma chanser spelas om många gånger. Det säger något om chanserna, inte om avslut och målvaktsspel. Powerplay = när motståndaren har en utvisad och laget är fler på isen. Straffar och skott i straffläggning räknas inte. Allt är framräknat ur SHL:s matchdata.</p>`;
   return h + '</details>';
 }
 

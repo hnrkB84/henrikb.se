@@ -198,6 +198,24 @@ footer .links a:hover{color:var(--cream)}
   .hero img{animation:rise .7s ease-out both}
   @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 }
+.hvcard{display:block;position:relative;margin:0 0 44px;padding:22px 22px 20px 28px;border-radius:16px;text-decoration:none;color:#F4F6FA;background:linear-gradient(120deg,#0B1E3D 0%,#132B52 70%,#1A3563 100%);box-shadow:inset 6px 0 0 #FCD213,0 10px 30px rgba(0,0,0,.25);transition:transform .15s}
+.hvcard:hover{transform:translateY(-2px)}
+.hvc-top{display:flex;align-items:center;gap:12px}
+.hvc-logo svg{width:40px;height:40px;display:block}
+.hvc-beta{display:block;width:max-content;font:700 11px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:#0B1E3D;background:#FCD213;border-radius:999px;padding:4px 8px;margin-bottom:5px}
+.hvc-title{display:block;font:600 clamp(26px,5vw,34px)/1.05 var(--serif);color:#F4F6FA}
+.hvc-lead{display:block;color:#A9B6CC;font-size:15.5px;line-height:1.5;margin:12px 0 14px;max-width:56ch}
+.hvc-rows{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hvc-rows:empty{display:none}
+.hvc-m{display:block;background:rgba(244,246,250,.06);border-radius:12px;padding:12px 14px}
+.hvc-k{display:block;font:700 11.5px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:#A9B6CC}
+.hvc-t{display:block;font:600 19px/1.25 var(--serif);margin:6px 0 2px}
+.hvc-t em{font-style:normal;color:#FCD213;white-space:nowrap}
+.hvc-s{display:block;font-size:14px;color:#A9B6CC}
+.hvc-s b{color:#F4F6FA;font-weight:600}
+.hvc-live{display:inline-block;background:#E5484D;color:#fff;font:700 11px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:4px 8px;margin-right:6px;vertical-align:2px}
+.hvc-go{display:inline-block;margin-top:16px;color:#FCD213;font-weight:600;font-size:15.5px}
+@media (max-width:640px){.hvc-rows{grid-template-columns:1fr}.hvcard{padding:18px 16px 16px 22px}}
 </style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="cd0d06e6-f0ce-4983-b0c0-fe91c9c150b5"></script>
 </head>
@@ -230,11 +248,12 @@ const CONFIG = {
   // Taggarna som syns i menyn. Alla andra taggar fungerar också, de syns bara inte i menyn.
   menu: ['Teknik','Prints','Hemautomation'],
   menuChip: 'HV71',              // den lilla knappen längst till höger
+  menuChipUrl: 'hv71/',          // vart den knappen leder (HV71 i siffror). Tomt = taggsidan
   // Genvägsknapparna under texten på startsidan
   shortcuts: [
     {text:'Eksjö Väder', url:'https://vader.henrikb.se',     theme:'vader'},
     {text:'Fågelkollen', url:'https://fagelkollen.henrikb.se', theme:'fagel'},
-    {text:'HV71',        url:'?t=HV71',                        theme:'hv'}
+    {text:'HV71',        url:'hv71/',                          theme:'hv'}
   ],
   // Kort text överst på en taggs sida (valfritt)
   intros: {
@@ -294,7 +313,7 @@ function fmt(text){
 }
 
 function renderNav(active){
-  const link=(t,chip)=>`<a href="${tagUrl(t)}"${chip?' class="chip"':''}${active&&same(active,t)?' aria-current="page"':''}>${esc(t)}</a>`;
+  const link=(t,chip)=>`<a href="${chip&&CONFIG.menuChipUrl?esc(CONFIG.menuChipUrl):tagUrl(t)}"${chip?' class="chip"':''}${active&&same(active,t)?' aria-current="page"':''}>${esc(t)}</a>`;
   $('nav').innerHTML=CONFIG.menu.map(t=>link(t,false)).join('')+(CONFIG.menuChip?link(CONFIG.menuChip,true):'');
 }
 
@@ -336,6 +355,13 @@ function viewHome(posts){
     <p class="tagline">En testyta för allt!</p>
     ${CONFIG.shortcuts.length?`<ul class="shortcuts" aria-label="Mina andra sidor">${CONFIG.shortcuts.map(l=>`<li><a class="sc-${esc(l.theme||'')}" href="${esc(l.url)}">${ICONS[l.theme]||''}${esc(l.text)}</a></li>`).join('')}</ul>`:''}
   </div>
+
+  <a class="hvcard" href="hv71/" id="hvcard">
+    <span class="hvc-top"><span class="hvc-logo">${ICONS.hv}</span><span><span class="hvc-beta">Beta</span><b class="hvc-title">HV71 i siffror</b></span></span>
+    <span class="hvc-lead">Statistik och analys av varje HV71-match, framräknad ur SHL:s matchstatistik. Live under matcherna.</span>
+    <span class="hvc-rows" id="hvrows"></span>
+    <span class="hvc-go">Öppna HV71 i siffror →</span>
+  </a>
 
   <section class="block" aria-labelledby="h-senaste">
     <h2 id="h-senaste">Senaste</h2>
@@ -382,6 +408,29 @@ function viewNotFound(){
   return `<div class="pagehead"><h1>Hittades inte</h1><p>Sidan finns inte, eller så har inlägget tagits bort. <a href="./">Gå till startsidan</a>.</p></div>`;
 }
 
+
+/* HV71 i siffror-kortet på startsidan: senaste och nästa match, eller LIVE */
+async function fillHv(){
+  const host=$('hvrows'); if(!host)return;
+  const get=u=>fetch(u+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
+  const [d,I,L]=await Promise.all([get('data/hv71/stats.json'),get('data/hv71/infor.json'),get('data/hv71/live.json')]);
+  const nf=v=>v==null?'–':Number(v).toLocaleString('sv-SE',{minimumFractionDigits:1,maximumFractionDigits:1});
+  const hhmm=t=>t.toLocaleTimeString('sv-SE',{timeZone:'Europe/Stockholm',hour:'2-digit',minute:'2-digit'}).replace(':','.');
+  const day=iso=>{const t=new Date(iso),a=t.toLocaleDateString('sv-SE',{timeZone:'Europe/Stockholm'}),b=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Stockholm'});
+    if(a===b)return (+t.toLocaleString('sv-SE',{timeZone:'Europe/Stockholm',hour:'numeric',hour12:false})>=17?'i kväll ':'i dag ')+hhmm(t);
+    const [y,m,dd]=a.split('-');return `${+dd} ${MONTHS[m-1]} ${hhmm(t)}`};
+  const cards=[];
+  if(L){const age=(Date.now()-new Date(L.iso).getTime())/36e5,head=L.home?`HV71–${esc(L.opp)}`:`${esc(L.opp)}–HV71`;
+    if(L.status==='live'&&age<5){const s=L.score||[0,0];cards.push(`<span class="hvc-m"><span class="hvc-k"><span class="hvc-live">Live</span>Efter ${L.periods_done}:${L.periods_done===3?'e':'a'} perioden</span><span class="hvc-t">${head} <em>${L.home?s[0]+'–'+s[1]:s[1]+'–'+s[0]}</em></span><span class="hvc-s">Skottkartan och siffrorna på Matchen</span></span>`)}
+    else if(L.status==='pre'&&age>-4&&age<5)cards.push(`<span class="hvc-m"><span class="hvc-k"><span class="hvc-live">Live</span>${age<0?'nedsläpp '+hhmm(new Date(L.iso)):'pågår'}</span><span class="hvc-t">${head}</span><span class="hvc-s">Siffrorna kommer efter varje period</span></span>`)}
+  const g=d&&d.hv.games[d.hv.games.length-1];
+  if(g){const head=g.home?`HV71–${esc(g.opp)}`:`${esc(g.opp)}–HV71`,sc=g.home?`${g.gf}–${g.ga}`:`${g.ga}–${g.gf}`,[y,m,dd]=g.date.split('-');
+    cards.push(`<span class="hvc-m"><span class="hvc-k">Senaste matchen · ${+dd} ${MONTHS[m-1]}</span><span class="hvc-t">${head} <em>${sc}</em></span><span class="hvc-s">Förväntade mål <b>${g.home?nf(g.xgf)+'–'+nf(g.xga):nf(g.xga)+'–'+nf(g.xgf)}</b></span></span>`)}
+  if(I&&Date.now()<new Date(I.iso).getTime()&&!(L&&['pre','live'].includes(L.status)&&L.game===I.game)){const head=I.home?`HV71–${esc(I.opp)}`:`${esc(I.opp)}–HV71`;
+    cards.push(`<span class="hvc-m"><span class="hvc-k">Nästa match · ${day(I.iso)}</span><span class="hvc-t">${head}</span><span class="hvc-s">HV71 vinner i <b>${Math.round(I.p_win*100)}\u00a0%</b> av fallen</span></span>`)}
+  host.innerHTML=cards.join('');
+}
+
 async function start(){
   const q=new URLSearchParams(location.search);
   const t=q.get('t'), pid=q.get('p');
@@ -396,6 +445,7 @@ async function start(){
     document.querySelector('meta[name="theme-color"]').setAttribute('content',hv?'#0B1E3D':'#0A241C');
     if(hvPost)renderNav(CONFIG.menuChip);
     $('main').innerHTML=pid?viewPost(posts,pid):t?viewTag(posts,t):viewHome(posts);
+    if(!pid&&!t)fillHv();
   }catch(e){
     renderNav(t);
     $('main').innerHTML='<p class="empty">Kunde inte hämta innehållet. Ladda om sidan.</p>';

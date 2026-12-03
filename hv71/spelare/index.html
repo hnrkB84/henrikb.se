@@ -349,6 +349,8 @@ details.more>summary{background:var(--raise);border-radius:12px;padding:14px 18p
 @media (max-width:640px){.formgrid{grid-template-columns:1fr}.hb{grid-template-columns:150px 1fr 44px;font-size:13px;gap:8px}.hb .n small{display:none}}
 @media (max-width:640px){.pagetabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-20px;padding-right:20px}.pagetabs::-webkit-scrollbar{display:none}.pagetabs a{padding:8px 11px;font-size:14px;flex:none}}
 .crumb{display:inline-block;font-size:14px;color:var(--sage);text-decoration:none;margin:0 0 10px}.crumb:hover{color:var(--cream)}
+.scope{font-size:14px;color:var(--sage);margin:0 0 12px;padding:6px 10px;border-left:3px solid var(--sun);background:rgba(252,210,19,.05);border-radius:0 6px 6px 0}
+.scope b{color:var(--cream)}
 </style>
 </head>
 <body>
@@ -559,7 +561,7 @@ function gameSet() {
 }
 function selLabel(idx) {
   if (idx.length === 1) { const g = G[idx[0]]; return `${g.home ? 'hemma mot' : 'borta mot'} ${g.opp} ${dShort(g.date)}`; }
-  const base = {all: 'hela säsongen', '10': 'senaste 10 matcherna', '5': 'senaste 5 matcherna'}[F.u] || '';
+  const base = {all: 'hela säsongen', '10': 'senaste 10 matcherna', '5': 'senaste 5 matcherna', '3': 'senaste 3 matcherna', last: 'senaste matchen'}[F.u] || '';
   return base + (F.pl === 'home' ? ' (hemma)' : F.pl === 'away' ? ' (borta)' : '');
 }
 
@@ -609,7 +611,7 @@ function renderFilters() {
   const one = F.u.startsWith('g');
   const games = G.map((g, i) => ['g' + i, `${dShort(g.date)} ${g.home ? 'mot' : 'i'} ${g.opp} ${g.gf}–${g.ga}`]).reverse();
   $('filters').innerHTML = `<div class="ftitle">Visa</div><div class="frow">
-    <label>Matcher<select id="fU">${opts([['all', 'Hela säsongen'], ['10', 'Senaste 10'], ['5', 'Senaste 5'], ['last', 'Senaste matchen']], F.u)}<optgroup label="En viss match">${opts(games, F.u)}</optgroup></select></label>
+    <label>Matcher<select id="fU">${opts([['all', 'Hela säsongen'], ['10', 'Senaste 10'], ['5', 'Senaste 5'], ['3', 'Senaste 3'], ['last', 'Senaste matchen']], F.u)}<optgroup label="En viss match">${opts(games, F.u)}</optgroup></select></label>
     <label${one ? ' hidden' : ''}>Plats<select id="fPl">${opts([['all', 'Hemma och borta'], ['home', 'Hemma'], ['away', 'Borta']], F.pl)}</select></label>
     <label>Position<select id="fPos">${opts([['all', 'Alla utespelare'], ['F', 'Forwards'], ['D', 'Backar']], F.pos)}</select></label>
     ${F.u !== 'all' || F.pl !== 'all' || F.pos !== 'all' ? '<button id="fReset" type="button">Visa allt</button>' : ''}
@@ -849,6 +851,7 @@ function secTopp(rows, idx) {
   };
   return `<section class="part" id="topplistor"><h2><span class="secnum">1</span>Topplistor</h2>
     <div class="seg tlseg" role="group" aria-label="Välj lista">${seg}</div>
+    <p class="scope">Sorterat på <b>${d.t}</b>, högst först · gäller <b>${esc(selLabel(idx))}</b> (${idx.length} ${idx.length === 1 ? 'match' : 'matcher'})</p>
     <p class="tlexp"><b>${d.t}</b> (${d.u}): ${d.e} Linjen till höger är de senaste ${last10.length} matcherna – den gula pricken är den senaste.</p>
     <div class="tllist">${r.map(line).join('')}</div>
     <p class="note">Alla HV71-spelare i urvalet. Gråa längst ner: under ${CONFIG.minToi} minuters istid.</p></section>`;

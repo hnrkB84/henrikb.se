@@ -461,6 +461,7 @@ function render(D) {
     <a class="golive" href="../live/"><span><b>Under matchen</b><br><span style="color:var(--sage);font-size:15px">Skottkartan och siffrorna efter varje period</span></span><span style="color:var(--sun);font-size:22px" aria-hidden="true">→</span></a></section>`;
 
   $('main').innerHTML = `<section>${vs}</section>${keys.split('</section>')[0]}</section>${h2h}${form}${meet}${gk}${sh}${keys.split('</section>').slice(1).join('</section>')}
+    <p class="note"><a href="../xg/" style="color:var(--sun)">Så fungerar vår xG-modell →</a></p>
     <p class="note">Siffrorna räknas om automatiskt när något av lagen spelat. Uppdaterad ${new Date(D.updated).toLocaleString('sv-SE', {timeZone: 'Europe/Stockholm', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'})}.</p>`;
 }
 

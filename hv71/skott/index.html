@@ -247,6 +247,8 @@ body.noscroll{overflow:hidden}
 .morefil[open] summary::before{content:"− "}
 .morefil summary b{color:var(--sun)}
 .morefil .sfil{padding:0 0 12px}
+.scope{font-size:14px;color:var(--sage);margin:14px 0 0;padding:6px 10px;border-left:3px solid var(--sun);background:rgba(252,210,19,.05);border-radius:0 6px 6px 0}
+.scope b{color:var(--cream)}
 </style>
 </head>
 <body>
@@ -355,7 +357,7 @@ function filtersHtml() {
   const seg = (k, opts) => `<div class="seg" role="group">${opts.map(([v, t]) => `<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${F[k] === v}">${t}</button>`).join('')}</div>`;
   return `<div class="segs">${seg('side', [['for', 'HV71:s skott'], ['against', 'Skott mot HV71']])}${seg('view', [['dots', 'Prickar'], ['zones', 'Zoner']])}</div>
     <div class="sfil">
-      <label>Matcher<select data-f="period">${opt('all', 'Hela säsongen', F.period)}${opt('10', 'Senaste 10', F.period)}${opt('5', 'Senaste 5', F.period)}</select></label>
+      <label>Matcher<select data-f="period">${opt('all', 'Hela säsongen', F.period)}${opt('10', 'Senaste 10', F.period)}${opt('5', 'Senaste 5', F.period)}${opt('3', 'Senaste 3', F.period)}${opt('1', 'Senaste matchen', F.period)}</select></label>
       <label>Spelläge<select data-f="st">${opt('5v5', '5 mot 5', F.st)}${opt('all', 'Alla lägen', F.st)}${opt('pp', 'HV71 i powerplay', F.st)}${opt('sh', 'HV71 i boxplay', F.st)}</select></label>
     </div>
     <details class="morefil" id="morefil"${MORE_OPEN ? ' open' : ''}><summary>Fler filter${nMore ? ` <b>(${nMore} ${nMore === 1 ? "vald" : "valda"})</b>` : ''}</summary><div class="sfil">
@@ -494,6 +496,10 @@ function render() {
   const stats = zoneStats(list);
   const g = list.reduce((t, e) => t + (e[4] & GOAL ? 1 : 0), 0), xg = list.reduce((t, e) => t + e[3], 0), on = list.filter(e => e[4] & ONG).length;
   const blk = F.utfall === 'blocked';
+  const per = {all: 'hela säsongen', '10': 'senaste 10 matcherna', '5': 'senaste 5 matcherna', '3': 'senaste 3 matcherna', '1': 'senaste matchen'}[F.period];
+  const stl = {'5v5': '5 mot 5', all: 'alla spellägen', pp: 'HV71 i powerplay', sh: 'HV71 i boxplay'}[F.st];
+  const nMore = ['place', 'opp', 'utfall', 'per', 'score', 'farlig', 'who'].filter(k => F[k] !== DEF[k]).length;
+  $('scope').innerHTML = `Visar: <b>${F.side === 'for' ? 'HV71:s skott' : 'skott mot HV71'}</b> · <b>${per}</b> (${idx.length} ${idx.length === 1 ? 'match' : 'matcher'}) · ${stl}${nMore ? ` · ${nMore} ${nMore === 1 ? 'filter till' : 'filter till'}` : ''}${idx.length && idx.length < 5 ? ' · <span style="color:var(--sun)">få matcher, siffrorna är osäkra</span>' : ''}`;
   $('tiles').innerHTML = `<div class="tile"><div class="lbl">Skott</div><div class="val">${list.length}</div><div class="sub">${idx.length} matcher · ${nf(idx.length ? list.length / idx.length : 0, 1)} per match</div></div>
     <div class="tile"><div class="lbl">Mål</div><div class="val">${g}</div><div class="sub">${blk ? '' : `förväntat ${nf(xg, 1)}`}</div></div>
     <div class="tile"><div class="lbl">Skottprocent</div><div class="val">${on ? nf(100 * g / on, 1) + '<small>%</small>' : '–'}</div><div class="sub">mål per skott på mål</div></div>
@@ -518,14 +524,15 @@ fetch(CONFIG.dataUrl + '?v=' + Date.now(), {cache: 'no-store'}).then(r => r.json
   $('main').innerHTML = `
     <section id="karta">
       <div id="filters" class="filtbox"></div>
-      <div class="chart" style="margin-top:14px"><div class="legend" id="legend"></div><div class="bigrink" id="map"></div><div class="pick" id="pick" aria-live="polite"></div></div>
+      <p class="scope" id="scope"></p>
+      <div class="chart" style="margin-top:6px"><div class="legend" id="legend"></div><div class="bigrink" id="map"></div><div class="pick" id="pick" aria-live="polite"></div></div>
       <div class="tiles" id="tiles" style="margin:14px 0"></div>
       <div id="read"></div>
       <div id="zones"></div>
     </section>
     <details class="glossary" style="margin-top:34px"><summary>Vad betyder orden?</summary><dl class="colkey">
       <div><dt>Skott</dt><dd>Skott som inte blockerades: på mål (räddade eller mål) och utanför. Skott mot tom kasse och straffar räknas inte. Blockerade skott kan väljas för sig.</dd></div>
-      <div><dt>xG (förväntade mål)</dt><dd>Varje skott får en chans att bli mål utifrån avstånd, vinkel, om det är en retur och spelläget. 0,10 betyder att ett sådant skott går in 1 gång av 10. Förväntat = summan av chanserna.</dd></div>
+      <div><dt>xG (förväntade mål)</dt><dd>Varje skott får en chans att bli mål utifrån avstånd, vinkel, om det är en retur och spelläget. 0,10 betyder att ett sådant skott går in 1 gång av 10. Förväntat = summan av chanserna. <a href="../xg/" style="color:var(--sun)">Så fungerar vår xG-modell →</a></dd></div>
       <div><dt>Farlig chans</dt><dd>Ett skott med minst ${nf(CONFIG.danger * 100, 0)} % chans att bli mål. Ungefär ett av sju sådana går in.</dd></div>
       <div><dt>Retur</dt><dd>Ett skott inom 3 sekunder efter lagets förra skott i samma period.</dd></div>
       <div><dt>Ställning</dt><dd>Ställningen precis innan skottet. Lag som ligger under skjuter oftast mer.</dd></div>
