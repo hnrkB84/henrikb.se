@@ -990,7 +990,7 @@ def main():
             first_in = sorted([e for e in g['data']['ev'] if e['k'] == 'K' and e['in'] and e['s'] == side],
                               key=lambda e: e['T'])
             if first_in:
-                starters[me] = {'name': first_in[0]['pn'], 'date': g['start'][:10]}
+                starters[me] = {'name': first_in[0]['pn'], 'pid': first_in[0].get('pid'), 'date': g['start'][:10]}
         for a in att:
             team = H if a['side'] == 'h' else A
             dteam = A if a['side'] == 'h' else H

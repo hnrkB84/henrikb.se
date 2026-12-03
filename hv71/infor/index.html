@@ -314,6 +314,14 @@ body.noscroll{overflow:hidden}
 .seq span{width:24px;height:24px;border-radius:6px;font:700 11.5px/24px var(--sans);text-align:center}
 .seq .w{background:var(--sun);color:var(--night)}
 .seq .l{background:none;border:1px solid var(--line);color:var(--sage);line-height:22px}
+.gkr{padding:8px 0;border-top:1px solid var(--line)}
+.gkr:first-of-type{border-top:0}
+.gkr.tot{border-top:1px solid rgba(244,246,250,.3);margin-top:2px}
+.gkr.tot .gkn{color:var(--sage)}
+.gkn{font-weight:600;font-size:15px;line-height:1.3}
+.lastb{display:inline-block;font:700 10.5px/1 var(--sans);letter-spacing:.05em;text-transform:uppercase;background:var(--sun);color:var(--night);border-radius:999px;padding:3px 6px;vertical-align:2px;margin-left:2px}
+.gks{display:flex;flex-direction:column;gap:1px;font-size:13.5px;color:var(--sage);margin-top:3px;font-variant-numeric:tabular-nums}
+.gks b{color:var(--cream);font-weight:600}
 .pl{display:block;font-size:14.5px;padding:7px 0;border-top:1px solid var(--line);line-height:1.35}
 .pl:first-of-type{border-top:0}
 .pl b{font-weight:600}
@@ -439,14 +447,15 @@ function render(D) {
 
   // 5. Målvakterna
   const gkBox = t => {
-    const g = t.goalie;
-    if (!g) return `<div class="tb${t === H ? ' hv' : ''}"><h3>${esc(t.name)}</h3><div class="sm">Ingen målvakt hittad.</div></div>`;
-    return `<div class="tb${t === H ? ' hv' : ''}"><h3>${esc(t.name)}</h3><div style="font-weight:600;margin-bottom:6px">${esc(g.name)}</div>
-      <div class="big">${g.svp == null ? '–' : nf(g.svp) + ' %'}</div><div class="sm">räddningsprocent</div>
-      <div class="big" style="margin-top:8px">${sg(g.gsax)} mål</div><div class="sm">mot förväntat, ${g.gp} matcher</div></div>`;
+    const list = t.goalies || (t.goalie ? [{...t.goalie, last: true}] : []);
+    if (!list.length) return `<div class="tb${t === H ? ' hv' : ''}"><h3>${esc(t.name)}</h3><div class="sm">Ingen målvakt hittad.</div></div>`;
+    return `<div class="tb${t === H ? ' hv' : ''}"><h3>${esc(t.name)}</h3>
+      ${list.map(g => `<div class="gkr"><div class="gkn">${esc(g.name)}${g.last ? ' <span class="lastb">stod senast</span>' : ''}</div>
+        <div class="gks"><span><b>${g.svp == null ? '–' : nf(g.svp) + '\u00a0%'}</b> räddade</span><span><b>${sg(g.gsax)}</b> mot förv.</span><span>${g.gp} ${g.gp === 1 ? 'match' : 'matcher'}</span></div></div>`).join('')}
+      ${t.gk_total ? `<div class="gkr tot"><div class="gkn">Laget totalt</div><div class="gks"><span><b>${nf(t.gk_total.svp)}\u00a0%</b> räddade</span><span><b>${sg(t.gk_total.gsax)}</b> mot förv.</span></div></div>` : ''}</div>`;
   };
   const gk = `<section><h2>Målvakterna</h2>
-    <p class="lead">Den som stod i mål senast. "Mot förväntat" jämför insläppta mål med vad skotten brukar ge: plus betyder att han räddat mer än man kan begära.</p>
+    <p class="lead">Alla som stått i mål den här säsongen. Ingen vet säkert vem som startar, men den som stod senast är markerad. "Räddade" är räddningsprocent. "Mot förv." jämför insläppta mål med vad skotten brukar ge: plus betyder att han räddat mer än man kan begära.</p>
     <div class="box2">${gkBox(H)}${gkBox(O)}</div></section>`;
 
   // 6. Skyttarna
