@@ -112,10 +112,14 @@ def compute(out, ctx, up):
         gks = [g for _, g in gk_items]
         is_last = lambda pid, g: bool(st) and (pid == st.get('pid') if st.get('pid') else g['name'] == st['name'])  # noqa: E731
         goalies = sorted([{'name': g['name'], 'gp': len(g['games']), 'svp': round(100 * (g['sa'] - g['ga']) / g['sa'], 1),
-                           'gsax': round(g['xga'] - g['ga'], 1), 'last': is_last(pid, g)} for pid, g in gk_items],
+                           'gsax': round(g['xga'] - g['ga'], 1), 'last': is_last(pid, g),
+                           'gsax5': round(g['st']['5v5'][1] - g['st']['5v5'][0], 1) if '5v5' in g.get('st', {}) else None,
+                           'gsaxbp': round(g['st']['bp'][1] - g['st']['bp'][0], 1) if 'bp' in g.get('st', {}) else None}
+                          for pid, g in gk_items],
                          key=lambda x: (-x['gp'], x['name']))
         sa, ga, xga = (sum(g[k] for g in gks) for k in ('sa', 'ga', 'xga'))
-        gk_total = {'svp': round(100 * (sa - ga) / sa, 1), 'gsax': round(xga - ga, 1)} if sa else None
+        tot = lambda k: round(sum(g['st'][k][1] - g['st'][k][0] for g in gks if k in g.get('st', {})), 1)  # noqa: E731
+        gk_total = {'svp': round(100 * (sa - ga) / sa, 1), 'gsax': round(xga - ga, 1), 'gsax5': tot('5v5'), 'gsaxbp': tot('bp')} if sa else None
         return {'goalies': goalies, 'gk_total': gk_total, 'name': 'HV71' if t == hv else r['name'], 'pos': r['pos'], 'pts': r['pts'], 'gp': r['gp'],
                 'form': {'n': f['n'], 'w': f['w'], 'xgp': None if f['xgp'] is None else round(f['xgp'], 1), 'seq': seq} if f else None,
                 'goalie': gk, 'shooters': [{'name': x['name'], 'g': x['g'], 'ixg': round(x['ixg'], 1)} for x in top]}

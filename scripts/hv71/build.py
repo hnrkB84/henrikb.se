@@ -1013,6 +1013,11 @@ def main():
                 gl['ga'] += a['goal']
                 gl['xga'] += a['xg']
                 gl['games'].add(g['uuid'])
+                k = '5v5' if a['st'] == '5v5' else 'bp' if a['st'] == 'PP' else None   # skyttens PP = målvaktens boxplay
+                if k:
+                    sk = gl.setdefault('st', {}).setdefault(k, [0, 0.0])
+                    sk[0] += a['goal']
+                    sk[1] += a['xg']
 
         if hv in (H, A):
             side = 'h' if hv == H else 'a'
