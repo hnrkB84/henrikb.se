@@ -22,6 +22,7 @@ DAYS = ['måndag', 'tisdag', 'onsdag', 'torsdag', 'fredag', 'lördag', 'söndag'
 MONTHS = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti',
           'september', 'oktober', 'november', 'december']
 SITE = 'https://henrikb.se/hv71/'
+FORMAT = 2          # ändras när inläggets upplägg ändras, så att befintliga inför-inlägg skrivs om
 
 
 def sv(v, d=1):
@@ -82,99 +83,61 @@ def res_text(g, hv_home):
     return f"{g['gf']}–{g['ga']}{tail}"
 
 
-def build_text(out, ctx, up, note):
+def compute(out, ctx, up):
+    """Allt som inför-sidan (hv71/infor/) visar, som data. Samma siffror som inlägget."""
     table = out['table']
     hv, opp = ctx['hv'], up['opp_uuid']
     H = next(r for r in table if r['uuid'] == hv)
     O = next(r for r in table if r['uuid'] == opp)
-    hn, on = 'HV71', O['name']
+    on = O['name']
     when_txt, _ = when(up['iso'])
-    p = up['p_win']
     tg = ctx['team_games']
-    fh, fo = form(tg[hv]), form(tg[opp])
-    gk_sum = {t: sum(g['xga'] - g['ga'] for g in ctx['goalies'][t].values()) for t in (hv, opp)}
+    gk_all = {r['uuid']: sum(g['xga'] - g['ga'] for g in ctx['goalies'].get(r['uuid'], {}).values()) for r in table}
+    for r in table:
+        r['_ppg'] = r['pts'] / r['gp'] if r['gp'] else None
+        r['_gk'] = gk_all[r['uuid']]
     mean = lambda k: sum(r[k] for r in table if r.get(k) is not None) / max(1, sum(1 for r in table if r.get(k) is not None))  # noqa: E731
 
-    L = []
-    if note:
-        L.append(f'*{note}*')
-        L.append('')
-    if p >= 0.6:
-        fav = f'Siffrorna säger att HV71 är favorit: laget vinner i {round(p * 100)} % av fallen enligt modellen.'
-    elif p <= 0.45:
-        fav = f'Siffrorna säger att {on} är favorit: HV71 vinner i {round(p * 100)} % av fallen enligt modellen.'
-    else:
-        fav = f'Siffrorna säger att det är en jämn match: HV71 vinner i {round(p * 100)} % av fallen enligt modellen.'
-    where = f'HV71 tar emot {on}' if up['home'] else f'HV71 gästar {on}'
-    L.append(f'{where} {when_txt}. {fav}')
-    L.append('')
-
-    L.append('## Vinstchans')
-    L.append(f'- **HV71 vinner:** {round(p * 100)} % (inklusive övertid och straffar)')
-    L.append(f'- **Matchen går till övertid:** {round(up["p_ot"] * 100)} %')
-    L.append(f'- **Förväntade mål:** HV71 {sv(up["xg_hv"])} – {on} {sv(up["xg_opp"])}')
-    L.append('')
-
-    L.append('## Lagen sida vid sida')
-
-    def edge(a, b, thr, higher=True):
-        if a is None or b is None or abs(a - b) < thr:
-            return 'Jämnt.'
-        better = (a > b) == higher
-        return f'Fördel {hn if better else on}.'
-    L.append(f'- **Tabellen:** HV71 {ordn(H["pos"])} ({H["pts"]} p på {H["gp"]} matcher) · {on} {ordn(O["pos"])} ({O["pts"]} p på {O["gp"]})')
-    L.append(f'- **Andel av chanserna 5 mot 5:** HV71 {sv(H["xgfp5"])} % · {on} {sv(O["xgfp5"])} %. {edge(H["xgfp5"], O["xgfp5"], 2)}')
-    L.append(f'- **Andel av skottförsöken 5 mot 5:** HV71 {sv(H["cfp5"])} % · {on} {sv(O["cfp5"])} %. {edge(H["cfp5"], O["cfp5"], 2)}')
-    L.append(f'- **Powerplay:** HV71 {sv(H["ppp"])} % · {on} {sv(O["ppp"])} %. {edge(H["ppp"], O["ppp"], 3)}')
-    L.append(f'- **Boxplay:** HV71 {sv(H["pkp"])} % · {on} {sv(O["pkp"])} %. {edge(H["pkp"], O["pkp"], 3)}')
-    L.append(f'- **Målvakterna jämfört med förväntat:** HV71 {sg(gk_sum[hv])} mål · {on} {sg(gk_sum[opp])} mål. {edge(gk_sum[hv], gk_sum[opp], 3)}')
-    L.append(f'- **PDO (tur, snittet är 100):** HV71 {sv(H["pdo5"])} · {on} {sv(O["pdo5"])}')
-    L.append('')
-
-    L.append(f'## Formen, senaste {fh["n"] if fh else 10} matcherna')
-    for name, f, row in ((hn, fh, H), (on, fo, O)):
-        if f:
-            trend = ''
-            if f['xgp'] is not None and row['xgfp5'] is not None:
-                dlt = f['xgp'] - row['xgfp5']
-                trend = ' (på väg upp)' if dlt >= 3 else ' (på väg ner)' if dlt <= -3 else ''
-            L.append(f'- **{name}:** {f["w"]} vinster på {f["n"]}, {sv(f["xgp"])} % av chanserna 5 mot 5{trend}. Säsongen: {sv(row["xgfp5"])} %.')
-    L.append('')
-
-    L.append('## Tidigare möten i år')
-    h2h = [g for g in tg[hv] if g['opp'] == opp]
-    if h2h:
-        for g in h2h:
-            L.append(f"- {day(g['date'])}, {'hemma' if g['home'] else 'borta'}: "
-                     f"{'vinst' if g['won'] else 'förlust'} {res_text(g, g['home'])}. Chanser {sv(g['xgf'])}–{sv(g['xga'])}.")
-    else:
-        L.append('- Lagen har inte mötts än den här säsongen.')
-    L.append('')
-
-    L.append('## Målvakterna')
-    for name, t in ((hn, hv), (on, opp)):
+    def team(r, t):
+        f = form(tg[t])
+        seq = [('V' if g['won'] else 'F') + ('Ö' if g['ot'] else 'S' if g['so'] else '') for g in tg[t][-10:]]
         st = ctx['starters'].get(t)
-        if not st:
-            continue
-        gl = next((g for g in ctx['goalies'][t].values() if g['name'] == st['name']), None)
-        if gl and gl['sa']:
-            svp = 100 * (gl['sa'] - gl['ga']) / gl['sa']
-            gs = gl['xga'] - gl['ga']
-            L.append(f"- **{name}:** {st['name']} stod i mål senast. Räddningsprocent {sv(svp)} %, "
-                     f"{sv(abs(gs))} mål {'bättre' if gs >= 0 else 'sämre'} än förväntat på {len(gl['games'])} matcher.")
-        else:
-            L.append(f"- **{name}:** {st['name']} stod i mål senast.")
-    L.append('')
-
-    L.append('## Farligaste skyttarna')
-    for name, t in ((hn, hv), (on, opp)):
+        gk = None
+        if st:
+            gl = next((g for g in ctx['goalies'][t].values() if g['name'] == st['name']), None)
+            gk = {'name': st['name'], 'svp': round(100 * (gl['sa'] - gl['ga']) / gl['sa'], 1) if gl and gl['sa'] else None,
+                  'gsax': round(gl['xga'] - gl['ga'], 1) if gl and gl['sa'] else None, 'gp': len(gl['games']) if gl else None}
         top = sorted(ctx['players'][t].values(), key=lambda x: -x['ixg'])[:3]
-        if top:
-            L.append(f'- **{name}:** ' + ', '.join(f"{x['name']} ({x['g']} mål, {sv(x['ixg'])} förväntade)" for x in top))
-    L.append('Förväntade mål (ixG) är vad skyttens egna chanser borde ha gett. Den som ligger under brukar komma ikapp.')
-    L.append('')
+        return {'name': 'HV71' if t == hv else r['name'], 'pos': r['pos'], 'pts': r['pts'], 'gp': r['gp'],
+                'form': {'n': f['n'], 'w': f['w'], 'xgp': None if f['xgp'] is None else round(f['xgp'], 1), 'seq': seq} if f else None,
+                'goalie': gk, 'shooters': [{'name': x['name'], 'g': x['g'], 'ixg': round(x['ixg'], 1)} for x in top]}
 
-    # --- Var matchen avgörs: välj de största skillnaderna
+    # Raderna i "Lagen mot varandra": [nyckel, rubrik, förklaring, högre är bättre, decimaler, enhet]
+    spec = [('_ppg', 'Poäng per match', 'Tre för vinst, två för vinst efter övertid eller straffar, en för förlust efter övertid eller straffar.', True, 2, ''),
+            ('xgfp5', 'Andel av chanserna 5 mot 5', 'Hur stor del av chanserna (xG) laget har när lagen är fulltaliga. 50 % är jämnt.', True, 1, ' %'),
+            ('cfp5', 'Andel av skottförsöken 5 mot 5', 'Alla skott, även blockerade och utanför. Visar vem som har pucken mest.', True, 1, ' %'),
+            ('ppp', 'Powerplay', 'Andel powerplay som blir mål.', True, 1, ' %'),
+            ('pkp', 'Boxplay', 'Andel boxplay utan insläppt mål.', True, 1, ' %'),
+            ('_gk', 'Målvakterna mot förväntat', 'Insläppta mål jämfört med vad skotten brukar ge. Plus = räddat mer än förväntat.', True, 1, ' mål'),
+            ('pdo5', 'PDO (tur)', 'Lagets räddnings- plus skyttprocent 5 mot 5. Snittet är 100. Långt över eller under brukar jämna ut sig.', None, 1, '')]
+    rows = []
+    for k, lbl, ex, hi, d_, unit in spec:
+        a, b = H.get(k), O.get(k)
+        rows.append({'label': lbl, 'ex': ex, 'hv': None if a is None else round(a, d_), 'opp': None if b is None else round(b, d_),
+                     'unit': unit, 'dec': d_, 'higher': hi, 'mean': round(mean(k), d_),
+                     'rank': [rank(table, k, hv, hi is not False), rank(table, k, opp, hi is not False)] if hi is not None else None})
+    h2h = [{'date': g['date'], 'home': g['home'], 'won': g['won'], 'res': res_text(g, g['home']),
+            'xgf': round(g['xgf'], 1), 'xga': round(g['xga'], 1)} for g in tg[hv] if g['opp'] == opp]
+    fh, fo = form(tg[hv]), form(tg[opp])
+    return {'game': up['uuid'], 'home': up['home'], 'opp': on, 'iso': up['iso'], 'when': when_txt,
+            'p_win': round(up['p_win'], 3), 'p_ot': round(up['p_ot'], 3), 'xg': [round(up['xg_hv'], 2), round(up['xg_opp'], 2)],
+            'teams': [team(H, hv), team(O, opp)], 'rows': rows, 'h2h': h2h,
+            'keys': keys_text(H, O, on, gk_all[hv], gk_all[opp], fo, mean), 'read': read_text(up['p_win'], on),
+            'updated': dt.datetime.now(dt.timezone.utc).isoformat(timespec='minutes')}
+
+
+def keys_text(H, O, on, gk_hv, gk_opp, fo, mean):
+    hn = 'HV71'
     keys = []
     d = (H['xgfp5'] or 50) - (O['xgfp5'] or 50)
     if abs(d) >= 4:
@@ -194,7 +157,7 @@ def build_text(out, ctx, up, note):
             keys.append((sc, f'{gen(on)} powerplay ({sv(O["ppp"])} %) är farligt mot HV71:s boxplay ({sv(H["pkp"])} %). Disciplin blir viktigt.'))
         elif sc <= -5:
             keys.append((-sc, f'HV71:s boxplay ({sv(H["pkp"])} %) står pall mot {gen(on)} powerplay ({sv(O["ppp"])} %), så utvisningar är inte det farligaste i den här matchen.'))
-    gd = gk_sum[hv] - gk_sum[opp]
+    gd = gk_hv - gk_opp
     if abs(gd) >= 5:
         better, worse = (hn, on) if gd > 0 else (on, hn)
         keys.append((abs(gd), f'Målvakterna skiljer sig: {gen(better)} har räddat klart mer än förväntat, {gen(worse)} inte.'))
@@ -206,29 +169,58 @@ def build_text(out, ctx, up, note):
         up_ = fo['xgp'] > O['xgfp5']
         keys.append((abs(fo['xgp'] - O['xgfp5']), f'{on} är {"i stigande form" if up_ else "i sämre form än säsongen i stort"}: {sv(fo["xgp"])} % av chanserna de senaste {fo["n"]} matcherna.'))
     keys.sort(key=lambda k: -k[0])
-    L.append('## Var matchen avgörs')
-    if keys:
-        for _, txt in keys[:3]:
-            L.append(f'- {txt}')
-    else:
-        L.append('- Lagen är jämna på de flesta punkter. Dagsformen och målvakterna lär avgöra.')
-    L.append('')
+    out = [t for _, t in keys[:3]] or ['Lagen är jämna på de flesta punkter. Dagsformen och målvakterna lär avgöra.']
+    return [t.replace(' %', '\u00a0%') for t in out]
 
+
+def read_text(p, on):
     k = ['noll', 'en', 'två', 'tre', 'fyra', 'fem', 'sex', 'sju', 'åtta', 'nio', 'tio'][round(p * 10)]
     if p >= 0.6:
-        read = f'HV71 är favorit och vinner ungefär {k} av tio sådana matcher, men i hockey kan ett enda mål vända allt.'
-    elif p >= 0.45:
-        read = f'Det här är jämnt på papperet. HV71 vinner ungefär {k} av tio sådana matcher, så dagsformen avgör.'
-    elif p >= 0.3:
-        read = f'{on} är favorit, men HV71 vinner ändå ungefär {k} av tio sådana matcher. Det är långt ifrån avgjort.'
+        return f'HV71 är favorit och vinner ungefär {k} av tio sådana matcher, men i hockey kan ett enda mål vända allt.'
+    if p >= 0.45:
+        return f'Det här är jämnt på papperet. HV71 vinner ungefär {k} av tio sådana matcher, så dagsformen avgör.'
+    if p >= 0.3:
+        return f'{on} är favorit, men HV71 vinner ändå ungefär {k} av tio sådana matcher. Det är långt ifrån avgjort.'
+    return f'HV71 är klar underdog och vinner ungefär {k} av tio sådana matcher. Poäng här vore en bonus.'
+
+
+def build_text(data, note):
+    """Det korta inför-inlägget. Allt annat finns på inför-sidan."""
+    on, p = data['opp'], data['p_win']
+    L = []
+    if note:
+        L += [f'*{note}*', '']
+    if p >= 0.6:
+        fav = f'HV71 är favorit och vinner i {round(p * 100)} % av fallen enligt modellen.'
+    elif p <= 0.45:
+        fav = f'{on} är favorit: HV71 vinner i {round(p * 100)} % av fallen enligt modellen.'
     else:
-        read = f'HV71 är klar underdog och vinner ungefär {k} av tio sådana matcher. Poäng här vore en bonus.'
-    L.append('## Så läser du det')
-    L.append(read)
-    L.append('')
-    L.append(f'*Siffrorna är automatiskt framräknade ur SHL:s matchdata. Hela statistiken och hur allt räknas finns på [henrikb.se/hv71]({SITE}).*')
-    title = f'Inför HV71–{on}' if up['home'] else f'Inför {on}–HV71'
+        fav = f'Det är jämnt: HV71 vinner i {round(p * 100)} % av fallen enligt modellen.'
+    where = f'HV71 tar emot {on}' if data['home'] else f'HV71 gästar {on}'
+    L += [f'{where} {data["when"]}. {fav}', '',
+          f'**[Se hela genomgången: lagen mot varandra, formen, målvakterna och skyttarna →]({SITE}infor/)**', '',
+          '## Var matchen avgörs']
+    L += [f'- {t}' for t in data['keys']]
+    L += ['', data['read'], '',
+          f'*Siffrorna är automatiskt framräknade ur SHL:s matchdata. Under matchen: följ den på [Matchen]({SITE}live/).*']
+    title = f'Inför HV71–{on}' if data['home'] else f'Inför {on}–HV71'
     return title, '\n'.join(L).replace(' %', '\u00a0%')
+
+
+def write_infor(path, data, log):
+    old = None
+    try:
+        with open(path, encoding='utf-8') as f:
+            old = json.load(f)
+    except Exception:  # noqa: BLE001
+        pass
+    if old and {k: v for k, v in old.items() if k != 'updated'} == {k: v for k, v in data.items() if k != 'updated'}:
+        return
+    tmp = path + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
+    os.replace(tmp, path)
+    log('Inför: skrev infor.json')
 
 
 def digest(text):
@@ -241,6 +233,8 @@ def run(out, ctx, posts_path, log=print):
         log('Inför: ingen kommande HV71-match')
         return
     up = ups[0]
+    data = compute(out, ctx, up)
+    write_infor(os.path.join(os.path.dirname(posts_path), 'hv71', 'infor.json'), data, log)
     pid = 'hv71-infor-' + up['uuid']
     sig = [len(ctx['team_games'][ctx['hv']]), len(ctx['team_games'][up['opp_uuid']])]
     with open(posts_path, encoding='utf-8') as f:
@@ -251,22 +245,22 @@ def run(out, ctx, posts_path, log=print):
         if auto.get('hash') != digest(old.get('text', '')):
             log('Inför: inlägget har redigerats för hand, rörs inte')
             return
-        if auto.get('sig') == sig:
+        if auto.get('sig') == sig and auto.get('v') == FORMAT:
             log('Inför: inlägget finns redan och inget nytt har spelats')
             return
     note = None
-    if old:
+    if old and (old.get('auto') or {}).get('sig') != sig:
         last = ctx['team_games'][up['opp_uuid']][-1]
         opp_name = ctx['teams_ref'][up['opp_uuid']]['name']
         vs = ctx['teams_ref'][last['opp']]['name']
         now = dt.datetime.now(TZ)
         note = (f'Uppdaterad {now.day} {MONTHS[now.month - 1]} efter {gen(opp_name)} match mot {vs} '
                 f"({last['gf']}–{last['ga']}).")
-    title, text = build_text(out, ctx, up, note)
+    title, text = build_text(data, note)
     today = dt.datetime.now(TZ).date().isoformat()
     post = {'id': pid, 'kind': 'inlagg', 'tags': ['HV71'], 'title': title,
             'date': old['date'] if old else today, 'text': text,
-            'auto': {'game': up['uuid'], 'sig': sig, 'hash': digest(text)}}
+            'auto': {'game': up['uuid'], 'sig': sig, 'v': FORMAT, 'hash': digest(text)}}
     posts = [post] + [x for x in posts if x.get('id') != pid]   # nyast först vid samma datum
     posts.sort(key=lambda x: x.get('date', ''), reverse=True)
     tmp = posts_path + '.tmp'

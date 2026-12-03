@@ -141,7 +141,7 @@ def pre_text(up):
          'Statistiken laddas efter varje period, och en hel sammanfattning kommer när matchen är slut.', '',
          link_line(), '',
          f'Före matchen vinner HV71 i {P.pct(up["p_win"])} av fallen. '
-         f'Hela genomgången av motståndet finns i [inför-inlägget](https://henrikb.se/?p=hv71-infor-{up["uuid"]}).']
+         f'Hela genomgången av motståndet finns på [inför-sidan]({P.SITE}infor/).']
     return f'LIVE: {head}, nedsläpp {hhmm(k)}', '\n'.join(L).replace(' %', NB + '%')
 
 
