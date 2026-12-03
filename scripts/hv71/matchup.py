@@ -22,6 +22,7 @@ DAYS = ['måndag', 'tisdag', 'onsdag', 'torsdag', 'fredag', 'lördag', 'söndag'
 MONTHS = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti',
           'september', 'oktober', 'november', 'december']
 SITE = 'https://henrikb.se/hv71/'
+PUBLISH_HOUR = 7    # nya inför-genomgångar släpps tidigast kl. 07 dagen efter HV71:s match
 FORMAT = 3          # ändras när inläggets upplägg ändras, så att befintliga inför-inlägg skrivs om
 
 
@@ -245,13 +246,24 @@ def run(out, ctx, posts_path, log=print):
         log('Inför: ingen kommande HV71-match')
         return
     up = ups[0]
-    data = compute(out, ctx, up)
-    write_infor(os.path.join(os.path.dirname(posts_path), 'hv71', 'infor.json'), data, log)
+    infor_path = os.path.join(os.path.dirname(posts_path), 'hv71', 'infor.json')
     pid = 'hv71-infor-' + up['uuid']
     sig = [len(ctx['team_games'][ctx['hv']]), len(ctx['team_games'][up['opp_uuid']])]
     with open(posts_path, encoding='utf-8') as f:
         posts = json.load(f)
     old = next((x for x in posts if x.get('id') == pid), None)
+    # Ny genomgång först kl. 07.00 morgonen efter HV71:s senaste match, när hela omgången är spelad.
+    played = out['hv'].get('games') or []
+    if not old and played:
+        last = dt.date.fromisoformat(played[-1]['date'])
+        release = dt.datetime.combine(last + dt.timedelta(days=1), dt.time(PUBLISH_HOUR), tzinfo=TZ)
+        if dt.datetime.now(TZ) < release:
+            write_infor(infor_path, {'pending': True, 'release': release.isoformat(), 'opp': up['opp'], 'home': up['home'],
+                                     'updated': dt.datetime.now(dt.timezone.utc).isoformat(timespec='minutes')}, log)
+            log(f'Inför: väntar till {release:%d/%m %H.%M} med genomgången inför {up["opp"]}')
+            return
+    data = compute(out, ctx, up)
+    write_infor(infor_path, data, log)
     if old:
         auto = old.get('auto') or {}
         if auto.get('hash') != digest(old.get('text', '')):

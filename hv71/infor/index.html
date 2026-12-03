@@ -379,6 +379,15 @@ const day = s => { const [y, m, d] = s.split('-'); return `${+d} ${MONTHS[m - 1]
 const ord = n => n == null ? '' : `${n}:${n === 1 || n === 2 ? 'a' : 'e'}`;
 
 function render(D) {
+  if (D.pending) {
+    const r = new Date(D.release), head = D.home ? `HV71–${D.opp}` : `${D.opp}–HV71`;
+    const kl = r.toLocaleString('sv-SE', {timeZone: 'Europe/Stockholm', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'}).replace(':', '.');
+    $('title').textContent = `Inför ${head}`;
+    $('sub').textContent = 'Genomgången kommer när hela omgången är spelad.';
+    $('main').innerHTML = `<div class="vs" style="font-size:16.5px;line-height:1.55">Genomgången inför <b>${esc(head)}</b> kommer <b style="color:var(--sun)">${esc(kl)}</b>, när alla matcher i omgången är spelade och siffrorna är klara.
+      <a class="golive" href="../live/"><span><b>Under tiden</b><br><span style="color:var(--sage);font-size:15px">Senaste matchen med skottkartan och perioderna</span></span><span style="color:var(--sun);font-size:22px" aria-hidden="true">→</span></a></div>`;
+    return;
+  }
   const [H, O] = D.teams, hvC = css('--c-hv'), opC = css('--c-opp');
   const head = D.home ? `HV71–${D.opp}` : `${D.opp}–HV71`;
   document.title = `Inför ${head} – henrikb.se`;
