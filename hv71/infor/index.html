@@ -359,7 +359,7 @@ main section{padding:0 0 34px;margin:0}
 
   <div class="pagehead">
     <a class="crumb" href="../">← HV71 i siffror</a>
-    <nav class="pagetabs" aria-label="HV71 i siffror"><a href="../laget/">Laget</a><a href="../spelare/">Spelarna</a><a href="../skott/">Skotten</a><a href="./" aria-current="page">Inför</a><a href="../live/">Matchen</a><a href="../prognos/">Prognos</a></nav>
+    <nav class="pagetabs" aria-label="HV71 i siffror"><a href="../laget/">Laget</a><a href="../spelare/">Spelarna</a><a href="../malvakter/">Målvakter</a><a href="../skott/">Skotten</a><a href="./" aria-current="page">Inför</a><a href="../live/">Matchen</a><a href="../prognos/">Prognos</a></nav>
     <h1 id="title">Inför nästa match</h1>
     <p id="sub">Laddar…</p>
   </div>
@@ -511,12 +511,12 @@ function render(D) {
     if (!list.length) return `<div class="tb${t === H ? ' hv' : ''}"><h3>${esc(t.name)}</h3><div class="sm">Ingen målvakt hittad.</div></div>`;
     return `<div class="tb${t === H ? ' hv' : ''}"><h3>${esc(t.name)}</h3>
       ${list.map(g => `<div class="gkr"><div class="gkn">${esc(g.name)}${g.last ? ' <span class="lastb">stod senast</span>' : ''}</div>
-        <div class="gks"><span><b>${g.svp == null ? '–' : nf(g.svp) + '\u00a0%'}</b> räddade · ${g.gp} ${g.gp === 1 ? 'match' : 'matcher'}</span>${xgRows(g)}</div>${g.net ? netGrid(g.net, D.net_league, {small: true}) : ''}</div>`).join('')}
+        <div class="gks"><span><b>${g.svp == null ? '–' : nf(g.svp) + '\u00a0%'}</b> räddade · ${g.gp} ${g.gp === 1 ? 'match' : 'matcher'}</span>${xgRows(g)}</div></div>`).join('')}
       ${t.gk_total ? `<div class="gkr tot"><div class="gkn">Laget totalt</div><div class="gks"><span><b>${nf(t.gk_total.svp)}\u00a0%</b> räddade</span>${xgRows(t.gk_total)}</div></div>` : ''}</div>`;
   };
   const gk = `<section><h2>Målvakterna</h2>
     <p class="lead">Alla som stått i mål den här säsongen. Ingen vet säkert vem som startar, men den som stod senast är markerad. "Räddade" är räddningsprocent. <b style="color:var(--cream)">xG +/−</b> är förväntade mål på skotten han mött minus insläppta mål: +3 betyder tre insläppta färre än skotten brukar ge. Uppdelat på 5 mot 5 och boxplay (när motståndaren har powerplay).</p>
-    <p class="lead">Rutnätet visar var målen gått in, <b style="color:var(--cream)">sett från skytten</b>, enligt SHL:s bedömning. Randiga rutor (mitten och uppe i mitten) använder SHL inte. Siffran i rutan är antal insläppta mål där. Vit ram = klart fler mål där än SHL-snittet.</p>
+    <p class="lead"><a href="../malvakter/" style="color:var(--sun);font-weight:600">Se var de släpper in och jämför med alla SHL:s målvakter →</a></p>
     <div class="box2">${gkBox(H)}${gkBox(O)}</div></section>`;
 
   // 6. Skyttarna

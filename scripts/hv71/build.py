@@ -225,6 +225,39 @@ def check_score(g):
     g['ot'] = so or any(period(e.get('p')) == 4 for e in reg)
 
 
+def write_goalies(out, goalies_all, net, hv, path):
+    """Alla målvakter i SHL den här säsongen: räddningar, xG +/− (totalt, 5 mot 5, boxplay) och var i kassen."""
+    names = {r['uuid']: r['name'] for r in out['table']}
+    rows = []
+    for team, gks in goalies_all.items():
+        for pid, g in gks.items():
+            if not g['sa']:
+                continue
+            st = g.get('st', {})
+            nt = net['gk'].get(pid)
+            rows.append({'pid': pid, 'name': g['name'], 'team': names.get(team, ''), 'tid': team, 'hv': team == hv,
+                         'gp': len(g['games']), 'sa': g['sa'], 'ga': g['ga'],
+                         'svp': r(100 * (g['sa'] - g['ga']) / g['sa'], 1), 'gsax': r(g['xga'] - g['ga'], 1),
+                         'gsax5': r(st['5v5'][1] - st['5v5'][0], 1) if '5v5' in st else None,
+                         'gsaxbp': r(st['bp'][1] - st['bp'][0], 1) if 'bp' in st else None,
+                         'net': {'n': nt['n'], 'x': nt['x']} if nt else None})
+    rows.sort(key=lambda x: -x['gp'])
+    up = (out['hv'].get('upcoming') or [None])[0]
+    data = {'season': out['season'], 'rows': rows, 'net_league': net['league'],
+            'next': {'tid': up['opp_uuid'], 'opp': up['opp'], 'iso': up['iso'], 'home': up['home']} if up else None}
+    try:
+        with open(path, encoding='utf-8') as f:
+            old = json.load(f)
+        if {k: v for k, v in old.items() if k != 'updated'} == json.loads(json.dumps(data)):
+            return
+    except Exception:  # noqa: BLE001
+        pass
+    data['updated'] = out['updated']
+    with open(path, 'w', encoding='utf-8') as f:
+        json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
+    log(f'Målvaktssidan: {len(rows)} målvakter')
+
+
 def load_games(season, games, with_teamstats):
     """Hämtar play-by-play för spelade matcher; sparade matcher läses från cachen."""
     cdir = os.path.join(ROOT, CONFIG['cache_dir'], season['code'])
@@ -1334,6 +1367,12 @@ def main():
         matchup.run(out, ctx, os.path.join(ROOT, 'data', 'posts.json'), log)
     except Exception as e:  # noqa: BLE001  (statistiken ska uppdateras även om inlägget strular)
         log('Inför-inlägget kunde inte skapas:', type(e).__name__, e)
+
+    # --- Målvaktssidan: data/hv71/goalies.json (alla SHL:s målvakter, hela säsongen)
+    try:
+        write_goalies(out, goalies_all, net, hv, os.path.join(ROOT, 'data', 'hv71', 'goalies.json'))
+    except Exception as e:  # noqa: BLE001
+        log('Målvaktssidan kunde inte byggas:', type(e).__name__, e)
 
     # --- Spelarsidan: data/hv71/players.json (istid, ixG, mål på isen, målvakter per match)
     try:
