@@ -248,10 +248,10 @@ const CONFIG = {
   // Taggarna som syns i menyn. Alla andra taggar fungerar också, de syns bara inte i menyn.
   menu: ['Teknik','Prints','Hemautomation'],
   menuChip: 'HV71',              // den lilla knappen längst till höger
-  menuChipUrl: 'hv71/',          // vart den knappen leder (HV71 i siffror). Tomt = taggsidan
+  menuChipUrl: 'hv71/',          // vart den knappen leder (Håve-data). Tomt = taggsidan
   // Genvägsknapparna under texten på startsidan
   shortcuts: [
-    {text:'HV71',        url:'hv71/',                          theme:'hv'},
+    {text:'Håve-data',   url:'hv71/',                          theme:'hv'},
     {text:'Eksjö Väder', url:'https://vader.henrikb.se',     theme:'vader'},
     {text:'Fågelkollen', url:'https://fagelkollen.henrikb.se', theme:'fagel'}
   ],
@@ -357,10 +357,10 @@ function viewHome(posts){
   </div>
 
   <a class="hvcard" href="hv71/" id="hvcard">
-    <span class="hvc-top"><span class="hvc-logo">${ICONS.hv}</span><span><span class="hvc-beta">Beta</span><b class="hvc-title">HV71 i siffror</b></span></span>
-    <span class="hvc-lead">Statistik och analys av varje HV71-match, framräknad ur SHL:s matchstatistik. Live under matcherna.</span>
+    <span class="hvc-top"><span class="hvc-logo">${ICONS.hv}</span><span><span class="hvc-beta">Beta</span><b class="hvc-title">Håve-data</b></span></span>
+    <span class="hvc-lead">HV71:s matcher i siffror: före, under och efter. Framräknat ur SHL:s egen matchstatistik.</span>
     <span class="hvc-rows" id="hvrows"></span>
-    <span class="hvc-go">Öppna HV71 i siffror →</span>
+    <span class="hvc-go">Öppna Håve-data →</span>
   </a>
 
   <section class="block" aria-labelledby="h-senaste">
@@ -381,7 +381,7 @@ function viewTag(posts,tag){
   const intro=Object.entries(CONFIG.intros).find(([k])=>same(k,tag));
   const projects=hits.filter(p=>p.kind==='projekt'), list=hits.filter(p=>p.kind!=='projekt');
   document.title=name+' – henrikb.se';
-  const stats=same(tag,'HV71')?`<a class="statlink" href="hv71/"><span><b>HV71 i siffror</b><br>xG, skottkarta, form och prognos. Uppdateras efter varje match.</span><span aria-hidden="true">→</span></a>`:'';
+  const stats=same(tag,'HV71')?`<a class="statlink" href="hv71/"><span><b>Håve-data</b><br>xG, skottkarta, form och prognos. Uppdateras efter varje match.</span><span aria-hidden="true">→</span></a>`:'';
   return `<div class="pagehead"><h1>${esc(name)}</h1>${intro?`<p>${esc(intro[1])}</p>`:''}${stats}</div>
     <section class="block">${feed(list)}</section>
     ${projects.length?`<section class="block"><h2>Projekt</h2>${projectList(projects)}</section>`:''}`;
@@ -409,7 +409,7 @@ function viewNotFound(){
 }
 
 
-/* HV71 i siffror-kortet på startsidan: senaste och nästa match, eller LIVE */
+/* Håve-data-kortet på startsidan: senaste och nästa match, eller LIVE */
 async function fillHv(){
   const host=$('hvrows'); if(!host)return;
   const get=u=>fetch(u+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
