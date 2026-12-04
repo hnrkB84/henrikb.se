@@ -107,6 +107,18 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px;display:flex;justify
   .card svg{width:46px;height:46px;margin-bottom:8px}
   .hero p{font-size:17px}
 }
+.tag{font:400 20px/1.4 var(--serif)!important;color:var(--cream)!important;margin:0 0 16px!important}
+.phases{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 14px;max-width:760px}
+.ph{display:block;background:var(--raise);border-radius:12px;padding:12px 14px;text-decoration:none;border:1px solid transparent}
+.ph:hover{border-color:var(--sun)}
+.ph b{display:block;color:var(--sun);font-size:15.5px;margin-bottom:3px}
+.ph span{color:var(--sage);font-size:14.5px;line-height:1.4}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.chips a{font:600 14px/1 var(--sans);text-decoration:none;color:var(--cream);border:1px solid var(--line);border-radius:999px;padding:9px 13px}
+.chips a:hover{border-color:var(--sun);color:var(--sun)}
+.testline{font-size:15px!important}
+.testline a{color:var(--sun);font-weight:600;white-space:nowrap}
+@media (max-width:640px){.phases{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -119,8 +131,14 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px;display:flex;justify
   <div class="hero">
     <span class="beta">Beta</span>
     <h1>HV71 i siffror</h1>
-    <p>Statistik och analys av <b>HV71:s matcher</b> den här säsongen. Allt räknas fram automatiskt ur <b>SHL:s egen matchstatistik</b>: varje skott, mål och utvisning.</p>
-    <p>Siffrorna uppdateras efter varje match, och under matcherna efter varje period. Inget skrivs för hand.</p>
+    <p class="tag">HV71:s matcher i siffror: före, under och efter.</p>
+    <div class="phases">
+      <a class="ph" href="infor/"><b>Före matchen</b><span>Lagen sida vid sida, formen och målvakterna.</span></a>
+      <a class="ph" href="live/"><b>Under matchen</b><span>Skottkartan och siffrorna efter varje period.</span></a>
+      <a class="ph" href="live/"><b>Efter matchen</b><span>Vad som hände och vad det betydde.</span></a>
+    </div>
+    <div class="chips"><a href="malvakter/">Var i kassen</a><a href="skott/">Skottkartan</a><a href="live/">Vinstchansen live</a><a href="laget/#tur">Tur eller skicklighet</a><a href="xg/">Vår xG-modell</a></div>
+    <p class="testline">Ett testprojekt. All data kommer från SHL:s egen matchstatistik. <a href="om/">Om projektet →</a></p>
     <p class="stamp" id="stamp"></p>
   </div>
 
@@ -187,26 +205,6 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px;display:flex;justify
     <h2>Inläggen</h2>
     <p class="lead">Till varje match skrivs tre inlägg automatiskt: <b style="color:var(--cream)">inför</b> (vad siffrorna säger om motståndet), <b style="color:var(--cream)">LIVE</b> (uppdateras efter varje period) och <b style="color:var(--cream)">efter</b> (vad som hände och vad det betydde).</p>
     <div class="posts"><a class="btn" href="../?t=HV71">Alla HV71-inlägg →</a></div>
-  </section>
-
-  <section>
-    <h2>Tre ord som återkommer</h2>
-    <p class="lead">Det mesta på sidorna bygger på de här tre. Varje del har dessutom en egen ordlista.</p>
-    <dl class="words">
-      <div class="word"><dt>Chanser (xG, förväntade mål)</dt><dd>Varje skott får en chans att bli mål utifrån var det kom ifrån, vinkeln, om det var en retur och om laget var fler på isen. 0,25 betyder att ett sådant skott går in ungefär var fjärde gång. Summan är hur många mål chanserna brukar bli. <a href="xg/" style="color:var(--sun)">Så fungerar vår xG-modell →</a></dd></div>
-      <div class="word"><dt>Om samma chanser spelas om</dt><dd>Vad som händer om exakt samma chanser spelas om många gånger. Visar om resultatet följer chanserna. Avslut och målvaktsspel räknas inte in, så en skillnad är inte alltid tur.</dd></div>
-      <div class="word"><dt>Förväntade poäng</dt><dd>Hur många poäng HV71 brukar få med de chanser laget skapat och släppt till. Jämförs med de verkliga poängen. Är skillnaden större än slumpen förklarar sägs det, men den kan också bero på avslut eller målvaktsspel.</dd></div>
-    </dl>
-  </section>
-
-  <section>
-    <h2>Bra att veta</h2>
-    <div class="facts">
-      <div class="fact"><h3>Varifrån kommer siffrorna?</h3><p>Från SHL:s egen matchstatistik: varje skott med position, mål, utvisningar, målvaktsbyten, istid och tekningar. Hela ligans matcher används, så att HV71 alltid jämförs med resten av SHL.</p></div>
-      <div class="fact"><h3>Vad säger bedömningarna?</h3><p>Allt bygger på den statistik som finns tillgänglig. Siffrorna visar vad som brukar hända med sådana chanser, inte vad som kommer att hända. När skillnader kan bero på slumpen sägs det. Vissa saker går inte att mäta, till exempel vilka som är på isen vid ett vanligt skott, eftersom SHL inte redovisar det.</p></div>
-      <div class="fact"><h3>Det här är en beta</h3><p>Målet är bättre statistik om HV71 än den som finns i dag. Sidorna byggs vidare, och fel kan förekomma. Ser du något som verkar konstigt? <a href="mailto:hnrkB84@outlook.com">Mejla mig</a>.</p></div>
-      <div class="fact"><h3>Hur räknas det?</h3><p>Metoderna förklaras längst ner på <a href="laget/#metod">lagsidan</a>. Det är inte officiell SHL-statistik.</p></div>
-    </div>
   </section>
 
   <footer>
