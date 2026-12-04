@@ -422,9 +422,16 @@ def run(B, ctx, out, log):
         sk_out.append(row)
     sk_out.sort(key=lambda s: -sum(x[1] for x in s['log']))
     gk_out = sorted(goalies.values(), key=lambda k: -sum(x[1] for x in k['log']))
+    # Var i kassen (hela säsongen): målsektion 1–9 sett från skytten + x = ur position/tom kasse
+    NET = ctx.get('net') or {}
+    for row, key in [(r_, 'sh') for r_ in sk_out] + [(r_, 'gk') for r_ in gk_out]:
+        rec = {str(k): v for k, v in NET.get(key, {}).items()}.get(str(row['pid']))
+        if rec:
+            row['net'] = {'n': rec['n'], 'x': rec['x']}
     res = {
         'updated': out['updated'], 'season': out['season'], 'team': out['team'],
         'games': games, 'skaters': sk_out, 'goalies': gk_out, 'missing_games': missing,
+        'net_league': NET.get('league'),
         'league': {'games': len(pdata), 'eb': ebo, 'top': top, 'fo': fo, 'mu': {k: {kk: round(vv, 4) for kk, vv in v.items()} for k, v in mu.items()},
                    'ref': ref, 'prior': {'min': PRIOR_MIN, 'shots': PRIOR_SHOTS, 'goals': PRIOR_GOALS},
                    'min_toi': MIN_TOI // 60, 'min_sog_gk': MIN_SOG_GK},

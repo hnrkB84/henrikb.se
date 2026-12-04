@@ -108,14 +108,17 @@ def compute(out, ctx, up):
             gl = next((g for g in ctx['goalies'][t].values() if g['name'] == st['name']), None)
             gk = {'name': st['name'], 'svp': round(100 * (gl['sa'] - gl['ga']) / gl['sa'], 1) if gl and gl['sa'] else None,
                   'gsax': round(gl['xga'] - gl['ga'], 1) if gl and gl['sa'] else None, 'gp': len(gl['games']) if gl else None}
-        top = sorted(ctx['players'][t].values(), key=lambda x: -x['ixg'])[:3]
+        top = sorted(ctx['players'][t].items(), key=lambda x: -x[1]['ixg'])[:3]
+        NET = ctx.get('net') or {}
+        netof = lambda key, pid: {k: NET[key][pid][k] for k in ('n', 'x')} if pid in NET.get(key, {}) else None  # noqa: E731
         gk_items = [(pid, g) for pid, g in ctx['goalies'][t].items() if g['sa']]
         gks = [g for _, g in gk_items]
         is_last = lambda pid, g: bool(st) and (pid == st.get('pid') if st.get('pid') else g['name'] == st['name'])  # noqa: E731
         goalies = sorted([{'name': g['name'], 'gp': len(g['games']), 'svp': round(100 * (g['sa'] - g['ga']) / g['sa'], 1),
                            'gsax': round(g['xga'] - g['ga'], 1), 'last': is_last(pid, g),
                            'gsax5': round(g['st']['5v5'][1] - g['st']['5v5'][0], 1) if '5v5' in g.get('st', {}) else None,
-                           'gsaxbp': round(g['st']['bp'][1] - g['st']['bp'][0], 1) if 'bp' in g.get('st', {}) else None}
+                           'gsaxbp': round(g['st']['bp'][1] - g['st']['bp'][0], 1) if 'bp' in g.get('st', {}) else None,
+                           'net': netof('gk', pid)}
                           for pid, g in gk_items],
                          key=lambda x: (-x['gp'], x['name']))
         sa, ga, xga = (sum(g[k] for g in gks) for k in ('sa', 'ga', 'xga'))
@@ -123,7 +126,7 @@ def compute(out, ctx, up):
         gk_total = {'svp': round(100 * (sa - ga) / sa, 1), 'gsax': round(xga - ga, 1), 'gsax5': tot('5v5'), 'gsaxbp': tot('bp')} if sa else None
         return {'goalies': goalies, 'gk_total': gk_total, 'name': 'HV71' if t == hv else r['name'], 'pos': r['pos'], 'pts': r['pts'], 'gp': r['gp'],
                 'form': {'n': f['n'], 'w': f['w'], 'xgp': None if f['xgp'] is None else round(f['xgp'], 1), 'seq': seq} if f else None,
-                'goalie': gk, 'shooters': [{'name': x['name'], 'g': x['g'], 'ixg': round(x['ixg'], 1)} for x in top]}
+                'goalie': gk, 'shooters': [{'name': x['name'], 'g': x['g'], 'ixg': round(x['ixg'], 1), 'net': netof('sh', pid)} for pid, x in top]}
 
     # Raderna i "Lagen mot varandra": [nyckel, rubrik, förklaring, högre är bättre, decimaler, enhet]
     spec = [('_ppg', 'Poäng per match', 'Tre för vinst, två för vinst efter övertid eller straffar, en för förlust efter övertid eller straffar.', True, 2, ''),
@@ -145,6 +148,7 @@ def compute(out, ctx, up):
     return {'game': up['uuid'], 'home': up['home'], 'opp': on, 'iso': up['iso'], 'when': when_txt,
             'p_win': round(up['p_win'], 3), 'p_ot': round(up['p_ot'], 3), 'xg': [round(up['xg_hv'], 2), round(up['xg_opp'], 2)],
             'teams': [team(H, hv), team(O, opp)], 'rows': rows, 'h2h': h2h,
+            'net_league': (ctx.get('net') or {}).get('league'),
             'keys': keys_text(H, O, on, gk_all[hv], gk_all[opp], fo, mean), 'read': read_text(up['p_win'], on),
             'updated': dt.datetime.now(dt.timezone.utc).isoformat(timespec='minutes')}
 

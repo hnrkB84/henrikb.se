@@ -351,6 +351,13 @@ details.more>summary{background:var(--raise);border-radius:12px;padding:14px 18p
 .crumb{display:inline-block;font-size:14px;color:var(--sage);text-decoration:none;margin:0 0 10px}.crumb:hover{color:var(--cream)}
 .scope{font-size:14px;color:var(--sage);margin:0 0 12px;padding:6px 10px;border-left:3px solid var(--sun);background:rgba(252,210,19,.05);border-radius:0 6px 6px 0}
 .scope b{color:var(--cream)}
+.net{margin:10px 0 4px}
+.netsvg{width:100%;max-width:340px;display:block;margin:0 auto}
+.netsvg.sm{max-width:180px;margin:4px 0 0}
+.nett{font-weight:600;font-size:14px;margin-bottom:4px;color:var(--cream)}
+.netlead{font-size:14.5px;color:var(--cream);margin-top:8px;line-height:1.45}
+.netn{font-size:12.5px;color:var(--sage);margin-top:3px;line-height:1.4}
+.net.sm .netn{font-size:12px}
 </style>
 </head>
 <body>
@@ -385,6 +392,48 @@ details.more>summary{background:var(--raise);border-radius:12px;padding:14px 18p
 <div class="tip" id="tip" role="status" aria-live="polite"></div>
 
 <script>
+/* ===== Var i kassen: SHL:s målsektion sett från skytten =====
+   n = antal mål per sektion 1–9 (index 0–8): 7 8 9 uppe, 4 5 6 mitten, 1 2 3 nere.
+   SHL använder aldrig 5 och 8. x = mål där målvakten var ur position eller kassen tom (räknas inte). */
+const NET_ROWS = [[7, 8, 9], [4, 5, 6], [1, 2, 3]];
+const NET_UNUSED = new Set([5, 8]);
+const NET_NAME = {7: 'uppe till vänster', 9: 'uppe till höger', 4: 'i mitten till vänster', 6: 'i mitten till höger',
+  1: 'nere till vänster', 2: 'nere i mitten', 3: 'nere till höger'};
+function netGrid(net, league, opt = {}) {
+  if (!net) return '';
+  const n = net.n, tot = n.reduce((a, b) => a + b, 0);
+  const ltot = league ? league.reduce((a, b) => a + b, 0) : 0;
+  const W = opt.small ? 150 : 300, H = Math.round(W * 0.62), pad = W * 0.05, cw = (W - 2 * pad) / 3, ch = (H - pad) / 3;
+  const mx = Math.max(1, ...n);
+  let g = '', marks = [];
+  NET_ROWS.forEach((row, ri) => row.forEach((sec, ci) => {
+    const x = pad + ci * cw, y = pad + ri * ch, k = n[sec - 1];
+    if (NET_UNUSED.has(sec)) {
+      g += `<rect x="${x + 1}" y="${y + 1}" width="${cw - 2}" height="${ch - 2}" rx="3" fill="url(#hatch)" opacity=".5"/>`;
+      return;
+    }
+    const share = tot ? k / tot : 0, ls = ltot ? league[sec - 1] / ltot : 0;
+    const hot = tot && k >= 3 && share - ls >= 0.10;
+    if (hot) marks.push(sec);
+    g += `<rect x="${x + 1}" y="${y + 1}" width="${cw - 2}" height="${ch - 2}" rx="3" fill="rgba(252,210,19,${(0.08 + 0.8 * k / mx).toFixed(2)})"${hot ? ' stroke="#F4F6FA" stroke-width="2.5"' : ''}/>`;
+    g += `<text x="${x + cw / 2}" y="${y + ch / 2 + (opt.small ? 5 : 2)}" text-anchor="middle" style="font:600 ${opt.small ? 14 : 20}px var(--sans);fill:${k / mx > 0.55 ? '#0B1E3D' : '#F4F6FA'}">${k}</text>`;
+    if (!opt.small && tot) g += `<text x="${x + cw / 2}" y="${y + ch / 2 + 19}" text-anchor="middle" style="font:500 12px var(--sans);fill:${k / mx > 0.55 ? '#0B1E3D' : '#A9B6CC'}">${Math.round(100 * share)} %</text>`;
+  }));
+  // målramen: stolpar och ribba
+  const frame = `<path d="M${pad - 3},${H} V${pad - 3} H${W - pad + 3} V${H}" fill="none" stroke="#E5484D" stroke-width="${opt.small ? 3 : 5}" stroke-linejoin="round"/>
+    <line x1="0" x2="${W}" y1="${H - 0.5}" y2="${H - 0.5}" stroke="rgba(244,246,250,.35)"/>`;
+  const defs = `<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="rgba(169,182,204,.35)" stroke-width="2"/></pattern></defs>`;
+  const svg = `<svg viewBox="0 0 ${W} ${H + 2}" class="netsvg${opt.small ? ' sm' : ''}" role="img" aria-label="Var målen gått in, sett från skytten">${defs}${g}${frame}</svg>`;
+  let txt = `Bygger på ${tot} mål`;
+  if (net.x) txt += ` · ${net.x} med målvakten ur position räknas inte`;
+  let lead = '';
+  if (!opt.small && tot) {
+    const best = [1, 2, 3, 4, 6, 7, 9].reduce((a, b) => n[b - 1] > n[a - 1] ? b : a, 7);
+    lead = `<div class="netlead">${opt.verb || 'Flest mål'} ${NET_NAME[best]} (${n[best - 1]} av ${tot}).${marks.length ? ` Vit ram = klart mer än SHL-snittet där.` : ''}</div>`;
+  }
+  return `<div class="net${opt.small ? ' sm' : ''}">${opt.title ? `<div class="nett">${opt.title}</div>` : ''}${svg}${lead}<div class="netn">${txt}</div></div>`;
+}
+
 /* ===================== CONFIG ===================== */
 const CONFIG = {
   dataUrl: '../../data/hv71/players.json',
@@ -973,12 +1022,14 @@ function secMalvakter(idx, set) {
       ${x.ok && x.sa && ready(EB.G.sv) ? rankBar('Räddningar mot förväntat', rankOf(EB.G.rank, ebPost(EB.G.sv, 100 * (x.xga - x.ga) / x.sa, 1e4 * x.v / (x.sa * x.sa))), `bland SHL:s ${EB.G.sv.n} målvakter med minst ${CONFIG.minShotsGk} skott emot`) : ''}
       <span class="prow"><span class="pl">Insläppta</span><span>${txt}</span></span>
       ${x.ok ? '' : `<span class="lownote">Under ${CONFIG.minShotsGk} skott emot – ingen placering</span>`}
+      ${x.s.net ? netGrid(x.s.net, P.net_league, {small: true, title: 'Var han släppt in mål, hela säsongen'}) : ''}
     </div>`;
   }).join('');
   const ok = rs.filter(r => r.ok);
   const gs = TOP.G.sv;
   const txt = `"Förväntat" är vad en snittmålvakt i SHL hade räddat på exakt samma skott. SHL-snittet är ${nf(gs.avg, 1)} %${gs.best ? `, bäst är ${esc(gs.best.name)} (${esc(gs.best.team)}) med ${nf(gs.best.v, 1)} %` : ''}.`;
   return `<section class="part" id="malvakter"><h2><span class="secnum">6</span>Målvakter</h2>
+    <p class="lead">Rutnätet visar var målen gått in, <b style="color:var(--cream)">sett från skytten</b>, enligt SHL:s bedömning. Randiga rutor (mitten och uppe i mitten) använder SHL inte. Vit ram = klart fler mål där än SHL-snittet. Gäller hela säsongen.</p>
     <div class="pgrid">${cards}</div>
     ${idx.length > 1 ? `<h3>Räddade mål över förväntat, säsongen i följd</h3><div class="chart" id="gkchart"></div>` : ''}
     ${readit(txt)}</section>`;
@@ -1073,7 +1124,8 @@ function openPlayer(pid) {
     <h3>Målchanser match för match</h3><div class="chart" id="pXg"></div>
     <p class="readit"><b>Så läser du det:</b> Prickarna är enskilda matcher, linjen snittet för de senaste fem. Stiger linjen skjuter han mer eller får bättre chanser.</p>
     <h3>Mål och förväntade mål, säsongen i följd</h3><div class="chart" id="pGoals"></div>
-    <p class="readit"><b>Så läser du det:</b> Ligger målen (ljus linje) över förväntat (guld) har han gjort fler mål än chanserna säger. Ett glapp på några mål är vanligt och jämnar ofta ut sig.</p>
+    <p class="readit"><b>Så läser du det:</b> Ligger målen (ljus linje) över förväntat (guld) har han gjort fler mål än chanserna säger. Ett glapp på några mål är vanligt. Det kan vara otur, men också avsluten.</p>
+    ${s.net && s.net.n.some(v => v) ? `<h3>Var han sätter sina mål, hela säsongen</h3>${netGrid(s.net, P.net_league, {verb: 'Flest mål'})}<p class="readit"><b>Så läser du det:</b> Rutnätet visar var målen gått in, <b style="color:var(--cream)">sett från skytten</b>, enligt SHL:s bedömning. Randiga rutor (mitten och uppe i mitten) använder SHL inte. Vit ram = klart mer än SHL-snittet i den rutan.</p>` : ''}
     <h3>Matcherna</h3><div class="tablewrap"><table><thead><tr><th>Match</th><th>Istid</th><th class="hide-s">Femma</th><th>Poäng</th><th>Skott</th><th>ixG</th><th title="5 mot 5, med honom på isen">Mål på isen</th></tr></thead><tbody>${logRows}</tbody></table></div>`;
   $('pToi').innerHTML = lineSvg([
     {name: 'Istid i matchen', col: css('--c-hv'), dash: '', pts: toiPts, dots: true},

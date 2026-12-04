@@ -387,7 +387,7 @@ def build_attempts(g):
         a = {'side': side, 'p': e['p'], 'T': T, 'goal': is_goal, 'blocked': blocked, 'on_goal': on_goal,
              'st': st, 'en': en or bool(e.get('en')), 'ps': e.get('ps', False), 'reb': rebound,
              'pid': e.get('pid'), 'pn': e.get('pn'), 'gk': g_against, 'as': e.get('as', []),
-             'has_loc': has_loc}
+             'has_loc': has_loc, 'sec': sec}
         if has_loc:
             d = max(math.hypot(x, y) / 10.0, 0.3)
             ang = math.degrees(math.atan2(abs(y), x))   # 0 = rakt framifrån, >90 = bakom mållinjen
@@ -924,6 +924,9 @@ def main():
     team_games = {t: [] for t in teams}      # matchlogg per lag (för form och inför-matcher)
     players_all = {t: {} for t in teams}     # skyttar per lag
     goalies_all = {t: {} for t in teams}     # målvakter per lag
+    # Var i kassen: SHL:s målsektion sett från skytten (7 8 9 uppe, 4 5 6 mitten, 1 2 3 nere).
+    # 10, 51, 52 = målvakten ur position eller tom kasse – räknas som "x" och visas inte i rutnätet.
+    net = {'league': [0] * 9, 'gk': {}, 'sh': {}, 'team': {t: {'for': [0] * 9, 'ag': [0] * 9, 'xf': 0, 'xa': 0} for t in teams}}
     starters = {}                            # senaste startmålvakt per lag
 
     for g in played:
@@ -1023,6 +1026,24 @@ def main():
         for a in att:
             team = H if a['side'] == 'h' else A
             dteam = A if a['side'] == 'h' else H
+            if a['goal'] and not a['en'] and not a['ps']:
+                sec = a.get('sec')
+                ok = isinstance(sec, int) and 1 <= sec <= 9
+                gk = a['gk'] if a['gk'] and a['gk'][0] != '?' else None
+                if ok:
+                    net['league'][sec - 1] += 1
+                    net['team'][team]['for'][sec - 1] += 1
+                    net['team'][dteam]['ag'][sec - 1] += 1
+                else:
+                    net['team'][team]['xf'] += 1
+                    net['team'][dteam]['xa'] += 1
+                for key, pid, nm in (('sh', a['pid'], a['pn']), ('gk', gk and gk[0], gk and gk[1])):
+                    if pid:
+                        rec = net[key].setdefault(pid, {'name': nm, 'n': [0] * 9, 'x': 0})
+                        if ok:
+                            rec['n'][sec - 1] += 1
+                        else:
+                            rec['x'] += 1
             if a['pid']:
                 pl = players_all[team].setdefault(a['pid'], {'name': a['pn'], 'g': 0, 'a': 0, 'ixg': 0.0, 'sog': 0, 'games': set()})
                 pl['ixg'] += a['xg']
@@ -1287,6 +1308,7 @@ def main():
         'ratings': {'home_adv': r(math.exp(b[1]), 3), 'mu': r(math.exp(b[0]), 3), 'prior_sd': CONFIG['prior_sd'],
                     'goal_weight': CONFIG['goal_weight']},
         'table': table, 'shotzones': shotzones,
+        'net': {'league': net['league'], 'hv': net['team'][hv]},
         'hv': {
             'summary': summary, 'games': hv_games, 'rolling': rolling, 'upcoming': upcoming,
             'players': pl_out, 'goalies': gk_out, 'events': events, 'names': names, 'pens': pens,
@@ -1308,7 +1330,7 @@ def main():
     try:
         import matchup
         ctx = {'team_games': team_games, 'players': players_all, 'goalies': goalies_all, 'starters': starters,
-               'teams_ref': teams_ref, 'hv': hv}
+               'teams_ref': teams_ref, 'hv': hv, 'net': net}
         matchup.run(out, ctx, os.path.join(ROOT, 'data', 'posts.json'), log)
     except Exception as e:  # noqa: BLE001  (statistiken ska uppdateras även om inlägget strular)
         log('Inför-inlägget kunde inte skapas:', type(e).__name__, e)
@@ -1316,7 +1338,7 @@ def main():
     # --- Spelarsidan: data/hv71/players.json (istid, ixG, mål på isen, målvakter per match)
     try:
         import players as players_mod
-        players_mod.run(sys.modules[__name__], {'season_code': cur['code'], 'games': hv_ctx_games,
+        players_mod.run(sys.modules[__name__], {'season_code': cur['code'], 'games': hv_ctx_games, 'net': net,
                                                      'league': [{'g': g, 'att': att_by_game[g['uuid']]} for g in played if g['uuid'] in att_by_game]}, out, log)
     except Exception as e:  # noqa: BLE001  (statistiksidan ska uppdateras även om spelarsidan strular)
         log('Spelarsidan kunde inte byggas:', type(e).__name__, e)
