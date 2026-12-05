@@ -1,5 +1,20 @@
 [
   {
+    "id": "hv71-match-zyt3yj9ebd",
+    "kind": "inlagg",
+    "tags": [
+      "HV71"
+    ],
+    "title": "LIVE: Färjestad–HV71, nedsläpp 18.00",
+    "date": "2026-12-05",
+    "text": "HV71 möter Färjestad borta i kväll, nedsläpp kl. 18.00. Statistiken laddas efter varje period, och en hel sammanfattning kommer när matchen är slut.\n\n**[Följ matchen på live-sidan: skottkartan, perioderna och alla siffror →](https://henrikb.se/hv71/live/)**\n\nFöre matchen vinner HV71 i 30 % av fallen. Hela genomgången av motståndet finns på [inför-sidan](https://henrikb.se/hv71/infor/).",
+    "auto": {
+      "game": "zyt3yj9ebd",
+      "stage": "pre",
+      "hash": "5a2cafb63c55"
+    }
+  },
+  {
     "id": "hv71-infor-zyt3yj9ebd",
     "kind": "inlagg",
     "tags": [
