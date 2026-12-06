@@ -1,5 +1,24 @@
 [
   {
+    "id": "hv71-infor-zzvh3mzag0",
+    "kind": "inlagg",
+    "tags": [
+      "HV71"
+    ],
+    "title": "Inför HV71–Brynäs",
+    "date": "2026-12-06",
+    "text": "HV71 tar emot Brynäs torsdag 17 december kl. 19.00. Det är jämnt: HV71 vinner i 47 % av fallen enligt modellen.\n\n**[Se hela genomgången: lagen mot varandra, formen, målvakterna och skyttarna →](https://henrikb.se/hv71/infor/)**\n\n## Var matchen avgörs\n- HV71 har gjort färre mål och släppt in fler än chanserna säger (PDO 96,4). Det kan vara otur, men också svaga avslut eller svagt målvaktsspel.\n- HV71:s boxplay (83,3 %) står pall mot Brynäs powerplay (23,5 %), så utvisningar är inte det farligaste i den här matchen.\n\nDet här är jämnt på papperet. HV71 vinner ungefär fem av tio sådana matcher, så dagsformen avgör.\n\n*Siffrorna är automatiskt framräknade ur SHL:s matchdata. Under matchen: följ den på [Matchen](https://henrikb.se/hv71/live/).*",
+    "auto": {
+      "game": "zzvh3mzag0",
+      "sig": [
+        22,
+        22
+      ],
+      "v": 3,
+      "hash": "1000a152ca8f"
+    }
+  },
+  {
     "id": "hv71-match-zyt3yj9ebd",
     "kind": "inlagg",
     "tags": [
