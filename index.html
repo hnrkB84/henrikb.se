@@ -129,6 +129,9 @@ html.hv nav a.chip[aria-current="page"]{background:var(--sun);color:#0B1E3D;bord
 .feed li.hv .cat{color:#FCD213}
 .feed li.hv p,.feed li.hv .meta{color:#A9B6CC}
 .feed li.hv a:hover h3{color:#FCD213}
+/* HV71-inlägg färgkodas efter typ: Inför blå, Live röd, Efter gul, Analys grön */
+.feed li.hv a{box-shadow:inset 4px 0 0 var(--k,#FCD213)}
+.kind{display:inline-block;font:700 11.5px/1 var(--sans);letter-spacing:.07em;text-transform:uppercase;color:#0B1E3D;background:var(--k,#FCD213);border-radius:999px;padding:4px 8px;align-self:center}
 html.hv .feed li.hv{padding:0}
 html.hv .feed li.hv a{background:none;box-shadow:none;margin:0;padding:22px 0;border-radius:0}
 
@@ -321,12 +324,20 @@ function tagLine(p){
   const t=tagsOf(p);
   return t.length?`<span class="cat">${t.map(esc).join(', ')}</span>`:'';
 }
+// Vilken sorts HV71-inlägg: inför, live, efter eller analys (allt som skrivs för hand)
+const HVKINDS={infor:['Inför','#5A8AD6'],live:['Live','#E5484D'],efter:['Efter','#FCD213'],analys:['Analys','#4CC38A']};
+function hvKind(p){
+  if(/^hv71-infor-/.test(p.id))return 'infor';
+  if(/^hv71-match-/.test(p.id))return p.auto&&p.auto.stage&&p.auto.stage!=='final'?'live':'efter';
+  return 'analys';
+}
 function feedItem(p){
   const img=p.image?`<img src="${esc(p.image)}" alt="" loading="lazy">`:'';
   const hv=tagsOf(p).some(t=>same(t,'HV71'));
-  return `<li${hv?' class="hv"':''}><a href="?p=${encodeURIComponent(p.id)}"${img?'':' class="noimg"'}>
+  const k=hv?HVKINDS[hvKind(p)]:null;
+  return `<li${hv?` class="hv" style="--k:${k[1]}"`:''}><a href="?p=${encodeURIComponent(p.id)}"${img?'':' class="noimg"'}>
     <div>
-      <div class="meta">${tagLine(p)}<time datetime="${esc(p.date)}">${niceDate(p.date)}</time></div>
+      <div class="meta">${k?`<span class="kind">${k[0]}</span>`:''}${tagLine(p)}<time datetime="${esc(p.date)}">${niceDate(p.date)}</time></div>
       <h3>${esc(p.title)}</h3>
       <p>${esc(plain(p.text))}</p>
     </div>${img}</a></li>`;

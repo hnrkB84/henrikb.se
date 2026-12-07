@@ -119,6 +119,19 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px;display:flex;justify
 .testline{font-size:15px!important}
 .testline a{color:var(--sun);font-weight:600;white-space:nowrap}
 @media (max-width:640px){.phases{grid-template-columns:1fr}}
+
+/* Inläggen, färgkodade: Inför blå, Live röd, Efter gul, Analys grön */
+.kfilter{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.kfilter button{font:600 14px/1 var(--sans);color:var(--cream);background:none;border:1px solid var(--line);border-radius:999px;padding:9px 13px;cursor:pointer;display:flex;align-items:center;gap:7px}
+.kfilter button[data-k]:not([data-k=""])::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--k)}
+.kfilter button[aria-pressed="true"]{background:var(--cream);color:var(--night);border-color:var(--cream)}
+.plist{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:10px}
+.plist a{display:block;background:var(--raise);border-radius:12px;padding:14px 18px 14px 20px;text-decoration:none;box-shadow:inset 5px 0 0 var(--k);border:1px solid transparent}
+.plist a:hover{border-color:var(--k)}
+.plist .pm{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--sage);margin-bottom:5px}
+.plist .kind{font:700 11.5px/1 var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--night);background:var(--k);border-radius:999px;padding:4px 8px}
+.plist h3{font:600 19px/1.3 var(--serif);margin:0}
+.pempty{color:var(--sage)}
 </style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="cd0d06e6-f0ce-4983-b0c0-fe91c9c150b5"></script>
 </head>
@@ -145,6 +158,19 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px;display:flex;justify
 
   <a class="live" id="live" href="live/" hidden></a>
   <div class="mcards" id="mcards"></div>
+
+  <section id="inlagg">
+    <h2>Inläggen</h2>
+    <p class="lead">Till varje match skrivs inlägg automatiskt. Färgen visar vilken sort det är.</p>
+    <div class="kfilter" id="kfilter">
+      <button type="button" aria-pressed="true" data-k="">Alla</button>
+      <button type="button" aria-pressed="false" data-k="infor" style="--k:#5A8AD6">Inför</button>
+      <button type="button" aria-pressed="false" data-k="efter" style="--k:#FCD213">Efter</button>
+      <button type="button" aria-pressed="false" data-k="analys" style="--k:#4CC38A">Analys</button>
+    </div>
+    <ul class="plist" id="plist"><li class="pempty">Hämtar inläggen…</li></ul>
+    <button type="button" class="btn" id="pmore" hidden>Visa fler</button>
+  </section>
 
   <section>
     <h2>Utforska</h2>
@@ -202,12 +228,6 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px;display:flex;justify
     </div>
   </section>
 
-  <section>
-    <h2>Inläggen</h2>
-    <p class="lead">Till varje match skrivs tre inlägg automatiskt: <b style="color:var(--cream)">inför</b> (vad siffrorna säger om motståndet), <b style="color:var(--cream)">LIVE</b> (uppdateras efter varje period) och <b style="color:var(--cream)">efter</b> (vad som hände och vad det betydde).</p>
-    <div class="posts"><a class="btn" href="../?t=HV71">Alla HV71-inlägg →</a></div>
-  </section>
-
   <footer>
     <div class="motto">Simplex et Constans</div>
     <div>Data: SHL. Analys: egen. Inte officiell statistik.</div>
@@ -263,6 +283,29 @@ get('../data/hv71/live.json').then(L => {
   $('live').innerHTML = txt + '<span class="go">Följ matchen →</span>';
   $('live').hidden = false; LIVE_ON = true; $('mcards').innerHTML = '';
 });
+
+// Alla HV71-inlägg, färgkodade efter sort
+const KINDS = {infor: ['Inför', '#5A8AD6'], live: ['Live', '#E5484D'], efter: ['Efter', '#FCD213'], analys: ['Analys', '#4CC38A']};
+const kindOf = p => /^hv71-infor-/.test(p.id) ? 'infor' : /^hv71-match-/.test(p.id) ? (p.auto && p.auto.stage && p.auto.stage !== 'final' ? 'live' : 'efter') : 'analys';
+let POSTS = [], FILTER = '', SHOWN = 10;
+function drawPosts() {
+  const list = POSTS.filter(p => !FILTER || p.k === FILTER || (FILTER === 'efter' && p.k === 'live'));
+  $('plist').innerHTML = list.length ? list.slice(0, SHOWN).map(p => { const [name, col] = KINDS[p.k], d = p.date.split('-');
+    return `<li><a href="../?p=${encodeURIComponent(p.id)}" style="--k:${col}"><div class="pm"><span class="kind">${name}</span><time datetime="${esc(p.date)}">${+d[2]} ${MONTHS[d[1] - 1]} ${d[0]}</time></div><h3>${esc(p.title)}</h3></a></li>`; }).join('')
+    : '<li class="pempty">Inga inlägg av den sorten än.</li>';
+  $('pmore').hidden = list.length <= SHOWN;
+}
+get('../data/posts.json').then(all => {
+  if (!all) { $('plist').innerHTML = '<li class="pempty">Kunde inte hämta inläggen.</li>'; return; }
+  POSTS = all.filter(p => !p.draft && (p.tags || []).some(t => String(t).toLowerCase() === 'hv71'))
+    .sort((a, b) => b.date.localeCompare(a.date)).map(p => ({...p, k: kindOf(p)}));
+  drawPosts();
+});
+$('kfilter').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+  FILTER = b.dataset.k; SHOWN = 10;
+  $('kfilter').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  drawPosts(); });
+$('pmore').addEventListener('click', () => { SHOWN += 20; drawPosts(); });
 </script>
 </body>
 </html>
