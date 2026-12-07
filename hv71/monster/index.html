@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="sv" class="hv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cloud.umami.is; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.umami.is https://*.umami.dev; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Tre mönster bakom tabellen – Håve-data – henrikb.se</title>
+<meta name="description" content="HV71 släpper in mål i slutet av perioderna, tappar ledningar och rasar i andra perioden. Statistik ur SHL:s matchdata 2026/27.">
+<meta name="theme-color" content="#0B1E3D">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<style>
+@font-face{font-family:"Serif";src:url(../../assets/fonts/source-serif-4-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Serif";src:url(../../assets/fonts/source-serif-4-latin-400-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:"Serif";src:url(../../assets/fonts/source-serif-4-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Sans";src:url(../../assets/fonts/source-sans-3-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Sans";src:url(../../assets/fonts/source-sans-3-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Sans";src:url(../../assets/fonts/source-sans-3-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+
+/* Samma HV71-tema som resten av henrikb.se */
+:root{
+  --night:#0B1E3D; --raise:#132B52; --raise2:#1A3563;
+  --cream:#F4F6FA; --sage:#A9B6CC; --sun:#FCD213;
+  --line:rgba(244,246,250,.13); --grid:rgba(244,246,250,.09);
+  /* Diagramfärger (kontrollerade för färgblindhet mot bakgrunden) */
+  --c-hv:#BB930E; --c-opp:#5A8AD6;
+  --serif:"Serif",Georgia,"Times New Roman",serif;
+  --sans:"Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;background:var(--night)}
+body{margin:0;background:var(--night);color:var(--cream);font:400 17px/1.6 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--sun);outline-offset:3px;border-radius:3px}
+.wrap{max-width:880px;margin:0 auto;padding:0 20px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 0}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none}
+.brand img{width:38px;height:38px}
+.brand span{font:600 19px/1 var(--serif)}
+.top nav a{text-decoration:none;color:var(--sage);font-size:15.5px;padding:6px 10px;border-radius:6px}
+.top nav a:hover{color:var(--cream)}
+
+.pagehead{position:relative;padding:40px 0 30px 22px}
+.pagehead::before{content:"";position:absolute;left:0;top:46px;bottom:34px;width:6px;background:var(--sun);border-radius:3px}
+.pagehead h1{font:600 clamp(32px,5vw,44px)/1.1 var(--serif);margin:0 0 10px}
+.pagehead p{margin:0;color:var(--sage);max-width:60ch}
+.stamp{font-size:14px;color:var(--sage);margin-top:10px!important}
+
+section{padding:0 0 60px}
+h2{font:600 26px/1.2 var(--serif);margin:0 0 6px}
+.lead{color:var(--sage);margin:0 0 22px;max-width:62ch;font-size:16px}
+h3{font:600 15px/1.2 var(--sans);color:var(--sage);margin:28px 0 12px;letter-spacing:.01em}
+
+/* Siffrorna överst i varje del */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.tile{background:var(--raise);border-radius:12px;padding:16px 18px 15px}
+.tile .lbl{font-size:14px;color:var(--sage);line-height:1.3}
+.tile .val{font:600 34px/1.1 var(--sans);margin:6px 0 4px;font-variant-numeric:tabular-nums}
+.tile .val small{font-size:17px;font-weight:500;color:var(--sage);margin-left:4px}
+.tile .sub{font-size:13.5px;color:var(--sage);line-height:1.35}
+.tile .rank{display:inline-block;font-size:12.5px;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin-top:8px;color:var(--cream)}
+.tile.big .val{font-size:40px}
+
+/* Diagram */
+.chart{position:relative;background:var(--raise);border-radius:12px;padding:16px 16px 10px}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{font-family:var(--sans);fill:var(--sage);font-size:12px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--sage);margin:0 0 8px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:7px}
+.legend i.dot{width:10px;height:10px;border-radius:50%}
+.note{font-size:13.5px;color:var(--sage);margin:10px 2px 0}
+.tip{position:absolute;pointer-events:none;background:#06142B;border:1px solid var(--line);border-radius:8px;padding:8px 11px;font-size:13.5px;line-height:1.45;color:var(--cream);white-space:nowrap;opacity:0;transition:opacity .1s;z-index:5;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.tip b{font-weight:600}
+.tip .k{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+
+/* Tabeller */
+.tablewrap{overflow-x:auto;background:var(--raise);border-radius:12px;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--sage);font-size:13px;position:sticky;top:0;background:var(--raise)}
+th[data-k]{cursor:pointer;user-select:none}
+th[data-k]:hover{color:var(--cream)}
+th.on::after{content:" ▾"}
+th.on.asc::after{content:" ▴"}
+td:first-child,th:first-child{text-align:left;padding-left:16px}
+tr:last-child td{border-bottom:0}
+tr.me td{background:rgba(252,210,19,.09)}
+tr.me td:first-child{box-shadow:inset 4px 0 0 var(--sun)}
+td.l,th.l{text-align:left}
+.wrapfirst td:first-child{white-space:normal;min-width:150px}
+.pos{color:#8FD19E}.neg{color:#F0A0A0}
+.bar{display:inline-block;height:6px;border-radius:3px;background:var(--c-hv);vertical-align:middle;margin-right:8px}
+.bartrack{display:inline-block;width:64px;height:6px;border-radius:3px;background:var(--raise2);vertical-align:middle;margin-right:8px;overflow:hidden}
+.bartrack .bar{margin:0;display:block}
+.res{display:inline-block;min-width:34px;text-align:center;font-weight:600;font-size:12.5px;border-radius:5px;padding:1px 6px}
+.res.V{background:rgba(143,209,158,.16);color:#A6DDB3}
+.res.F{background:rgba(240,160,160,.14);color:#F3B3B3}
+.zone-sep td{border-bottom:2px dashed rgba(244,246,250,.22)}
+
+/* Knappar för skottkartan */
+.seg{display:inline-flex;background:var(--night);border:1px solid var(--line);border-radius:999px;padding:3px;margin:0 0 12px}
+.seg button{all:unset;cursor:pointer;font-size:14px;padding:5px 14px;border-radius:999px;color:var(--sage)}
+.seg button[aria-pressed="true"]{background:var(--sun);color:var(--night);font-weight:600}
+.seg button:focus-visible{outline:2px solid var(--sun)}
+
+.rink{max-width:520px;margin:0 auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+
+/* Metod */
+.prose{font:400 17.5px/1.7 var(--serif);max-width:66ch}
+.prose p{margin:0 0 1em}
+.prose strong{font-weight:600}
+details{background:var(--raise);border-radius:12px;padding:4px 18px;margin:0 0 10px}
+details summary{cursor:pointer;padding:12px 0;font-weight:600;list-style:none}
+details summary::-webkit-details-marker{display:none}
+details summary::before{content:"+";display:inline-block;width:20px;color:var(--sun)}
+details[open] summary::before{content:"−"}
+details .prose{font-size:16.5px;padding-bottom:8px}
+.empty{color:var(--sage);padding:40px 0}
+.readit{margin:16px 0 0;font-size:15.5px;line-height:1.55;color:var(--cream);max-width:66ch}
+.readit b{color:var(--sun);font-weight:600}
+
+footer{border-top:1px solid var(--line);padding:32px 0 48px;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;color:var(--sage);font-size:14.5px}
+.motto{font:600 15px/1 var(--serif);font-variant-caps:small-caps;letter-spacing:.14em;display:flex;align-items:center;gap:10px}
+.motto::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--sun)}
+
+
+/* Filterraden */
+.filters{position:sticky;top:0;z-index:6;background:rgba(11,30,61,.96);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);margin:0 -20px 34px;padding:12px 20px 10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.ftitle{font-size:13px;font-weight:600;color:var(--sage);margin-bottom:6px;letter-spacing:.02em}
+.frow,.tctl{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end}
+.frow label,.tctl label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--sage)}
+.frow label[hidden]{display:none}
+.frow select,.frow input,.tctl select{font:500 14.5px/1.2 var(--sans);color:var(--cream);background:var(--raise);border:1px solid var(--line);border-radius:8px;padding:7px 10px;color-scheme:dark;min-height:36px}
+.frow select:focus-visible,.frow input:focus-visible,.tctl select:focus-visible{outline:2px solid var(--sun);outline-offset:1px}
+.frow button{font:600 14px/1 var(--sans);background:none;border:1px solid var(--sun);color:var(--sun);border-radius:999px;padding:9px 14px;cursor:pointer}
+.frow button:hover{background:var(--sun);color:var(--night)}
+.fstatus{font-size:13.5px;color:var(--sage);margin-top:8px}
+.fstatus b{color:var(--cream);font-weight:600}
+.pagetabs{display:flex;gap:6px;margin:0 0 6px}
+.pagetabs a{font:600 14.5px/1 var(--sans);text-decoration:none;color:var(--sage);border:1px solid var(--line);border-radius:999px;padding:8px 14px}
+.pagetabs a[aria-current="page"]{background:var(--sun);color:var(--night);border-color:var(--sun)}
+.pagetabs a:not([aria-current]):hover{color:var(--cream);border-color:var(--sage)}
+.warn{display:inline-block;margin-left:8px;color:#F3C969}
+.tctl{margin:0 0 12px}
+.tctl label.chk{flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--cream);min-height:36px}
+.tctl input[type=checkbox]{width:17px;height:17px;accent-color:var(--sun)}
+table.clickrows tbody tr{cursor:pointer}
+table.clickrows tbody tr:hover td,table.clickrows tbody tr:focus-visible td{background:rgba(252,210,19,.06)}
+table.clickrows tbody tr:focus-visible{outline:2px solid var(--sun);outline-offset:-2px}
+/* Tryckbara grafer */
+.pick{background:var(--night);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0 2px;min-height:48px;font-size:15px;line-height:1.5}
+.pick .hint{color:var(--sage)}
+.pkhead{margin-bottom:2px}
+.pkbody{color:var(--sage)}
+.pkbody b{color:var(--cream)}
+.pkbtn{margin-top:8px;font:600 15px/1 var(--sans);background:var(--sun);color:var(--night);border:0;border-radius:999px;padding:10px 16px;cursor:pointer;min-height:40px}
+.pkbtn:hover{filter:brightness(1.08)}
+.pkhit{cursor:pointer}
+.dim{color:var(--sage);font-size:13px}
+.colkey{margin:12px 0 0;display:grid;gap:8px}
+.colkey div{display:grid;grid-template-columns:150px 1fr;gap:12px;font-size:14.5px;line-height:1.45}
+.colkey dt{font-weight:600;color:var(--cream)}
+.colkey dd{margin:0;color:var(--sage)}
+@media (max-width:640px){.colkey div{grid-template-columns:1fr;gap:1px}}
+.glossary{background:var(--raise);border-radius:12px;padding:2px 18px;margin:0 0 34px}
+.glossary summary{cursor:pointer;padding:12px 0;font-weight:600;list-style:none}
+.glossary summary::-webkit-details-marker{display:none}
+.glossary summary::before{content:"+";display:inline-block;width:20px;color:var(--sun)}
+.glossary[open] summary::before{content:"−"}
+.glossary .colkey{margin:0 0 14px}
+.grps{background:var(--raise);border-radius:12px;overflow:hidden}
+.grp{padding:12px 16px;border-bottom:1px solid var(--line)}
+.grp:last-child{border-bottom:0}
+.gk{font-size:14.5px;color:var(--cream)}
+.gv{font-size:15px;color:var(--sage);margin-top:2px}
+.gv b{color:var(--cream)}
+.tocard{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 18px;border:1px solid var(--sun);border-radius:12px;text-decoration:none;color:var(--sage);font-size:15.5px;line-height:1.45}
+.tocard b{color:var(--cream);font-size:18px}
+.tocard span:last-child{color:var(--sun);font-size:24px}
+.tocard:hover{background:var(--raise)}
+/* Matchen just nu */
+.live{background:linear-gradient(90deg,#0F2A55,#132B52);border:1px solid rgba(252,210,19,.35);border-radius:14px;padding:16px 18px 14px;margin:0 0 44px}
+.live .tile{background:rgba(11,30,61,.55)}
+.lvrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;font-size:20px}
+.lvrow b{font:600 22px/1.2 var(--serif)}
+.lvsub{color:var(--sage);font-size:15px}
+.badge{display:inline-block;background:#E5484D;color:#fff;font:700 12px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:5px 9px}
+.badge.done{background:var(--raise2);color:var(--cream)}
+.lvlink{display:inline-block;margin-top:8px;color:var(--sun);font-weight:600;text-decoration:none;font-size:15px}
+.lvlink.btn{background:none;border:0;cursor:pointer;padding:0;margin-left:14px;font-family:inherit}
+.lvlink:hover{text-decoration:underline}
+/* Matchvy */
+.overlay{position:fixed;inset:0;z-index:20;background:rgba(3,10,24,.72);overflow-y:auto;padding:28px 14px}
+.overlay[hidden]{display:none}
+.mbox{max-width:880px;margin:0 auto;background:var(--night);border:1px solid var(--line);border-radius:16px;padding:22px 22px 26px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.mhead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:16px}
+.mhead h2{margin:2px 0 0}
+.mdate{font-size:14px;color:var(--sage)}
+.close{font:400 28px/1 var(--sans);background:var(--raise);color:var(--cream);border:0;border-radius:999px;width:40px;height:40px;cursor:pointer;flex:none}
+.close:hover{background:var(--raise2)}
+.tiles.small{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.tiles.small .val{font-size:26px}
+@media (max-width:640px){.tiles.small{grid-template-columns:1fr 1fr;gap:8px}.tiles.small .tile{padding:12px}.tiles.small .val{font-size:22px}.tiles.small .sub{font-size:12.5px}}
+body.noscroll{overflow:hidden}
+@media (max-width:640px){.filters{margin:0 -20px 28px;position:static}.tiles{grid-template-columns:1fr 1fr;gap:8px}.tile{padding:12px 13px}.tile .val{font-size:24px!important}.tile .lbl{font-size:13px}.tile .sub{font-size:12.5px}.frow label{flex:1 1 44%}.frow select,.frow input{width:100%}.mbox{padding:16px 14px 20px}}
+
+@media (max-width:640px){
+  .tile .val{font-size:30px}
+  .two{grid-template-columns:1fr}
+  th,td{padding:8px 7px}
+  .hide-s{display:none}
+}
+@media (forced-colors:active){.bar{background:CanvasText}}
+
+/* ---------- Skottsidan ---------- */
+.sfil{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 12px;margin:0 0 6px}
+.sfil label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--sage)}
+.sfil select{font:500 14.5px/1.2 var(--sans);color:var(--cream);background:var(--raise);border:1px solid var(--line);border-radius:8px;padding:7px 10px;color-scheme:dark;min-height:38px;width:100%}
+.sfil select:focus-visible{outline:2px solid var(--sun);outline-offset:1px}
+.segs{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 12px}
+.segs .seg{margin:0}
+.reset{font:600 14px/1 var(--sans);background:none;border:1px solid var(--sun);color:var(--sun);border-radius:999px;padding:9px 14px;cursor:pointer}
+.reset:hover{background:var(--sun);color:var(--night)}
+.sumline{font-size:15px;color:var(--sage);margin:12px 0 0}
+.sumline b{color:var(--cream)}
+.bigrink{max-width:640px;margin:0 auto}
+.zlist{display:grid;gap:8px;margin-top:14px}
+.zrow{background:var(--raise);border-radius:12px;padding:12px 16px}
+.zrow .zn{font-weight:600;font-size:15.5px}
+.zrow .zs{font-size:14.5px;color:var(--sage);margin-top:2px}
+.zrow .zs b{color:var(--cream)}
+.zbar{display:grid;grid-template-columns:110px 1fr 54px;align-items:center;gap:8px;font-size:13.5px;color:var(--sage);margin-top:6px}
+.zbar .tr{height:8px;border-radius:4px;background:var(--raise2);overflow:hidden}
+.zbar .tr i{display:block;height:100%;border-radius:4px}
+.zbar span:last-child{text-align:right;color:var(--cream);font-variant-numeric:tabular-nums}
+.pick .pkbtn{display:inline-block;text-decoration:none}
+.more{color:#A6DDB3}.less{color:#F3B3B3}
+@media (max-width:640px){.sfil{grid-template-columns:1fr 1fr}.zbar{grid-template-columns:86px 1fr 50px}}
+@media (max-width:640px){.pagetabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-20px;padding-right:20px}.pagetabs::-webkit-scrollbar{display:none}.pagetabs a{padding:8px 11px;font-size:14px;flex:none}}
+.crumb{display:inline-block;font-size:14px;color:var(--sage);text-decoration:none;margin:0 0 10px}.crumb:hover{color:var(--cream)}
+.morefil{margin:10px 0 0;border:1px solid var(--line);border-radius:10px;padding:0 12px}
+.morefil summary{cursor:pointer;padding:11px 0;font-weight:600;font-size:15px;color:var(--cream);list-style:none}
+.morefil summary::-webkit-details-marker{display:none}
+.morefil summary::before{content:"+ ";color:var(--sun)}
+.morefil[open] summary::before{content:"− "}
+.morefil summary b{color:var(--sun)}
+.morefil .sfil{padding:0 0 12px}
+.scope{font-size:14px;color:var(--sage);margin:14px 0 0;padding:6px 10px;border-left:3px solid var(--sun);background:rgba(252,210,19,.05);border-radius:0 6px 6px 0}
+.scope b{color:var(--cream)}
+.net{margin:10px 0 4px}
+.netsvg{width:100%;max-width:340px;display:block;margin:0 auto}
+.netsvg.sm{max-width:180px;margin:4px 0 0}
+.nett{font-weight:600;font-size:14px;margin-bottom:4px;color:var(--cream)}
+.netlead{font-size:14.5px;color:var(--cream);margin-top:8px;line-height:1.45}
+.netn{font-size:12.5px;color:var(--sage);margin-top:3px;line-height:1.4}
+.net.sm .netn{font-size:12px}
+</style>
+<style>
+.pm section{padding:0 0 48px}
+.pm .kick{font:700 12px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--sage);margin:0 0 8px}
+.pm h2{font:600 26px/1.2 var(--serif);margin:0 0 8px}
+.pm h3{font:600 19px/1.25 var(--serif);margin:22px 0 6px}
+.pm p{margin:0 0 12px;max-width:64ch}
+.pm .heroes{display:flex;gap:14px;flex-wrap:wrap;margin:16px 0 10px}
+.pm .heroes div{flex:1 1 150px;background:var(--raise);border-radius:14px;padding:14px 16px}
+.pm .heroes b{display:block;font:600 34px/1.05 var(--serif);font-variant-numeric:tabular-nums}
+.pm .heroes span{color:var(--sage);font-size:14.5px;line-height:1.4}
+.pm .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--sage);margin:12px 0 6px}
+.pm .legend span{white-space:nowrap}
+.pm .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+.pm .chart{position:relative}
+.pm .chart svg{display:block;width:100%;height:auto;overflow:visible}
+.pm .chart text{fill:var(--sage);font:400 12.5px var(--sans)}
+.pm .chart .lbl{fill:var(--cream);font-weight:600}
+.pm .ctip{position:absolute;pointer-events:none;background:#06142B;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13.5px;color:var(--cream);white-space:nowrap;opacity:0;transition:opacity .1s;transform:translate(-50%,-112%);z-index:5}
+.pm details{margin-top:10px;font-size:14.5px;color:var(--sage)}
+.pm summary{cursor:pointer}
+.pm table{border-collapse:collapse;margin-top:8px;font-variant-numeric:tabular-nums}
+.pm td,.pm th{padding:4px 16px 4px 0;text-align:left}
+.pm th{color:var(--cream);font-weight:600}
+.pm .note{font-size:14px;color:var(--sage)}
+</style>
+<script defer src="https://cloud.umami.is/script.js" data-website-id="cd0d06e6-f0ce-4983-b0c0-fe91c9c150b5"></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="../../"><img src="../../assets/favicon.svg" alt="" width="38" height="38"><span>henrikb.se</span></a>
+    <nav><a href="../../?t=HV71">HV71-inlägg</a></nav>
+  </header>
+
+  <div class="pagehead">
+    <a class="crumb" href="../">← Håve-data</a>
+    <nav class="pagetabs" aria-label="Håve-data"><a href="../laget/">Laget</a><a href="../spelare/">Spelarna</a><a href="../malvakter/">Målvakter</a><a href="../skott/">Skotten</a><a href="../infor/">Inför</a><a href="../live/">Matchen</a><a href="../prognos/">Prognos</a></nav>
+    <h1>Tre mönster bakom tabellen</h1>
+    <p>HV71 ligger sist i SHL. Tre mönster förklarar en stor del av varför: laget släpper in mål i slutet av perioderna, tappar ledningar och rasar i andra perioden.</p>
+    <p class="stamp">Grundserien 2026/27 till och med omgång 22 (5 december 2026).</p>
+  </div>
+
+  <main class="pm">
+<section>
+<p class="kick">1 · Periodsluten</p>
+<h2>Sista fem minuterna av varje period: 6–24</h2>
+<p>HV71 vinner början av perioderna men förlorar slutet stort. I de sista två minuterna står det 4–14, och i slutet av första perioden har HV inte gjort ett enda mål men släppt in fem. Målet med 18 sekunder kvar mot Färjestad var alltså inget olycksfall.</p>
+<div class="heroes">
+<div><b>21 %</b><span>av HV:s insläppta mål kommer de sista 2 minuterna av en period</span></div>
+<div><b>13 %</b><span>samma andel för hela SHL</span></div>
+</div>
+<div class="legend"><span><i style="background:var(--c-hv)"></i>HV71</span><span><i style="background:var(--c-opp)"></i>Motståndare</span></div>
+<div class="chart" id="c1"></div>
+<details><summary>Visa som tabell</summary><table id="t1"></table></details>
+</section>
+
+<section>
+<p class="kick">2 · Ledningarna</p>
+<h2>Ledning i 16 matcher – vinst i 6</h2>
+<p>HV71 har haft ledningen i 16 av 22 matcher men bara vunnit 6 av dem. Och när HV gör första målet vinner laget bara 38 % av gångerna. I SHL i stort vinner laget som gör första målet tre av fyra matcher.</p>
+<div class="legend"><span><i style="background:var(--c-hv)"></i>Vinst</span><span><i style="background:var(--sage)"></i>Förlust efter förlängning/straffar</span><span><i style="background:var(--c-opp)"></i>Förlust</span></div>
+<div class="chart" id="c2"></div>
+<h3>Vinstprocent när laget gör första målet</h3>
+<div class="chart" id="c3"></div>
+<details><summary>Visa som tabell</summary><table id="t2"></table></details>
+</section>
+
+<section>
+<p class="kick">3 · Mitten av matchen</p>
+<h2>Andra perioden är sämst – inte tredje</h2>
+<p>Det är lätt att tro att HV71 tappar matcherna sent. Men målskillnaden är som sämst i andra perioden, −11. Tredje perioden är nästan jämn.</p>
+<div class="chart" id="c4"></div>
+<details><summary>Visa som tabell</summary><table id="t4"></table></details>
+</section>
+
+
+  <p class="note">Mål i straffläggning är inte medräknade. Diagrammet över femminutersintervall gäller ordinarie speltid.</p>
+  </main>
+
+  <footer>
+    <div class="motto">Simplex et Constans</div>
+    <div>Data: SHL (shl.se). Analys: egen. Inte officiell statistik.</div>
+  </footer>
+</div>
+<script>
+const NS="http://www.w3.org/2000/svg";
+const el=(t,a={},p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
+function tipFor(box){const d=document.createElement("div");d.className="ctip";box.appendChild(d);return(show,x,y,txt)=>{d.style.opacity=show?1:0;if(show){d.textContent=txt;d.style.left=x+"px";d.style.top=y+"px"}}}
+function hover(mark,box,svg,txt){
+  const tip=box._tip||(box._tip=tipFor(box));
+  const on=()=>{const r=mark.getBoundingClientRect(),b=box.getBoundingClientRect();tip(true,r.left-b.left+r.width/2,r.top-b.top,txt)};
+  mark.addEventListener("mouseenter",on);mark.addEventListener("mouseleave",()=>tip(false));
+  mark.addEventListener("touchstart",on,{passive:true});
+}
+// rounded top bar anchored to baseline
+function bar(g,x,y0,w,h,fill,up=true){
+  const r=Math.min(4,w/2,Math.abs(h));
+  if(Math.abs(h)<0.5)return el("rect",{x,y:y0-1,width:w,height:1,fill},g);
+  let d;
+  if(up){const y=y0-h;d=`M${x},${y0}V${y+r}Q${x},${y} ${x+r},${y}H${x+w-r}Q${x+w},${y} ${x+w},${y+r}V${y0}Z`}
+  else{const y=y0+h;d=`M${x},${y0}V${y-r}Q${x},${y} ${x+r},${y}H${x+w-r}Q${x+w},${y} ${x+w},${y-r}V${y0}Z`}
+  return el("path",{d,fill},g);
+}
+
+function renderAll(){["c1","c2","c3","c4"].forEach(id=>{const b=document.getElementById(id);b.innerHTML="";b._tip=null});
+// 1. five-minute intervals
+const iv=[["P1 0–5",7,4],["5–10",4,5],["10–15",4,5],["15–20",1,9],["P2 0–5",7,4],["5–10",3,6],["10–15",3,9],["15–20",2,7],["P3 0–5",5,4],["5–10",5,4],["10–15",5,3],["15–20",3,8]];
+(function(){
+  const box=document.getElementById("c1"),W=Math.max(320,box.clientWidth||740),H=300,m={l:28,r:8,t:16,b:44},pw=W-m.l-m.r,ph=H-m.t-m.b,max=10;
+  const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"Mål per femminutersintervall, HV71 mot motståndare"},box);
+  const y=v=>m.t+ph-v/max*ph;
+  for(let v=0;v<=max;v+=2){el("line",{x1:m.l,x2:W-m.r,y1:y(v),y2:y(v),stroke:v?"var(--line)":"rgba(244,246,250,.35)"},svg);el("text",{x:m.l-8,y:y(v)+4,"text-anchor":"end"},svg).textContent=v}
+  const gw=pw/12,bw=Math.max(4,Math.min(18,(gw-(W<560?4:14))/2)),nar=W<560;
+  iv.forEach((d,i)=>{
+    const cx=m.l+gw*i+gw/2;
+    if(i%4===3){el("rect",{x:m.l+gw*i+2,y:m.t,width:gw-4,height:ph,fill:"var(--raise)",rx:4},svg)}
+    hover(bar(svg,cx-bw-1,y(0),bw,y(0)-y(d[1]),"var(--c-hv)"),box,svg,`${d[0]} min: HV71 ${d[1]} mål`);
+    hover(bar(svg,cx+1,y(0),bw,y(0)-y(d[2]),"var(--c-opp)"),box,svg,`${d[0]} min: motståndare ${d[2]} mål`);
+    el("text",{x:cx,y:H-m.b+18,"text-anchor":"middle"},svg).textContent=nar?String((i%4+1)*5):d[0].replace(/^P\d /,"");
+    if(i%4===3)el("text",{x:cx+1+bw/2,y:y(d[2])-6,"text-anchor":"middle",class:"lbl"},svg).textContent=d[2];
+  });
+  ["Period 1","Period 2","Period 3"].forEach((p,i)=>{el("text",{x:m.l+gw*(4*i+2),y:H-6,"text-anchor":"middle",class:"lbl"},svg).textContent=p});
+  document.getElementById("t1").innerHTML="<tr><th>Intervall (min)</th><th>HV71</th><th>Motst.</th></tr>"+iv.map((d,i)=>`<tr><td>P${Math.floor(i/4)+1} ${d[0].replace(/^P\d /,"")}</td><td>${d[1]}</td><td>${d[2]}</td></tr>`).join("");
+})();
+
+// 2. games with a lead: outcome
+(function(){
+  const box=document.getElementById("c2"),W=Math.max(320,box.clientWidth||740),H=64,parts=[["Vinst",6,"var(--c-hv)"],["Förlust efter förl./straffar",5,"var(--sage)"],["Förlust",5,"var(--c-opp)"]];
+  const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"Utfall i de 16 matcher där HV71 haft ledning"},box);
+  let x=0;const tot=16;
+  parts.forEach((p,i)=>{const w=p[1]/tot*W-(i<2?2:0);const r=el("rect",{x,y:8,width:w,height:34,rx:4,fill:p[2]},svg);hover(r,box,svg,`${p[0]}: ${p[1]} matcher`);
+    el("text",{x:x+8,y:60,class:"lbl"},svg).textContent=W<560?`${p[1]}`:`${p[1]} ${p[0].toLowerCase()}`;x+=p[1]/tot*W});
+})();
+
+// 3. first goal win%
+(function(){
+  const box=document.getElementById("c3"),W=Math.max(320,box.clientWidth||740),H=96,lw=W<560?76:120,rows=[["HV71",38,"5 av 13 matcher","var(--c-hv)"],["Hela SHL",74,"116 av 157 matcher","var(--sage)"]];
+  const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"Vinstprocent när laget gör första målet"},box);
+  const pw=W-lw-60;
+  rows.forEach((r,i)=>{const yy=8+i*44;el("text",{x:0,y:yy+19,class:"lbl"},svg).textContent=r[0];
+    const w=r[1]/100*pw;const b=el("path",{d:`M${lw},${yy}H${lw+w-4}Q${lw+w},${yy} ${lw+w},${yy+4}V${yy+24}Q${lw+w},${yy+28} ${lw+w-4},${yy+28}H${lw}Z`,fill:r[3]},svg);
+    hover(b,box,svg,`${r[0]}: ${r[1]} % (${r[2]})`);
+    el("text",{x:lw+w+8,y:yy+19,class:"lbl"},svg).textContent=r[1]+" %"});
+  document.getElementById("t2").innerHTML="<tr><th></th><th>Värde</th></tr><tr><td>Matcher med HV-ledning</td><td>16</td></tr><tr><td>…varav vinst</td><td>6</td></tr><tr><td>…förlust efter förl./straffar</td><td>5</td></tr><tr><td>…förlust</td><td>5</td></tr><tr><td>HV vinst efter första målet</td><td>5 av 13 (38 %)</td></tr><tr><td>SHL vinst efter första målet</td><td>116 av 157 (74 %)</td></tr>";
+})();
+
+// 4. goal difference per period
+(function(){
+  const d=[["Period 1",16,23],["Period 2",15,26],["Period 3",18,19],["Förlängning",2,4]];
+  const box=document.getElementById("c4"),W=Math.max(320,box.clientWidth||740),H=230,m={l:34,r:8,t:28,b:30},pw=W-m.l-m.r,ph=H-m.t-m.b,min=-12;
+  const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"HV71:s målskillnad per period"},box);
+  const y=v=>m.t+(v/min)*ph;
+  for(let v=0;v>=min;v-=4){el("line",{x1:m.l,x2:W-m.r,y1:y(v),y2:y(v),stroke:v?"var(--line)":"rgba(244,246,250,.35)"},svg);el("text",{x:m.l-8,y:y(v)+4,"text-anchor":"end"},svg).textContent=v}
+  const gw=pw/4,bw=Math.min(64,gw*.5);
+  d.forEach((r,i)=>{const cx=m.l+gw*i+gw/2,diff=r[1]-r[2];
+    hover(bar(svg,cx-bw/2,y(0),bw,y(diff)-y(0),"var(--c-opp)",false),box,svg,`${r[0]}: ${r[1]}–${r[2]} (${diff})`);
+    el("text",{x:cx,y:y(diff)+18,"text-anchor":"middle",class:"lbl"},svg).textContent=diff;
+    el("text",{x:cx,y:m.t-10,"text-anchor":"middle"},svg).textContent=W<560?`${r[0].replace("Period ","P").replace("Förlängning","Förl.")} ${r[1]}–${r[2]}`:`${r[0]} · ${r[1]}–${r[2]}`});
+  document.getElementById("t4").innerHTML="<tr><th>Period</th><th>HV71</th><th>Motst.</th><th>Skillnad</th></tr>"+d.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[1]-r[2]}</td></tr>`).join("");
+})();
+}
+renderAll();let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(renderAll,150)});
+</script>
+</body>
+</html>
