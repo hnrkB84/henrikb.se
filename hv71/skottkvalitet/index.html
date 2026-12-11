@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="sv" class="hv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cloud.umami.is; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.umami.is https://*.umami.dev; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Vem kommer till bäst lägen i SHL? – Håve-data – henrikb.se</title>
+<meta name="description" content="Min xG-modell har gått igenom alla 12 050 skott i SHL den här säsongen. Vilka lag kommer till bra lägen, vilka skjuter från långt håll – och hur står sig HV71? Läget den 10 december 2026.">
+<meta name="theme-color" content="#0B1E3D">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<style>
+@font-face{font-family:"Serif";src:url(../../assets/fonts/source-serif-4-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Serif";src:url(../../assets/fonts/source-serif-4-latin-400-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:"Serif";src:url(../../assets/fonts/source-serif-4-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Sans";src:url(../../assets/fonts/source-sans-3-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Sans";src:url(../../assets/fonts/source-sans-3-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Sans";src:url(../../assets/fonts/source-sans-3-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+
+/* Samma HV71-tema som resten av henrikb.se */
+:root{
+  --night:#0B1E3D; --raise:#132B52; --raise2:#1A3563;
+  --cream:#F4F6FA; --sage:#A9B6CC; --sun:#FCD213;
+  --line:rgba(244,246,250,.13); --grid:rgba(244,246,250,.09);
+  /* Diagramfärger (kontrollerade för färgblindhet mot bakgrunden) */
+  --c-hv:#BB930E; --c-opp:#5A8AD6;
+  --serif:"Serif",Georgia,"Times New Roman",serif;
+  --sans:"Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;background:var(--night)}
+body{margin:0;background:var(--night);color:var(--cream);font:400 17px/1.6 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--sun);outline-offset:3px;border-radius:3px}
+.wrap{max-width:880px;margin:0 auto;padding:0 20px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 0}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none}
+.brand img{width:38px;height:38px}
+.brand span{font:600 19px/1 var(--serif)}
+.top nav a{text-decoration:none;color:var(--sage);font-size:15.5px;padding:6px 10px;border-radius:6px}
+.top nav a:hover{color:var(--cream)}
+
+.pagehead{position:relative;padding:40px 0 30px 22px}
+.pagehead::before{content:"";position:absolute;left:0;top:46px;bottom:34px;width:6px;background:var(--sun);border-radius:3px}
+.pagehead h1{font:600 clamp(32px,5vw,44px)/1.1 var(--serif);margin:0 0 10px}
+.pagehead p{margin:0;color:var(--sage);max-width:60ch}
+.stamp{font-size:14px;color:var(--sage);margin-top:10px!important}
+
+section{padding:0 0 60px}
+h2{font:600 26px/1.2 var(--serif);margin:0 0 6px}
+.lead{color:var(--sage);margin:0 0 22px;max-width:62ch;font-size:16px}
+h3{font:600 15px/1.2 var(--sans);color:var(--sage);margin:28px 0 12px;letter-spacing:.01em}
+
+/* Siffrorna överst i varje del */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.tile{background:var(--raise);border-radius:12px;padding:16px 18px 15px}
+.tile .lbl{font-size:14px;color:var(--sage);line-height:1.3}
+.tile .val{font:600 34px/1.1 var(--sans);margin:6px 0 4px;font-variant-numeric:tabular-nums}
+.tile .val small{font-size:17px;font-weight:500;color:var(--sage);margin-left:4px}
+.tile .sub{font-size:13.5px;color:var(--sage);line-height:1.35}
+.tile .rank{display:inline-block;font-size:12.5px;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin-top:8px;color:var(--cream)}
+.tile.big .val{font-size:40px}
+
+/* Diagram */
+.chart{position:relative;background:var(--raise);border-radius:12px;padding:16px 16px 10px}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{font-family:var(--sans);fill:var(--sage);font-size:12px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--sage);margin:0 0 8px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:7px}
+.legend i.dot{width:10px;height:10px;border-radius:50%}
+.note{font-size:13.5px;color:var(--sage);margin:10px 2px 0}
+.tip{position:absolute;pointer-events:none;background:#06142B;border:1px solid var(--line);border-radius:8px;padding:8px 11px;font-size:13.5px;line-height:1.45;color:var(--cream);white-space:nowrap;opacity:0;transition:opacity .1s;z-index:5;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.tip b{font-weight:600}
+.tip .k{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+
+/* Tabeller */
+.tablewrap{overflow-x:auto;background:var(--raise);border-radius:12px;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--sage);font-size:13px;position:sticky;top:0;background:var(--raise)}
+th[data-k]{cursor:pointer;user-select:none}
+th[data-k]:hover{color:var(--cream)}
+th.on::after{content:" ▾"}
+th.on.asc::after{content:" ▴"}
+td:first-child,th:first-child{text-align:left;padding-left:16px}
+tr:last-child td{border-bottom:0}
+tr.me td{background:rgba(252,210,19,.09)}
+tr.me td:first-child{box-shadow:inset 4px 0 0 var(--sun)}
+td.l,th.l{text-align:left}
+.wrapfirst td:first-child{white-space:normal;min-width:150px}
+.pos{color:#8FD19E}.neg{color:#F0A0A0}
+.bar{display:inline-block;height:6px;border-radius:3px;background:var(--c-hv);vertical-align:middle;margin-right:8px}
+.bartrack{display:inline-block;width:64px;height:6px;border-radius:3px;background:var(--raise2);vertical-align:middle;margin-right:8px;overflow:hidden}
+.bartrack .bar{margin:0;display:block}
+.res{display:inline-block;min-width:34px;text-align:center;font-weight:600;font-size:12.5px;border-radius:5px;padding:1px 6px}
+.res.V{background:rgba(143,209,158,.16);color:#A6DDB3}
+.res.F{background:rgba(240,160,160,.14);color:#F3B3B3}
+.zone-sep td{border-bottom:2px dashed rgba(244,246,250,.22)}
+
+/* Knappar för skottkartan */
+.seg{display:inline-flex;background:var(--night);border:1px solid var(--line);border-radius:999px;padding:3px;margin:0 0 12px}
+.seg button{all:unset;cursor:pointer;font-size:14px;padding:5px 14px;border-radius:999px;color:var(--sage)}
+.seg button[aria-pressed="true"]{background:var(--sun);color:var(--night);font-weight:600}
+.seg button:focus-visible{outline:2px solid var(--sun)}
+
+.rink{max-width:520px;margin:0 auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+
+/* Metod */
+.prose{font:400 17.5px/1.7 var(--serif);max-width:66ch}
+.prose p{margin:0 0 1em}
+.prose strong{font-weight:600}
+details{background:var(--raise);border-radius:12px;padding:4px 18px;margin:0 0 10px}
+details summary{cursor:pointer;padding:12px 0;font-weight:600;list-style:none}
+details summary::-webkit-details-marker{display:none}
+details summary::before{content:"+";display:inline-block;width:20px;color:var(--sun)}
+details[open] summary::before{content:"−"}
+details .prose{font-size:16.5px;padding-bottom:8px}
+.empty{color:var(--sage);padding:40px 0}
+.readit{margin:16px 0 0;font-size:15.5px;line-height:1.55;color:var(--cream);max-width:66ch}
+.readit b{color:var(--sun);font-weight:600}
+
+footer{border-top:1px solid var(--line);padding:32px 0 48px;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;color:var(--sage);font-size:14.5px}
+.motto{font:600 15px/1 var(--serif);font-variant-caps:small-caps;letter-spacing:.14em;display:flex;align-items:center;gap:10px}
+.motto::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--sun)}
+
+
+/* Filterraden */
+.filters{position:sticky;top:0;z-index:6;background:rgba(11,30,61,.96);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);margin:0 -20px 34px;padding:12px 20px 10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.ftitle{font-size:13px;font-weight:600;color:var(--sage);margin-bottom:6px;letter-spacing:.02em}
+.frow,.tctl{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end}
+.frow label,.tctl label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--sage)}
+.frow label[hidden]{display:none}
+.frow select,.frow input,.tctl select{font:500 14.5px/1.2 var(--sans);color:var(--cream);background:var(--raise);border:1px solid var(--line);border-radius:8px;padding:7px 10px;color-scheme:dark;min-height:36px}
+.frow select:focus-visible,.frow input:focus-visible,.tctl select:focus-visible{outline:2px solid var(--sun);outline-offset:1px}
+.frow button{font:600 14px/1 var(--sans);background:none;border:1px solid var(--sun);color:var(--sun);border-radius:999px;padding:9px 14px;cursor:pointer}
+.frow button:hover{background:var(--sun);color:var(--night)}
+.fstatus{font-size:13.5px;color:var(--sage);margin-top:8px}
+.fstatus b{color:var(--cream);font-weight:600}
+.pagetabs{display:flex;gap:6px;margin:0 0 6px}
+.pagetabs a{font:600 14.5px/1 var(--sans);text-decoration:none;color:var(--sage);border:1px solid var(--line);border-radius:999px;padding:8px 14px}
+.pagetabs a[aria-current="page"]{background:var(--sun);color:var(--night);border-color:var(--sun)}
+.pagetabs a:not([aria-current]):hover{color:var(--cream);border-color:var(--sage)}
+.warn{display:inline-block;margin-left:8px;color:#F3C969}
+.tctl{margin:0 0 12px}
+.tctl label.chk{flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--cream);min-height:36px}
+.tctl input[type=checkbox]{width:17px;height:17px;accent-color:var(--sun)}
+table.clickrows tbody tr{cursor:pointer}
+table.clickrows tbody tr:hover td,table.clickrows tbody tr:focus-visible td{background:rgba(252,210,19,.06)}
+table.clickrows tbody tr:focus-visible{outline:2px solid var(--sun);outline-offset:-2px}
+/* Tryckbara grafer */
+.pick{background:var(--night);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0 2px;min-height:48px;font-size:15px;line-height:1.5}
+.pick .hint{color:var(--sage)}
+.pkhead{margin-bottom:2px}
+.pkbody{color:var(--sage)}
+.pkbody b{color:var(--cream)}
+.pkbtn{margin-top:8px;font:600 15px/1 var(--sans);background:var(--sun);color:var(--night);border:0;border-radius:999px;padding:10px 16px;cursor:pointer;min-height:40px}
+.pkbtn:hover{filter:brightness(1.08)}
+.pkhit{cursor:pointer}
+.dim{color:var(--sage);font-size:13px}
+.colkey{margin:12px 0 0;display:grid;gap:8px}
+.colkey div{display:grid;grid-template-columns:150px 1fr;gap:12px;font-size:14.5px;line-height:1.45}
+.colkey dt{font-weight:600;color:var(--cream)}
+.colkey dd{margin:0;color:var(--sage)}
+@media (max-width:640px){.colkey div{grid-template-columns:1fr;gap:1px}}
+.glossary{background:var(--raise);border-radius:12px;padding:2px 18px;margin:0 0 34px}
+.glossary summary{cursor:pointer;padding:12px 0;font-weight:600;list-style:none}
+.glossary summary::-webkit-details-marker{display:none}
+.glossary summary::before{content:"+";display:inline-block;width:20px;color:var(--sun)}
+.glossary[open] summary::before{content:"−"}
+.glossary .colkey{margin:0 0 14px}
+.grps{background:var(--raise);border-radius:12px;overflow:hidden}
+.grp{padding:12px 16px;border-bottom:1px solid var(--line)}
+.grp:last-child{border-bottom:0}
+.gk{font-size:14.5px;color:var(--cream)}
+.gv{font-size:15px;color:var(--sage);margin-top:2px}
+.gv b{color:var(--cream)}
+.tocard{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 18px;border:1px solid var(--sun);border-radius:12px;text-decoration:none;color:var(--sage);font-size:15.5px;line-height:1.45}
+.tocard b{color:var(--cream);font-size:18px}
+.tocard span:last-child{color:var(--sun);font-size:24px}
+.tocard:hover{background:var(--raise)}
+/* Matchen just nu */
+.live{background:linear-gradient(90deg,#0F2A55,#132B52);border:1px solid rgba(252,210,19,.35);border-radius:14px;padding:16px 18px 14px;margin:0 0 44px}
+.live .tile{background:rgba(11,30,61,.55)}
+.lvrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;font-size:20px}
+.lvrow b{font:600 22px/1.2 var(--serif)}
+.lvsub{color:var(--sage);font-size:15px}
+.badge{display:inline-block;background:#E5484D;color:#fff;font:700 12px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:5px 9px}
+.badge.done{background:var(--raise2);color:var(--cream)}
+.lvlink{display:inline-block;margin-top:8px;color:var(--sun);font-weight:600;text-decoration:none;font-size:15px}
+.lvlink.btn{background:none;border:0;cursor:pointer;padding:0;margin-left:14px;font-family:inherit}
+.lvlink:hover{text-decoration:underline}
+/* Matchvy */
+.overlay{position:fixed;inset:0;z-index:20;background:rgba(3,10,24,.72);overflow-y:auto;padding:28px 14px}
+.overlay[hidden]{display:none}
+.mbox{max-width:880px;margin:0 auto;background:var(--night);border:1px solid var(--line);border-radius:16px;padding:22px 22px 26px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.mhead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:16px}
+.mhead h2{margin:2px 0 0}
+.mdate{font-size:14px;color:var(--sage)}
+.close{font:400 28px/1 var(--sans);background:var(--raise);color:var(--cream);border:0;border-radius:999px;width:40px;height:40px;cursor:pointer;flex:none}
+.close:hover{background:var(--raise2)}
+.tiles.small{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.tiles.small .val{font-size:26px}
+@media (max-width:640px){.tiles.small{grid-template-columns:1fr 1fr;gap:8px}.tiles.small .tile{padding:12px}.tiles.small .val{font-size:22px}.tiles.small .sub{font-size:12.5px}}
+body.noscroll{overflow:hidden}
+@media (max-width:640px){.filters{margin:0 -20px 28px;position:static}.tiles{grid-template-columns:1fr 1fr;gap:8px}.tile{padding:12px 13px}.tile .val{font-size:24px!important}.tile .lbl{font-size:13px}.tile .sub{font-size:12.5px}.frow label{flex:1 1 44%}.frow select,.frow input{width:100%}.mbox{padding:16px 14px 20px}}
+
+@media (max-width:640px){
+  .tile .val{font-size:30px}
+  .two{grid-template-columns:1fr}
+  th,td{padding:8px 7px}
+  .hide-s{display:none}
+}
+@media (forced-colors:active){.bar{background:CanvasText}}
+
+
+/* ---------- Skottkvalitet (artikel) ---------- */
+@media (max-width:640px){.pagetabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-20px;padding-right:20px}.pagetabs::-webkit-scrollbar{display:none}.pagetabs a{padding:8px 11px;font-size:14px;flex:none}}
+.scope{font-size:14px;color:var(--sage);margin:14px 0 0;padding:10px 14px;border-left:3px solid var(--sun);background:rgba(252,210,19,.05);border-radius:0 6px 6px 0}
+.scope b{color:var(--cream)}
+.crumb{display:inline-block;font-size:14px;color:var(--sage);text-decoration:none;margin:0 0 10px}.crumb:hover{color:var(--cream)}
+.ptab .tm{display:block;font-size:12.5px;color:var(--sage)}
+.pm section{padding:0 0 52px;scroll-margin-top:16px}
+.pm .kick{font:700 12px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--sage);margin:0 0 8px}
+.pm h2{font:600 26px/1.2 var(--serif);margin:0 0 8px}
+.pm p{margin:0 0 12px;max-width:64ch}
+.pm .answer{font-size:18px;color:var(--cream);margin:0 0 16px}
+.pm .answer b{color:var(--sun);font-weight:600}
+.snap{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--sun);border-radius:12px;padding:12px 16px;margin:18px 0 0;font-size:15.5px;line-height:1.45;max-width:640px}
+.snap b{color:var(--sun)}
+.snap svg{flex:none;margin-top:2px}
+.toc{background:var(--raise);border-radius:12px;padding:14px 18px 10px;margin:0 0 44px}
+.toc .kick{margin-bottom:10px}
+.toc ol{margin:0;padding:0 0 0 22px}
+.toc li{margin:0 0 6px;color:var(--sage)}
+.toc a{color:var(--cream);text-decoration:none;font-size:16px}
+.toc a:hover{color:var(--sun);text-decoration:underline}
+.heroes{display:flex;gap:12px;flex-wrap:wrap;margin:14px 0 14px}
+.heroes div{flex:1 1 160px;background:var(--raise);border-radius:12px;padding:14px 16px}
+.heroes b{display:block;font:600 34px/1.05 var(--serif);font-variant-numeric:tabular-nums;margin-bottom:4px}
+.heroes span{color:var(--sage);font-size:14.5px;line-height:1.4;display:block}
+.heroes .hv b{color:var(--sun)}
+.steps{margin:0 0 12px;padding:0;list-style:none;counter-reset:s;max-width:64ch}
+.steps li{counter-increment:s;position:relative;padding:0 0 12px 40px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--sun);color:var(--night);font:700 15px/28px var(--sans);text-align:center}
+.types{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:18px 0 12px}
+.type{background:var(--raise);border-radius:12px;padding:14px 16px}
+.type .tk{font:700 12px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--sun);margin-bottom:6px}
+.type .tn{font:600 20px/1.2 var(--serif);margin-bottom:6px}
+.type .tt{font-size:14.5px;color:var(--sage);line-height:1.45}
+.type .tt b{color:var(--cream);font-weight:600}
+.pm .chart{background:var(--raise);border-radius:12px;padding:14px 14px 8px}
+.pm .chart svg{display:block;width:100%;height:auto;overflow:visible}
+.pm .chart text{fill:var(--sage);font:400 13px var(--sans)}
+.pm .chart text.me{fill:var(--sun);font-weight:600}
+.pm .chart text.v{fill:var(--cream);font-variant-numeric:tabular-nums}
+.pm .chart .hit{cursor:pointer}
+.pm .chart .hit:hover rect.bg{fill:rgba(252,210,19,.07)}
+.pm .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--sage);margin:0 0 8px}
+.pm .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+.pm .legend i.dash{width:16px;height:0;border-top:2px dashed var(--sage);border-radius:0;vertical-align:3px}
+.pm details{background:var(--raise);border-radius:12px;padding:2px 18px;margin:12px 0 0}
+.pm details summary{cursor:pointer;padding:12px 0;font-weight:600;list-style:none;font-size:15.5px}
+.pm details summary::-webkit-details-marker{display:none}
+.pm details summary::before{content:"+";display:inline-block;width:20px;color:var(--sun)}
+.pm details[open] summary::before{content:"−"}
+.pm details .in{padding:0 0 14px;font-size:15px;color:var(--sage)}
+.pm details .in p{max-width:none}
+.pm details .chart{padding:0;background:none}
+.h2h{display:grid;grid-template-columns:1fr auto 1fr;background:var(--raise);border-radius:12px;overflow:hidden;margin:16px 0 12px;font-variant-numeric:tabular-nums}
+.h2h > div{padding:11px 14px;border-bottom:1px solid var(--line)}
+.h2h .hd{font:600 19px/1.2 var(--serif)}
+.h2h .l{text-align:right}
+.h2h .m{text-align:center;color:var(--sage);font-size:14px;align-self:center}
+.h2h .n{font:600 24px/1.1 var(--sans)}
+.h2h .hvc .n,.h2h .hvc.hd{color:var(--sun)}
+.h2h > div:nth-last-child(-n+3){border-bottom:0}
+.h2h .n{display:block}
+.ptab td.l,.ptab th.l{text-align:left}
+.ptab tr.me td{background:rgba(252,210,19,.09)}
+.ptab tr.gap td{padding:4px 10px;color:var(--sage);text-align:center;font-size:13px}
+.qd{fill:var(--sage);font:400 12px var(--sans);opacity:.85}
+.facts{margin:0;padding:0 0 0 20px;color:var(--sage);font-size:15.5px;max-width:66ch}
+.facts li{margin:0 0 8px}
+.facts b{color:var(--cream)}
+.mini{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:8px 0 4px;max-width:320px}
+.mini i{display:block;height:100%}
+.mini i+i{margin-left:2px}
+@media (max-width:640px){.pm h2{font-size:23px}.heroes b{font-size:28px}.heroes div{flex:1 1 40%;padding:12px}.h2h div{padding:9px 10px}.h2h .n{font-size:20px}.h2h .m{font-size:12.5px}.pm .answer{font-size:17px}}
+</style>
+<script defer src="https://cloud.umami.is/script.js" data-website-id="cd0d06e6-f0ce-4983-b0c0-fe91c9c150b5"></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="../../"><img src="../../assets/favicon.svg" alt="" width="38" height="38"><span>henrikb.se</span></a>
+    <nav><a href="../../?t=HV71">HV71-inlägg</a></nav>
+  </header>
+
+  <div class="pagehead">
+    <a class="crumb" href="../">← Håve-data</a>
+    <nav class="pagetabs" aria-label="Håve-data"><a href="../laget/">Laget</a><a href="../spelare/">Spelarna</a><a href="../malvakter/">Målvakter</a><a href="../skott/">Skotten</a><a href="../infor/">Inför</a><a href="../live/">Matchen</a><a href="../prognos/">Prognos</a></nav>
+    <h1>Vem kommer till bäst lägen i SHL?</h1>
+    <p>Min xG-modell har gått igenom alla 12&nbsp;050 skott i SHL den här säsongen. Här ser du vilka lag som kommer till bra lägen, vilka som oftast skjuter från långt håll – och hur HV71 kan ligga sist i tabellen men trea på lägen.</p>
+    <div class="snap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FCD213" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><div><b>Ögonblicksbild:</b> läget den 10 december 2026, efter 157 matcher i grundserien. Siffrorna på den här sidan uppdateras inte.</div></div>
+  </div>
+
+  <main class="pm">
+<nav class="toc" aria-label="Innehåll">
+<p class="kick">Det här tas upp</p>
+<ol>
+<li><a href="#varde">Är alla skott lika mycket värda?</a></li>
+<li><a href="#rakna">Hur har modellen räknat?</a></li>
+<li><a href="#basta">Vilket lag kommer till bäst lägen?</a></li>
+<li><a href="#karta">Var hamnar alla lag?</a></li>
+<li><a href="#hv71">Hur står sig HV71?</a></li>
+<li><a href="#h2h">Samma chanser, olika utdelning: HV71 mot Frölunda</a></li>
+<li><a href="#bakat">Vilka lag släpper till farligast chanser?</a></li>
+<li><a href="#spelare">Vilka spelare kommer till bäst lägen?</a></li>
+<li><a href="#arena">Visste du? Arenan kan synas i siffrorna</a></li>
+<li><a href="#bra">Bra att veta</a></li>
+</ol>
+</nav>
+
+<section id="varde">
+<p class="kick">1</p>
+<h2>Är alla skott lika mycket värda?</h2>
+<p class="answer"><b>Nej, långt ifrån.</b> Var skottet tas avgör nästan allt.</p>
+<div class="heroes">
+<div><b id="farN"></b><span id="farT"></span></div>
+<div><b id="nearN"></b><span id="nearT"></span></div>
+</div>
+<p>Därför räcker det inte att räkna skott. Ett lag som skjuter 40 gånger från blålinjen kan ha sämre chanser än ett lag som skjuter 20 gånger nära mål.</p>
+</section>
+
+<section id="rakna">
+<p class="kick">2</p>
+<h2>Hur har modellen räknat?</h2>
+<ol class="steps">
+<li><b>Varje skott får ett värde</b>: hur ofta ett skott från samma plats och i samma läge brukar bli mål i SHL. Ett skott på 10 % blir mål ungefär var tionde gång. Det kallas förväntade mål.</li>
+<li><b>För varje lag tas snittet av alla skotten.</b> Det blir lagets <b>lägen per skott</b> – siffran hela den här sidan handlar om.</li>
+<li><b>Skotten delas i tre lika stora högar</b>: dåliga lägen (under 2,2 %), mellanlägen (2,2–7 %) och bra lägen (över 7 %). Ett lag som ligger precis på SHL-snittet har en tredjedel i varje hög.</li>
+</ol>
+<div class="scope" style="font-size:15.5px;line-height:1.55;margin:4px 0 14px;max-width:64ch"><b>Det här ser modellen inte:</b> om det är trafik framför mål som skymmer målvakten, om skottet var ett direktskott på en passning från sidan, om det var en kontring eller ett uppställt anfall, vilken sorts skott det var och var målvakten stod. Ett skott från samma plats får samma värde oavsett om målvakten såg pucken eller inte. Lag som ofta skjuter med trafik framför mål eller på direktskott från passningar i sidled kan därför ha bättre lägen än siffrorna visar – och tvärtom.</div>
+<details><summary>Vilka skott räknas?</summary><div class="in">
+<p>Alla skott som inte blockerades, alltså både skott på mål och skott utanför. Straffar och skott mot tom kasse är inte med.</p>
+<p>Min modell tittar på avstånd och vinkel till målet, om skottet är en retur (inom 3 sekunder efter ett tidigare skott) och om laget spelar i powerplay eller boxplay. Den vet inget om passningen före skottet. <a href="../xg/">Läs mer om min xG-modell →</a></p>
+</div></details>
+</section>
+
+<section id="basta">
+<p class="kick">3</p>
+<h2>Vilket lag kommer till bäst lägen?</h2>
+<p class="answer" id="bastaAns"></p>
+<div class="seg" role="group" aria-label="Spelläge"><button type="button" data-m="f" aria-pressed="true">Alla lägen</button><button type="button" data-m="f5" aria-pressed="false">Bara 5 mot 5</button></div>
+<div class="chart">
+<div class="legend"><span><i style="background:var(--c-hv)"></i>HV71</span><span><i style="background:#5A8AD6"></i>Övriga lag</span><span><i class="dash"></i>SHL-snittet</span></div>
+<div id="c1"></div>
+<div class="pick" id="pick1" aria-live="polite"><span class="hint">Tryck på ett lag för att se mer.</span></div>
+</div>
+<p class="readit" id="c1read"></p>
+
+<h3 style="font:600 19px/1.25 var(--serif);color:var(--cream);margin:30px 0 4px">Tre sorters lag</h3>
+<div class="types">
+<div class="type"><div class="tk">Kräsnast</div><div class="tn">Skellefteå</div><div class="tt">Bara <b>25 %</b> av skotten kommer från dåliga lägen. SHL-snittet är 33 %. Ändå skjuter de mest i ligan: <b>45 skott per match</b>.</div></div>
+<div class="type"><div class="tk">Många skott, sämst lägen</div><div class="tn">Rögle</div><div class="tt">Tredje flest skott per match (<b>42</b>), men sämst lägen i ligan. Bara <b>27 %</b> av skotten kommer från bra lägen.</div></div>
+<div class="type"><div class="tk">Allt eller inget</div><div class="tn">Björklöven, Färjestad och HV71</div><div class="tt">Färst skott från mellanlägen, runt <b>30 %</b>. Skotten är oftare antingen långskott eller riktigt farliga.</div></div>
+</div>
+<details><summary>Visa fördelningen för alla lag</summary><div class="in">
+<div class="legend"><span><i style="background:#2E4C7E"></i>Dåliga lägen</span><span><i style="background:#5A8AD6"></i>Mellanlägen</span><span><i style="background:#A9CBF5"></i>Bra lägen</span></div>
+<div class="chart" id="c2"></div>
+<p style="margin-top:8px">Sorterat på andel bra lägen. Den streckade linjen visar en tredjedel.</p>
+</div></details>
+</section>
+
+<section id="karta">
+<p class="kick">4</p>
+<h2>Var hamnar alla lag?</h2>
+<p class="answer">Ju längre <b>åt höger</b>, desto fler skott per match. Ju längre <b>upp</b>, desto bättre lägen.</p>
+<div class="chart">
+<div id="c3"></div>
+<div class="pick" id="pick3" aria-live="polite"><span class="hint">Tryck på en prick för att se lagets siffror.</span></div>
+</div>
+<p class="readit">De streckade linjerna är SHL-snittet. <b>Uppe till höger</b> finns lagen som både skjuter mycket och kommer till bra lägen. <b>Nere till höger</b> finns lagen som skjuter mycket, men oftare från långt håll.</p>
+</section>
+
+<section id="hv71">
+<p class="kick">5</p>
+<h2>Hur står sig HV71?</h2>
+<p class="answer"><b>Bra på lägen – dåligt på utdelning.</b></p>
+<div class="heroes">
+<div class="hv"><b>3:a</b><span>av 14 på lägen per skott (6,81 %). Med slumpen inräknad: någonstans mellan plats 2 och 7.</span></div>
+<div class="hv"><b>2:a</b><span>på lägen per skott vid 5 mot 5 (6,15 %)</span></div>
+<div class="hv"><b>1:a</b><span>störst andel heta lägen (12,7 % av skotten)</span></div>
+<div><b>14:e</b><span>i tabellen (21 poäng på 22 matcher)</span></div>
+</div>
+<p><b>Stämmer det?</b> Ett enklare mått pekar åt samma håll: 25 % av HV71:s skott tas närmare än 6 meter från mål. Bara Frölunda och Färjestad har en högre andel. Det har också blivit bättre under säsongen. Under säsongens första halva låg HV71 på SHL-snittet (6,33 % per skott, plats 6). Under andra halvan 7,25 % – plats 2.</p>
+<p><b>Heta lägen</b> är de 10 % farligaste skotten i SHL – skott med minst 16 % chans att bli mål. HV71 har haft 111 sådana lägen och gjort 21 mål på dem, 19 %. SHL-snittet är 21 %.</p>
+<p>Räknar man alla skott har HV71 gjort <b>49 mål</b> på lägen som i snitt ger <b>59,4 mål</b>. Det är 10,4 mål färre än förväntat – mest i hela SHL.</p>
+<p>Varför? Det kan vara avsluten, motståndarnas målvakter eller tur. Det kan också vara något modellen inte ser – till exempel att HV71:s skott nära mål oftare kommer mot en målvakt som hunnit på plats.</p>
+</section>
+
+<section id="h2h">
+<p class="kick">6</p>
+<h2>Samma chanser, olika utdelning: HV71 mot Frölunda</h2>
+<p class="answer">Nästan <b>samma lägen</b> – helt <b>olika resultat</b>.</p>
+<p>Jag valde Frölunda för att de är HV71:s motsats. De kommer till ungefär lika bra lägen, men har gjort flest mål över förväntat i SHL. HV71 har gjort flest under.</p>
+<div class="h2h" id="h2hbox"></div>
+<p>HV71 har till och med lite bättre lägen. Ändå gör Frölunda mål på var tolfte skott och HV71 på var artonde. Det kan bero på bättre avslut, på målvakterna de mött eller på tur. Siffrorna kan inte säga vilket.</p>
+<p class="note" style="font-size:14px;color:var(--sage)">Frölunda har spelat 25 matcher och HV71 22. Därför jämförs de per skott.</p>
+</section>
+
+<section id="bakat">
+<p class="kick">7</p>
+<h2>Vilka lag släpper till farligast chanser?</h2>
+<p class="answer"><b>Rögle</b> släpper till farligast lägen, <b>Brynäs</b> minst farliga. HV71 är tredje bäst.</p>
+<div class="chart">
+<div class="legend"><span><i style="background:var(--c-hv)"></i>HV71</span><span><i style="background:#5A8AD6"></i>Övriga lag</span><span><i class="dash"></i>SHL-snittet</span></div>
+<div id="c4"></div>
+</div>
+<p class="readit">Kortare stapel är bättre: motståndarna kommer till sämre lägen. HV71 släpper till lägen värda 6,07 % per skott. Ändå har HV71 släppt in <b>63 mål</b> på lägen som i snitt ger <b>53,6</b> – 9,4 fler än förväntat.</p>
+</section>
+
+<section id="spelare">
+<p class="kick">8</p>
+<h2>Vilka spelare kommer till bäst lägen?</h2>
+<p class="answer" id="plAns"></p>
+<div class="tablewrap"><table class="ptab" id="ptab"></table></div>
+<p class="readit">Bara spelare med minst 40 skott är med. Backar hamnar nästan alltid längst ner, eftersom de oftast skjuter från blålinjen. Det är rollen, inget fel.</p>
+</section>
+
+<section id="arena">
+<p class="kick">9</p>
+<h2>Visste du? Arenan kan synas i siffrorna</h2>
+<p class="answer">I Växjö ser skotten ut att tas <b>längre från mål</b> – men pucken går in <b>lika ofta</b>.</p>
+<p>Var på isen ett skott togs skrivs in under matchen. Modellen bygger helt på den platsen. Om platserna skrivs in lite olika i olika arenor, så syns det i siffrorna.</p>
+<p>För att se det har modellen ställt varje arena mot samma lags bortamatcher. Båda lagens skott räknas. Då jämförs samma lag – bara på olika isar.</p>
+<div class="heroes">
+<div><b>13,0 m</b><span>från mål tas skotten i snitt i <b style="display:inline;font:inherit;color:var(--cream)">Växjös arena</b>. I Växjös bortamatcher: 11,5 m.</span></div>
+<div><b>18 %</b><span>av skotten i Växjös arena tas närmare än 6 meter från mål. I bortamatcherna: 25 %.</span></div>
+<div><b>6,6 %</b><span>av skotten i Växjös arena blir mål. I bortamatcherna: 6,7 %. Alltså lika ofta.</span></div>
+</div>
+<p><b>Varför är det konstigt?</b> Om skotten verkligen togs längre ut borde färre gå in. Men lika många går in. Det tyder på att skotten i Växjö skrivs in lite längre från mål än de egentligen togs. Då ser lägena sämre ut i modellen än de var – både för Växjö och för gästerna.</p>
+<p>Det är inte bevisat, men ingen annan arena sticker ut lika mycket. I Husqvarna Garden finns ingen sådan skillnad: 12,2 meter hemma mot 12,3 meter borta.</p>
+<details><summary>Visa alla arenor</summary><div class="in"><div class="tablewrap" style="background:none"><table id="atab"></table></div><p style="margin-top:8px">Avstånd = snittavståndet till mål för alla skott. Blir mål = andel av skotten som blir mål. Båda lagens skott räknas.</p></div></details>
+</section>
+
+<section id="bra">
+<p class="kick">10</p>
+<h2>Bra att veta</h2>
+<ul class="facts">
+<li><b>Ögonblicksbild</b> den 10 december 2026, efter 157 matcher i grundserien. Siffrorna uppdateras inte.</li>
+<li><b>Bygger på 12&nbsp;050 skott och 767 mål.</b> Modellen förväntade sig 766,1 mål, alltså nästan exakt rätt för ligan som helhet.</li>
+<li><b>Mål</b> på den här sidan är mål på de skott som räknas. Mål i tom kasse och på straff är inte med, så siffrorna kan skilja lite från tabellen.</li>
+<li><b>Osäkerhet:</b> med runt 900 skott per lag kan lägen per skott slå ungefär ±0,2 procentenheter av slumpen. Skillnaden mellan topp och botten (7,34 mot 5,54 %) är verklig. Skillnader på några tiondelar mitt i listan säger lite.</li>
+<li><b>Modellen ser bara var och i vilket läge skottet togs</b> – inte trafik framför mål, direktskott på passningar i sidled, kontringar, skottyp eller var målvakten stod. Siffrorna visar alltså hur bra platserna var, inte hela chansen.</li>
+<li><b>Skott per match</b> räknar övertid också.</li>
+<li>All data kommer från SHL:s egen matchstatistik. Modellen är min egen. <a href="../xg/">Om min xG-modell →</a></li>
+</ul>
+</section>
+  </main>
+
+  <footer>
+    <div class="motto">Simplex et Constans</div>
+    <div>Data: SHL (shl.se). Analys: egen. Inte officiell statistik.</div>
+  </footer>
+</div>
+<script>
+const D={"teams":[{"t":"Redhawks","gp":22,"pts":35,"f":[924,6.02,5.74,55.6,53,37.66,32.47,29.87,90,19],"f5":[736,5.17,38.1,38],"a":[830,6.21,51.5,43],"hb":[5.92,6.11],"ar":[5.97,6.23]},{"t":"HV71","gp":22,"pts":21,"f":[872,6.81,5.62,59.4,49,33.26,30.85,35.89,111,21],"f5":[712,6.15,43.8,37],"a":[882,6.07,53.6,63],"hb":[6.82,6.8],"ar":[6.41,6.47]},{"t":"Skellefteå","gp":22,"pts":42,"f":[999,7.34,7.21,73.4,72,25.33,35.24,39.44,125,29],"f5":[751,6.24,46.8,44],"a":[685,6.32,43.3,56],"hb":[7.9,6.62],"ar":[7.31,6.45]},{"t":"Brynäs","gp":22,"pts":32,"f":[891,6.46,7.07,57.6,63,30.3,36.03,33.67,91,19],"f5":[693,5.64,39.1,45],"a":[752,5.82,43.7,51],"hb":[7.16,5.91],"ar":[6.52,5.88]},{"t":"Frölunda","gp":25,"pts":48,"f":[844,6.59,8.41,55.6,71,30.33,35.55,34.12,85,24],"f5":[691,6.0,41.5,54],"a":[910,6.64,60.4,51],"hb":[6.76,6.43],"ar":[6.83,6.43]},{"t":"Växjö Lakers","gp":22,"pts":34,"f":[716,6.58,7.26,47.1,52,33.66,31.98,34.36,76,19],"f5":[590,5.89,34.7,41],"a":[894,5.92,53.0,55],"hb":[6.07,7.13],"ar":[5.65,6.87]},{"t":"Linköping","gp":22,"pts":23,"f":[821,5.79,5.48,47.5,45,37.03,33.25,29.72,74,12],"f5":[687,5.32,36.5,35],"a":[958,6.69,64.1,72],"hb":[6.63,5.06],"ar":[6.66,5.91]},{"t":"Timrå","gp":22,"pts":29,"f":[901,6.01,5.33,54.1,48,35.29,33.3,31.41,80,14],"f5":[684,4.89,33.5,32],"a":[754,6.16,46.5,50],"hb":[6.1,5.89],"ar":[6.13,6.01]},{"t":"Björklöven","gp":22,"pts":23,"f":[756,5.97,5.16,45.1,39,37.3,29.76,32.94,61,10],"f5":[567,5.16,29.3,25],"a":[1062,6.63,70.4,63],"hb":[5.93,6.02],"ar":[6.29,6.44]},{"t":"Djurgården","gp":23,"pts":27,"f":[851,5.93,4.94,50.5,42,34.2,34.31,31.49,73,15],"f5":[674,5.31,35.8,33],"a":[992,6.25,62.0,58],"hb":[5.8,6.07],"ar":[5.92,6.28]},{"t":"Luleå","gp":22,"pts":28,"f":[717,6.46,6.69,46.3,48,31.1,34.59,34.31,66,13],"f5":[556,5.97,33.2,34],"a":[859,6.42,55.1,54],"hb":[6.49,6.44],"ar":[6.01,6.77]},{"t":"Rögle","gp":23,"pts":33,"f":[976,5.54,5.74,54.1,56,36.78,36.58,26.64,76,21],"f5":[815,4.96,40.4,46],"a":[766,6.8,52.1,59],"hb":[5.79,5.29],"ar":[6.17,6.03]},{"t":"Örebro","gp":23,"pts":41,"f":[808,6.19,6.44,50.0,52,34.03,33.17,32.8,74,11],"f5":[661,5.62,37.2,38],"a":[971,6.46,62.7,57],"hb":[6.71,5.5],"ar":[6.68,5.93]},{"t":"Färjestad","gp":22,"pts":55,"f":[974,7.16,7.91,69.8,77,30.8,30.18,39.01,123,29],"f5":[771,6.05,46.6,55],"a":[735,6.47,47.6,35],"hb":[6.85,7.46],"ar":[6.32,7.37]}],"pl":[{"n":"Per Åslund","t":"Färjestad","s":44,"x":15.75,"g":6,"xg":6.9,"r":null},{"n":"Mikkel Aagaard","t":"Skellefteå","s":75,"x":13.79,"g":9,"xg":10.3,"r":null},{"n":"Jack Berglund","t":"Färjestad","s":40,"x":12.02,"g":6,"xg":4.8,"r":null},{"n":"Radim Zohorna","t":"Färjestad","s":54,"x":11.44,"g":8,"xg":6.2,"r":null},{"n":"Pavol Regenda","t":"HV71","s":63,"x":11.31,"g":6,"xg":7.1,"r":null},{"n":"Pavol Regenda","t":"HV71","s":63,"x":11.31,"g":6,"xg":7.1,"r":5},{"n":"Jan Mysak","t":"HV71","s":74,"x":10.05,"g":10,"xg":7.4,"r":18},{"n":"Riley Woods","t":"HV71","s":42,"x":9.07,"g":6,"xg":3.8,"r":25}],"npl":134,"L":[12050,6.36,767,766.1,1205,256],"near":[1537,297],"far":[4239,67],"ar":[["Brynäs", 11.7, 12.5, 7.9, 6.2], ["Frölunda", 11.4, 12.2, 7.3, 6.7], ["Timrå", 12.3, 12.8, 6.2, 5.6], ["Örebro", 12.0, 12.5, 6.0, 6.2], ["Linköping", 12.1, 12.5, 7.6, 5.6], ["Skellefteå", 11.8, 12.2, 7.8, 7.4], ["Redhawks", 12.3, 12.6, 4.8, 6.0], ["HV71", 12.2, 12.3, 6.4, 6.4], ["Djurgården", 12.2, 12.2, 5.0, 5.8], ["Björklöven", 12.6, 12.4, 5.6, 5.6], ["Rögle", 12.7, 12.2, 5.3, 7.9], ["Luleå", 12.6, 11.9, 7.5, 5.7], ["Färjestad", 12.3, 11.5, 5.7, 7.4], ["Växjö Lakers", 13.0, 11.5, 6.6, 6.7]]};
+const NS="http://www.w3.org/2000/svg";
+const $=id=>document.getElementById(id);
+const el=(t,a={},p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
+const pc=(v,n=2)=>v.toFixed(n).replace('.',',');
+const sg=v=>(v>0?'+':v<0?'−':'')+pc(Math.abs(v),1);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const SHORT={'Växjö Lakers':'Växjö'};
+const nm=t=>SHORT[t]||t;
+const TEAMS=D.teams, N=TEAMS.length, L=D.L;
+const AVG={f:L[1],f5:5.59,a:L[1]};
+const C={hv:'#BB930E',o:'#5A8AD6',lo:'#2E4C7E',mid:'#5A8AD6',hi:'#A9CBF5'};
+const rankBy=(k,i,desc=true)=>{const s=[...TEAMS].sort((a,b)=>desc?b[k][i]-a[k][i]:a[k][i]-b[k][i]);return t=>s.indexOf(t)+1};
+const rF=rankBy('f',1), rF5=rankBy('f5',1), rA=rankBy('a',1,false);
+const spm=t=>t.f[0]/t.gp;
+
+$('farN').textContent='1 av '+Math.round(D.far[0]/D.far[1]);
+$('farT').textContent=`skott från 15 meter eller längre blir mål (${D.far[1]} av ${D.far[0].toLocaleString('sv-SE')})`;
+$('nearN').textContent='1 av '+Math.round(D.near[0]/D.near[1]);
+$('nearT').textContent=`skott närmare än 6 meter, framför mål, blir mål (${D.near[1]} av ${D.near[0].toLocaleString('sv-SE')})`;
+
+function teamCard(t){
+  const f=t.f, d=f[4]-f[3];
+  return `<div class="pkhead"><b>${esc(t.t)}</b> · plats ${rF(t)} av ${N} på lägen per skott</div>
+  <div class="pkbody"><b>${pc(f[1])} %</b> per skott · <b>${pc(spm(t),1)}</b> skott per match · 5 mot 5: ${pc(t.f5[1])} % (plats ${rF5(t)})<br>
+  Dåliga lägen <b>${Math.round(f[5])} %</b> · mellan <b>${Math.round(f[6])} %</b> · bra <b>${Math.round(f[7])} %</b>
+  <div class="mini" aria-hidden="true"><i style="width:${f[5]}%;background:${C.lo}"></i><i style="width:${f[6]}%;background:${C.mid}"></i><i style="width:${f[7]}%;background:${C.hi}"></i></div>
+  ${f[4]} mål på lägen som i snitt ger ${pc(f[3],1)} (${sg(d)})</div>`;
+}
+
+let mode='f';
+function barChart(box,rows,opt){
+  box.innerHTML='';
+  const W=Math.max(300,box.clientWidth||700), rh=30, m={l:W<520?84:110,r:12,t:6,b:24}, H=m.t+rows.length*rh+m.b, pw=W-m.l-m.r;
+  const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':opt.label},box);
+  const x=v=>m.l+(v-opt.min)/(opt.max-opt.min)*pw;
+  for(let v=opt.min;v<=opt.max+1e-9;v+=opt.step){el('line',{x1:x(v),x2:x(v),y1:m.t,y2:H-m.b,stroke:'rgba(244,246,250,.09)'},svg);el('text',{x:x(v),y:H-6,'text-anchor':'middle'},svg).textContent=pc(v,0)+' %'}
+  rows.forEach((r,i)=>{
+    const y=m.t+i*rh, g=el('g',{class:'hit',tabindex:0,role:'button','aria-label':r.aria},svg);
+    el('rect',{class:'bg',x:0,y,width:W,height:rh,fill:'transparent',rx:4},g);
+    const me=r.t==='HV71';
+    el('text',{x:m.l-10,y:y+rh/2+4.5,'text-anchor':'end',class:me?'me':''},g).textContent=nm(r.t);
+    const w=Math.max(2,x(r.v)-m.l);
+    el('path',{d:`M${m.l},${y+6}H${m.l+w-4}Q${m.l+w},${y+6} ${m.l+w},${y+10}V${y+rh-10}Q${m.l+w},${y+rh-6} ${m.l+w-4},${y+rh-6}H${m.l}Z`,fill:me?C.hv:C.o},g);
+    el('text',{x:m.l+8,y:y+rh/2+4.5,'text-anchor':'start',style:'fill:#0B1E3D;font-weight:600;font-size:12.5px'},g).textContent=pc(r.v)+' %';
+    const go=()=>opt.onpick&&opt.onpick(r.t);
+    g.addEventListener('click',go);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});
+  });
+  const ax=x(opt.avg);
+  el('line',{x1:ax,x2:ax,y1:m.t,y2:H-m.b,stroke:'#A9B6CC','stroke-width':1.5,'stroke-dasharray':'6 4'},svg);
+}
+function pick(id,t){$(id).innerHTML=teamCard(TEAMS.find(x=>x.t===t))}
+
+function c1(){
+  const rows=TEAMS.map(t=>({t:t.t,v:t[mode][1]})).sort((a,b)=>b.v-a.v).map(r=>({...r,aria:`${r.t}: ${pc(r.v)} % per skott`}));
+  barChart($('c1'),rows,{min:0,max:8,step:2,avg:AVG[mode],label:'Lägen per skott för alla SHL-lag',onpick:t=>pick('pick1',t)});
+  const hv=rows.findIndex(r=>r.t==='HV71')+1;
+  $('bastaAns').innerHTML=mode==='f'?`<b>Skellefteå</b>, före Färjestad och HV71. <b>Rögle</b> kommer till sämst lägen.`:`Vid 5 mot 5: <b>Skellefteå</b>, före HV71 och Färjestad. <b>Timrå</b> kommer till sämst lägen.`;
+  $('c1read').innerHTML=mode==='f'?`SHL-snittet är <b>${pc(AVG.f)} %</b> per skott. HV71 ligger på plats <b>${hv}</b>.`:`Vid 5 mot 5 är lägena sämre för alla, snittet är <b>${pc(AVG.f5)} %</b>. HV71 ligger på plats <b>${hv}</b>. Då räknas inte powerplay med, och HV71 har minst andel powerplayskott i ligan.`;
+}
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.m;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));c1()}));
+
+function c2(){
+  const box=$('c2');box.innerHTML='';
+  const rows=[...TEAMS].sort((a,b)=>b.f[7]-a.f[7]);
+  const W=Math.max(300,box.clientWidth||660), rh=28, m={l:W<520?84:110,r:6,t:4,b:6}, H=m.t+rows.length*rh+m.b, pw=W-m.l-m.r;
+  const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Andel skott från dåliga, mellan och bra lägen per lag'},box);
+  rows.forEach((t,i)=>{const y=m.t+i*rh;el('text',{x:m.l-10,y:y+rh/2+4.5,'text-anchor':'end',class:t.t==='HV71'?'me':''},svg).textContent=nm(t.t);
+    let x0=m.l;const tot=t.f[5]+t.f[6]+t.f[7];
+    [[5,C.lo,'dåliga'],[6,C.mid,'mellan'],[7,C.hi,'bra']].forEach(([k,c,lab],j)=>{const w=t.f[k]/tot*pw;const r=el('rect',{x:x0+(j?1:0),y:y+5,width:Math.max(0,w-(j?2:0)),height:rh-10,fill:c,rx:j===0||j===2?3:0},svg);
+      el('title',{},r).textContent=`${t.t}: ${Math.round(t.f[k])} % ${lab} lägen`;
+      if(w>34)el('text',{x:x0+w/2,y:y+rh/2+4.5,'text-anchor':'middle',fill:j===2?'#0B1E3D':'#F4F6FA',style:`fill:${j===2?'#0B1E3D':'#F4F6FA'};font-size:12px`},svg).textContent=Math.round(t.f[k]);
+      x0+=w});});
+  [1/3,2/3].forEach(f=>el('line',{x1:m.l+f*pw,x2:m.l+f*pw,y1:m.t,y2:H-m.b,stroke:'#F4F6FA','stroke-opacity':.5,'stroke-dasharray':'6 4'},svg));
+}
+
+function c3(){
+  const box=$('c3');box.innerHTML='';
+  const W=Math.max(300,box.clientWidth||700), H=W<520?340:400, m={l:46,r:14,t:14,b:42}, pw=W-m.l-m.r, ph=H-m.t-m.b;
+  const xmin=30,xmax=48,ymin=5.0,ymax=7.8;
+  const x=v=>m.l+(v-xmin)/(xmax-xmin)*pw, y=v=>m.t+ph-(v-ymin)/(ymax-ymin)*ph;
+  const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Skott per match mot lägen per skott för alla SHL-lag'},box);
+  for(let v=32;v<=46;v+=2){el('line',{x1:x(v),x2:x(v),y1:m.t,y2:m.t+ph,stroke:'rgba(244,246,250,.07)'},svg);el('text',{x:x(v),y:H-24,'text-anchor':'middle'},svg).textContent=v}
+  for(let v=5.0;v<=7.5;v+=.5){el('line',{x1:m.l,x2:m.l+pw,y1:y(v),y2:y(v),stroke:'rgba(244,246,250,.07)'},svg);el('text',{x:m.l-8,y:y(v)+4,'text-anchor':'end'},svg).textContent=pc(v,1)}
+  el('text',{x:m.l+pw/2,y:H-4,'text-anchor':'middle'},svg).textContent='Skott per match →';
+  el('text',{x:12,y:m.t+ph/2,'text-anchor':'middle',transform:`rotate(-90 12 ${m.t+ph/2})`},svg).textContent='Lägen per skott (%) →';
+  const avgX=TEAMS.reduce((s,t)=>s+t.f[0],0)/TEAMS.reduce((s,t)=>s+t.gp,0);
+  el('line',{x1:x(avgX),x2:x(avgX),y1:m.t,y2:m.t+ph,stroke:'#A9B6CC','stroke-width':1.5,'stroke-dasharray':'6 4'},svg);
+  el('line',{x1:m.l,x2:m.l+pw,y1:y(AVG.f),y2:y(AVG.f),stroke:'#A9B6CC','stroke-width':1.5,'stroke-dasharray':'6 4'},svg);
+  const q=[['Få skott,','bra lägen',m.l+6,m.t+14,'start'],['Många skott,','bra lägen',m.l+pw-6,m.t+14,'end'],['Få skott,','sämre lägen',m.l+6,m.t+ph-22,'start'],['Många skott,','sämre lägen',m.l+pw-6,m.t+ph-22,'end']];
+  q.forEach(([s1,s2,xx,yy,a])=>{el('text',{x:xx,y:yy,'text-anchor':a,class:'qd'},svg).textContent=s1;el('text',{x:xx,y:yy+14,'text-anchor':a,class:'qd'},svg).textContent=s2});
+  const LB={'Skellefteå':[-11,4,'end'],'Färjestad':[-11,4,'end'],'Rögle':[-11,4,'end'],'Växjö Lakers':[-10,0,'end'],'Luleå':[-10,10,'end'],'Björklöven':[-11,4,'end'],'Örebro':[-11,4,'end'],
+    'Djurgården':[0,-11,'middle'],'Timrå':[0,20,'middle'],'Redhawks':[11,0,'start'],'Linköping':[11,10,'start']};
+  [...TEAMS].sort((a,b)=>(a.t==='HV71')-(b.t==='HV71')).forEach(t=>{
+    const cx=x(spm(t)),cy=y(t.f[1]),me=t.t==='HV71',g=el('g',{class:'hit',tabindex:0,role:'button','aria-label':`${t.t}: ${pc(spm(t),1)} skott per match, ${pc(t.f[1])} % per skott`},svg);
+    el('circle',{cx,cy,r:16,fill:'transparent'},g);
+    el('circle',{cx,cy,r:me?8:6,fill:me?C.hv:C.o,stroke:'#0B1E3D','stroke-width':2},g);
+    const o=LB[t.t]||[11,4,'start'];
+    el('text',{x:cx+o[0],y:cy+o[1],'text-anchor':o[2],class:me?'me':'v',style:'font-size:12.5px'},g).textContent=nm(t.t);
+    const go=()=>pick('pick3',t.t);g.addEventListener('click',go);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});
+  });
+}
+
+function h2h(){
+  const hv=TEAMS.find(t=>t.t==='HV71'),fr=TEAMS.find(t=>t.t==='Frölunda');
+  const row=(lab,a,b)=>`<div class="l hvc"><span class="n">${a}</span></div><div class="m">${lab}</div><div><span class="n">${b}</span></div>`;
+  $('h2hbox').innerHTML=`<div class="l hd hvc">HV71</div><div class="m"></div><div class="hd">Frölunda</div>`+
+    row('Lägen per skott',pc(hv.f[1])+' %',pc(fr.f[1])+' %')+
+    row('Mål per skott',pc(hv.f[2])+' %',pc(fr.f[2])+' %')+
+    row('Mål / förväntade',`${hv.f[4]} / ${pc(hv.f[3],1)}`,`${fr.f[4]} / ${pc(fr.f[3],1)}`)+
+    row('Mot förväntat',sg(hv.f[4]-hv.f[3]),sg(fr.f[4]-fr.f[3]));
+}
+
+function c4(){
+  const rows=TEAMS.map(t=>({t:t.t,v:t.a[1]})).sort((a,b)=>b.v-a.v).map(r=>({...r,aria:`${r.t}: motståndarna ${pc(r.v)} % per skott`}));
+  barChart($('c4'),rows,{min:0,max:8,step:2,avg:AVG.a,label:'Motståndarnas lägen per skott för alla SHL-lag'});
+}
+
+function ptab(){
+  const top=D.pl.filter(p=>p.r==null).slice(0,5).map((p,i)=>({...p,r:i+1}));
+  const hv=D.pl.filter(p=>p.r!=null&&p.r>5);
+  const tr=p=>`<tr class="${p.t==='HV71'?'me':''}"><td>${p.r}</td><td class="l">${esc(p.n)}<span class="tm">${esc(nm(p.t))}</span></td><td>${pc(p.x,1)} %</td><td>${p.s}</td><td>${p.g}</td></tr>`;
+  $('ptab').innerHTML=`<thead><tr><th>Plats</th><th class="l">Spelare</th><th>Per skott</th><th>Skott</th><th>Mål</th></tr></thead><tbody>`+top.map(tr).join('')+`<tr class="gap"><td colspan="5">Bästa HV71-spelarna längre ner</td></tr>`+hv.map(tr).join('')+`</tbody>`;
+  $('plAns').innerHTML=`<b>Per Åslund</b> i Färjestad, före Mikkel Aagaard i Skellefteå. HV71:s <b>Pavol Regenda</b> är femma av ${D.npl}.`;
+}
+
+function atab(){
+  const rows=[...D.ar].sort((a,b)=>(b[1]-b[2])-(a[1]-a[2]));
+  $('atab').innerHTML=`<thead><tr><th class="l">Arena</th><th>Avstånd hemma</th><th>Avstånd borta</th><th>Blir mål hemma</th><th>Blir mål borta</th></tr></thead><tbody>`+rows.map(r=>`<tr class="${r[0]==='HV71'?'me':''}"><td class="l">${esc(nm(r[0]))}</td><td>${pc(r[1],1)} m</td><td>${pc(r[2],1)} m</td><td>${pc(r[3],1)} %</td><td>${pc(r[4],1)} %</td></tr>`).join('')+`</tbody>`;
+}
+function renderAll(){c1();c2();c3();c4()}
+h2h();ptab();atab();renderAll();
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(renderAll,150)});
+document.querySelectorAll('details').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)c2()}));
+</script>
+</body>
+</html>
