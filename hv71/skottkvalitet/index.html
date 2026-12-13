@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cloud.umami.is; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.umami.is https://*.umami.dev; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Vem kommer till bäst lägen i SHL? – Håve-data – henrikb.se</title>
-<meta name="description" content="Min xG-modell har gått igenom alla 12 050 skott i SHL den här säsongen. Vilka lag kommer till bra lägen, vilka skjuter från långt håll – och hur står sig HV71? Läget den 10 december 2026.">
+<meta name="description" content="Min xG-modell har gått igenom alla 12 050 skottförsök i SHL den här säsongen. Vilka lag kommer till bra lägen, vilka skjuter från långt håll – och hur står sig HV71? Läget den 10 december 2026.">
 <meta name="theme-color" content="#0B1E3D">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
@@ -302,29 +302,31 @@ body.noscroll{overflow:hidden}
     <a class="crumb" href="../">← Håve-data</a>
     <nav class="pagetabs" aria-label="Håve-data"><a href="../laget/">Laget</a><a href="../spelare/">Spelarna</a><a href="../malvakter/">Målvakter</a><a href="../skott/">Skotten</a><a href="../infor/">Inför</a><a href="../live/">Matchen</a><a href="../prognos/">Prognos</a></nav>
     <h1>Vem kommer till bäst lägen i SHL?</h1>
-    <p>Min xG-modell har gått igenom alla 12&nbsp;050 skott i SHL den här säsongen. Här ser du vilka lag som kommer till bra lägen, vilka som oftast skjuter från långt håll – och hur HV71 kan ligga sist i tabellen men trea på lägen.</p>
+    <p>Min xG-modell har gått igenom alla 12&nbsp;050 skottförsök i SHL den här säsongen. Här ser du vilka lag som kommer till bra lägen, vilka som oftast skjuter från långt håll – och hur HV71 kan ligga sist i tabellen men trea på lägen.</p>
     <div class="snap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FCD213" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><div><b>Ögonblicksbild:</b> läget den 10 december 2026, efter 157 matcher i grundserien. Siffrorna på den här sidan uppdateras inte.</div></div>
   </div>
 
   <main class="pm">
 <section id="hvskott">
 <p class="kick">HV71 i år</p>
-<h2>Alla HV71:s skott i år</h2>
-<p class="answer"><b>872 skott. 49 mål.</b> Modellen förväntade sig 59,4.</p>
+<h2>Alla HV71:s skottförsök i år</h2>
+<p class="answer"><b>872 skottförsök. 49 mål.</b> Modellen förväntade sig 59,4.</p>
+<div class="scope" style="font-size:15.5px;line-height:1.55;margin:0 0 14px;max-width:64ch"><b>Skottförsök</b> = skott på mål + skott som går utanför. Blockerade skott räknas inte. Det ordet används på hela sidan.</div>
 <div class="chart">
 <div class="legend"><span><i style="background:#FCD213;border-radius:50%"></i>Mål</span><span><i style="background:#A9CBF5;border-radius:50%"></i>Bra läge</span><span><i style="background:#5A8AD6;border-radius:50%"></i>Mellanläge</span><span><i style="background:#3B5F99;border-radius:50%"></i>Dåligt läge</span></div>
 <div id="hvmap"></div>
 <div class="pick" id="pick0" aria-live="polite"><span class="hint">Tryck på ett skott för att se mer. Målet är högst upp.</span></div>
 </div>
-<p class="readit">Varje prick är ett skott som inte blockerades. Ju närmare målet, desto ljusare prick – och desto oftare går pucken in. 19 skott från längre än 24 meter syns inte på kartan. Inget av dem blev mål.</p>
+<p class="readit">Varje prick är ett skottförsök. Ju närmare målet, desto ljusare prick – och desto oftare går pucken in. 19 skottförsök från längre än 24 meter syns inte på kartan. Inget av dem blev mål.</p>
 <div class="heroes">
-<div class="hv"><b>39,6</b><span>skott per match. Plats 7 av 14.</span></div>
-<div class="hv"><b>6,81 %</b><span>lägen per skott: så ofta skotten borde gå in. Plats 3 av 14.</span></div>
-<div class="hv"><b>25 %</b><span>av skotten tas närmare än 6 meter från mål. Plats 3 av 14.</span></div>
-<div class="hv"><b>36 %</b><span>av skotten kommer från bra lägen. SHL-snittet är 33 %.</span></div>
-<div><b>67 %</b><span>av skotten träffar mål (587 av 872). Plats 8 av 14.</span></div>
-<div><b>5,62 %</b><span>av skotten går in (49 av 872). Modellen sa 6,81 %. Plats 10 av 14.</span></div>
+<div class="hv"><b>39,6</b><span>skottförsök per match – varav 26,7 på mål. Plats 7 av 14.</span></div>
+<div class="hv"><b>6,81 %</b><span>lägen per skottförsök: så ofta skottförsöken borde gå in, enligt modellen. Plats 3 av 14.</span></div>
+<div class="hv"><b>25 %</b><span>av skottförsöken tas närmare än 6 meter från mål. Plats 3 av 14.</span></div>
+<div class="hv"><b>36 %</b><span>av skottförsöken kommer från bra lägen. SHL-snittet är 33 %.</span></div>
+<div><b>67 %</b><span>av skottförsöken går på mål (587 av 872). Plats 8 av 14.</span></div>
+<div><b>5,62 %</b><span>av skottförsöken går in (49 av 872). Modellen sa 6,81 %. Plats 10 av 14.</span></div>
 </div>
+<p class="note" style="font-size:14.5px;color:var(--sage)">Varför inte den vanliga skottprocenten? Den räknar bara skott på mål: 49 av 587 = 8,3 %. Modellen räknar på alla skottförsök, även de som går utanför – ett skott från slottet var ett farligt läge även om det missade. Därför används 5,62 % här, så att "borde gå in" och "gick in" räknas på samma skott.</p>
 <p><b>Kort sagt:</b> HV71 skjuter ungefär lika ofta som ett mittenlag, men från bättre platser än de flesta. Det som saknas är att pucken går in.</p>
 </section>
 
@@ -335,6 +337,7 @@ body.noscroll{overflow:hidden}
 <li><a href="#rakna">Hur har modellen räknat?</a></li>
 <li><a href="#basta">Vilket lag kommer till bäst lägen?</a></li>
 <li><a href="#karta">Var hamnar alla lag?</a></li>
+<li><a href="#miss">Vilka missar målet oftast?</a></li>
 <li><a href="#hv71">Hur står sig HV71?</a></li>
 <li><a href="#h2h">Samma chanser, olika utdelning: HV71 mot Frölunda</a></li>
 <li><a href="#bakat">Vilka lag släpper till farligast chanser?</a></li>
@@ -360,12 +363,12 @@ body.noscroll{overflow:hidden}
 <h2>Hur har modellen räknat?</h2>
 <ol class="steps">
 <li><b>Varje skott får ett värde</b>: hur ofta ett skott från samma plats och i samma läge brukar bli mål i SHL. Ett skott på 10 % blir mål ungefär var tionde gång. Det kallas förväntade mål.</li>
-<li><b>För varje lag tas snittet av alla skotten.</b> Det blir lagets <b>lägen per skott</b>: hur ofta lagets skott i snitt <b>borde</b> bli mål, enligt modellen. 7 % betyder att ungefär 7 av 100 skott borde gå in. Det är den siffran hela sidan handlar om.</li>
+<li><b>För varje lag tas snittet av alla skottförsöken.</b> Det blir lagets <b>lägen per skottförsök</b>: hur ofta lagets skottförsök i snitt <b>borde</b> bli mål, enligt modellen. 7 % betyder att ungefär 7 av 100 skottförsök borde gå in. Det är den siffran hela sidan handlar om.</li>
 <li><b>Skotten delas i tre lika stora högar</b>: dåliga lägen (under 2,2 %), mellanlägen (2,2–7 %) och bra lägen (över 7 %). Ett lag som ligger precis på SHL-snittet har en tredjedel i varje hög.</li>
 </ol>
 <div class="scope" style="font-size:15.5px;line-height:1.55;margin:4px 0 14px;max-width:64ch"><b>Det här ser modellen inte:</b> om det är trafik framför mål som skymmer målvakten, om skottet var ett direktskott på en passning från sidan, om det var en kontring eller ett uppställt anfall, vilken sorts skott det var och var målvakten stod. Ett skott från samma plats får samma värde oavsett om målvakten såg pucken eller inte. Lag som ofta skjuter med trafik framför mål eller på direktskott från passningar i sidled kan därför ha bättre lägen än siffrorna visar – och tvärtom.</div>
 <details><summary>Vilka skott räknas?</summary><div class="in">
-<p>Alla skott som inte blockerades, alltså både skott på mål och skott utanför. Straffar och skott mot tom kasse är inte med.</p>
+<p>Alla skottförsök: skott på mål och skott utanför. Blockerade skott räknas inte. Straffar och skott mot tom kasse är inte med.</p>
 <p>Min modell tittar på avstånd och vinkel till målet, om skottet är en retur (inom 3 sekunder efter ett tidigare skott) och om laget spelar i powerplay eller boxplay. Den vet inget om passningen före skottet. <a href="../xg/">Läs mer om min xG-modell →</a></p>
 </div></details>
 </section>
@@ -384,9 +387,9 @@ body.noscroll{overflow:hidden}
 
 <h3 style="font:600 19px/1.25 var(--serif);color:var(--cream);margin:30px 0 4px">Tre sorters lag</h3>
 <div class="types">
-<div class="type"><div class="tk">Kräsnast</div><div class="tn">Skellefteå</div><div class="tt">Bara <b>25 %</b> av skotten kommer från dåliga lägen. SHL-snittet är 33 %. Ändå skjuter de mest i ligan: <b>45 skott per match</b>.</div></div>
-<div class="type"><div class="tk">Många skott, sämst lägen</div><div class="tn">Rögle</div><div class="tt">Tredje flest skott per match (<b>42</b>), men sämst lägen i ligan. Bara <b>27 %</b> av skotten kommer från bra lägen.</div></div>
-<div class="type"><div class="tk">Allt eller inget</div><div class="tn">Björklöven, Färjestad och HV71</div><div class="tt">Färst skott från mellanlägen, runt <b>30 %</b>. Skotten är oftare antingen långskott eller riktigt farliga.</div></div>
+<div class="type"><div class="tk">Kräsnast</div><div class="tn">Skellefteå</div><div class="tt">Bara <b>25 %</b> av skottförsöken kommer från dåliga lägen. SHL-snittet är 33 %. Ändå skjuter de mest i ligan: <b>45 skottförsök per match</b>.</div></div>
+<div class="type"><div class="tk">Många skottförsök, sämst lägen</div><div class="tn">Rögle</div><div class="tt">Tredje flest skottförsök per match (<b>42</b>), men sämst lägen i ligan. Bara <b>27 %</b> av skottförsöken kommer från bra lägen.</div></div>
+<div class="type"><div class="tk">Allt eller inget</div><div class="tn">Björklöven, Färjestad och HV71</div><div class="tt">Färst skottförsök från mellanlägen, runt <b>30 %</b>. Skotten är oftare antingen långskott eller riktigt farliga.</div></div>
 </div>
 <details><summary>Visa fördelningen för alla lag</summary><div class="in">
 <div class="legend"><span><i style="background:#2E4C7E"></i>Dåliga lägen</span><span><i style="background:#5A8AD6"></i>Mellanlägen</span><span><i style="background:#A9CBF5"></i>Bra lägen</span></div>
@@ -398,7 +401,7 @@ body.noscroll{overflow:hidden}
 <section id="karta">
 <p class="kick">4</p>
 <h2>Var hamnar alla lag?</h2>
-<p class="answer">Ju längre <b>åt höger</b>, desto fler skott per match. Ju längre <b>upp</b>, desto bättre lägen.</p>
+<p class="answer">Ju längre <b>åt höger</b>, desto fler skottförsök per match. Ju längre <b>upp</b>, desto bättre lägen.</p>
 <div class="chart">
 <div id="c3"></div>
 <div class="pick" id="pick3" aria-live="polite"><span class="hint">Tryck på en prick för att se lagets siffror.</span></div>
@@ -406,78 +409,90 @@ body.noscroll{overflow:hidden}
 <p class="readit">De streckade linjerna är SHL-snittet. <b>Uppe till höger</b> finns lagen som både skjuter mycket och kommer till bra lägen. <b>Nere till höger</b> finns lagen som skjuter mycket, men oftare från långt håll.</p>
 </section>
 
-<section id="hv71">
+<section id="miss">
 <p class="kick">5</p>
+<h2>Vilka missar målet oftast?</h2>
+<p class="answer"><b>Luleå</b>: 35 % av skottförsöken går inte på mål. <b>Frölunda</b> missar minst, 29 %. HV71 ligger mitt i ligan: 33 %.</p>
+<div class="chart">
+<div class="legend"><span><i style="background:var(--c-hv)"></i>HV71</span><span><i style="background:#5A8AD6"></i>Övriga lag</span><span><i class="dash"></i>SHL-snittet 32,1 %</span></div>
+<div id="c5"></div>
+</div>
+<p class="readit">Stapeln visar hur stor del av lagets skottförsök som inte går på mål. Kortare stapel = fler skott på mål. Skillnaderna mellan lagen är små: från 29 till 35 %.</p>
+<p><b>Spelarna:</b> backar missar oftast, eftersom de skjuter från långt håll. Mest i ligan missar Robert Hägg i Brynäs: 24 av 49 skottförsök gick inte på mål (49 %). I HV71 missar Santeri Hatakka oftast (20 av 51, 39 %) och Hugo Fransson flest gånger (26 av 87). Bara spelare med minst 40 skottförsök räknas.</p>
+</section>
+
+<section id="hv71">
+<p class="kick">6</p>
 <h2>Hur står sig HV71?</h2>
 <p class="answer"><b>Bra på lägen – dåligt på utdelning.</b></p>
 <div class="heroes">
-<div class="hv"><b>3:a</b><span>av 14 på lägen per skott (6,81 %). Med slumpen inräknad: någonstans mellan plats 2 och 7.</span></div>
-<div class="hv"><b>2:a</b><span>på lägen per skott vid 5 mot 5 (6,15 %)</span></div>
-<div class="hv"><b>1:a</b><span>störst andel heta lägen (12,7 % av skotten)</span></div>
+<div class="hv"><b>3:a</b><span>av 14 på lägen per skottförsök (6,81 %). Med slumpen inräknad: någonstans mellan plats 2 och 7.</span></div>
+<div class="hv"><b>2:a</b><span>på lägen per skottförsök vid 5 mot 5 (6,15 %)</span></div>
+<div class="hv"><b>1:a</b><span>störst andel heta lägen (12,7 % av skottförsöken)</span></div>
 <div><b>14:e</b><span>i tabellen (21 poäng på 22 matcher)</span></div>
 </div>
-<p><b>Stämmer det?</b> Ett enklare mått pekar åt samma håll: 25 % av HV71:s skott tas närmare än 6 meter från mål. Bara Frölunda och Färjestad har en högre andel. Det har också blivit bättre under säsongen. Under säsongens första halva låg HV71 på SHL-snittet (6,33 % per skott, plats 6). Under andra halvan 7,25 % – plats 2.</p>
-<p><b>Heta lägen</b> är de 10 % farligaste skotten i SHL – skott med minst 16 % chans att bli mål. HV71 har haft 111 sådana lägen och gjort 21 mål på dem, 19 %. SHL-snittet är 21 %.</p>
-<p>HV71 har gjort <b>49 mål</b> på sina 872 skott. Enligt modellen borde de skotten ha gett <b>59,4 mål</b>. Det är 10,4 mål färre än förväntat – mest i hela SHL.</p>
+<p><b>Stämmer det?</b> Ett enklare mått pekar åt samma håll: 25 % av HV71:s skottförsök tas närmare än 6 meter från mål. Bara Frölunda och Färjestad har en högre andel. Det har också blivit bättre under säsongen. Under säsongens första halva låg HV71 på SHL-snittet (6,33 % per skottförsök, plats 6). Under andra halvan 7,25 % – plats 2.</p>
+<p><b>Heta lägen</b> är de 10 % farligaste skottförsöken i SHL – med minst 16 % chans att bli mål. HV71 har haft 111 sådana lägen och gjort 21 mål på dem, 19 %. SHL-snittet är 21 %.</p>
+<p>HV71 har gjort <b>49 mål</b> på sina 872 skottförsök. Enligt modellen borde de ha gett <b>59,4 mål</b>. Det är 10,4 mål färre än förväntat – mest i hela SHL.</p>
 <p class="note" style="font-size:14px;color:var(--sage)">Mål i tom kasse och på straff räknas inte här. Därför är målen färre än i tabellen.</p>
 <p>Varför? Det kan vara avsluten, motståndarnas målvakter eller tur. Det kan också vara något modellen inte ser – till exempel att HV71:s skott nära mål oftare kommer mot en målvakt som hunnit på plats.</p>
 </section>
 
 <section id="h2h">
-<p class="kick">6</p>
+<p class="kick">7</p>
 <h2>Samma chanser, olika utdelning: HV71 mot Frölunda</h2>
 <p class="answer">Nästan <b>samma lägen</b> – helt <b>olika resultat</b>.</p>
 <p>Jag valde Frölunda för att de är HV71:s motsats. De kommer till ungefär lika bra lägen, men har gjort flest mål över förväntat i SHL. HV71 har gjort flest under.</p>
 <div class="h2h" id="h2hbox"></div>
-<p>HV71 har till och med lite bättre lägen. Ändå gör Frölunda mål på var tolfte skott och HV71 på var artonde. Det kan bero på bättre avslut, på målvakterna de mött eller på tur. Siffrorna kan inte säga vilket.</p>
-<p class="note" style="font-size:14px;color:var(--sage)">Så hänger raderna ihop: 872 skott × 6,81 % = 59,4 förväntade mål. HV71 gjorde 49. 49 − 59,4 = −10,4. Mål i tom kasse och på straff räknas inte, därför är målen färre än i tabellen. Frölunda har spelat 25 matcher och HV71 22, därför jämförs lagen per skott.</p>
+<p>HV71 har till och med lite bättre lägen. Ändå gör Frölunda mål på vart tolfte skottförsök och HV71 på vart artonde. Det kan bero på bättre avslut, på målvakterna de mött eller på tur. Siffrorna kan inte säga vilket.</p>
+<p class="note" style="font-size:14px;color:var(--sage)">Så hänger raderna ihop: 872 skottförsök × 6,81 % = 59,4 förväntade mål. HV71 gjorde 49. 49 − 59,4 = −10,4. Mål i tom kasse och på straff räknas inte, därför är målen färre än i tabellen. Frölunda har spelat 25 matcher och HV71 22, därför jämförs lagen per skottförsök.</p>
 </section>
 
 <section id="bakat">
-<p class="kick">7</p>
+<p class="kick">8</p>
 <h2>Vilka lag släpper till farligast chanser?</h2>
 <p class="answer"><b>Rögle</b> släpper till farligast lägen, <b>Brynäs</b> minst farliga. HV71 är tredje bäst.</p>
 <div class="chart">
 <div class="legend"><span><i style="background:var(--c-hv)"></i>HV71</span><span><i style="background:#5A8AD6"></i>Övriga lag</span><span><i class="dash"></i>SHL-snittet</span></div>
 <div id="c4"></div>
 </div>
-<p class="readit">Kortare stapel är bättre: motståndarna kommer till sämre lägen. HV71 släpper till lägen värda 6,07 % per skott. Ändå har HV71 släppt in <b>63 mål</b>. Enligt modellen borde motståndarnas skott ha gett <b>53,6</b> – alltså 9,4 fler insläppta än förväntat. Mål i tom kasse och på straff räknas inte.</p>
+<p class="readit">Kortare stapel är bättre: motståndarna kommer till sämre lägen. HV71 släpper till lägen värda 6,07 % per skottförsök. Ändå har HV71 släppt in <b>63 mål</b>. Enligt modellen borde motståndarnas skottförsök ha gett <b>53,6</b> – alltså 9,4 fler insläppta än förväntat. Mål i tom kasse och på straff räknas inte.</p>
 </section>
 
 <section id="spelare">
-<p class="kick">8</p>
+<p class="kick">9</p>
 <h2>Vilka spelare kommer till bäst lägen?</h2>
 <p class="answer" id="plAns"></p>
 <div class="tablewrap"><table class="ptab" id="ptab"></table></div>
-<p class="readit">Bara spelare med minst 40 skott är med. Backar hamnar nästan alltid längst ner, eftersom de oftast skjuter från blålinjen. Det är rollen, inget fel.</p>
+<p class="readit">Bara spelare med minst 40 skottförsök är med. Backar hamnar nästan alltid längst ner, eftersom de oftast skjuter från blålinjen. Det är rollen, inget fel.</p>
 </section>
 
 <section id="arena">
-<p class="kick">9</p>
+<p class="kick">10</p>
 <h2>Visste du? Arenan kan synas i siffrorna</h2>
 <p class="answer">I Växjö ser skotten ut att tas <b>längre från mål</b> – men pucken går in <b>lika ofta</b>.</p>
 <p>Var på isen ett skott togs skrivs in under matchen. Modellen bygger helt på den platsen. Om platserna skrivs in lite olika i olika arenor, så syns det i siffrorna.</p>
 <p>För att se det har modellen ställt varje arena mot samma lags bortamatcher. Båda lagens skott räknas. Då jämförs samma lag – bara på olika isar.</p>
 <div class="heroes">
 <div><b>13,0 m</b><span>från mål tas skotten i snitt i <b style="display:inline;font:inherit;color:var(--cream)">Växjös arena</b>. I Växjös bortamatcher: 11,5 m.</span></div>
-<div><b>18 %</b><span>av skotten i Växjös arena tas närmare än 6 meter från mål. I bortamatcherna: 25 %.</span></div>
-<div><b>6,6 %</b><span>av skotten i Växjös arena blir mål. I bortamatcherna: 6,7 %. Alltså lika ofta.</span></div>
+<div><b>18 %</b><span>av skottförsöken i Växjös arena tas närmare än 6 meter från mål. I bortamatcherna: 25 %.</span></div>
+<div><b>6,6 %</b><span>av skottförsöken i Växjös arena blir mål. I bortamatcherna: 6,7 %. Alltså lika ofta.</span></div>
 </div>
 <p><b>Varför är det konstigt?</b> Om skotten verkligen togs längre ut borde färre gå in. Men lika många går in. Det tyder på att skotten i Växjö skrivs in lite längre från mål än de egentligen togs. Då ser lägena sämre ut i modellen än de var – både för Växjö och för gästerna.</p>
 <p>Det är inte bevisat, men ingen annan arena sticker ut lika mycket. I Husqvarna Garden finns ingen sådan skillnad: 12,2 meter hemma mot 12,3 meter borta.</p>
-<details><summary>Visa alla arenor</summary><div class="in"><div class="tablewrap" style="background:none"><table id="atab"></table></div><p style="margin-top:8px">Avstånd = snittavståndet till mål för alla skott. Blir mål = andel av skotten som blir mål. Båda lagens skott räknas.</p></div></details>
+<details><summary>Visa alla arenor</summary><div class="in"><div class="tablewrap" style="background:none"><table id="atab"></table></div><p style="margin-top:8px">Avstånd = snittavståndet till mål för alla skott. Blir mål = andel av skottförsöken som blir mål. Båda lagens skott räknas.</p></div></details>
 </section>
 
 <section id="bra">
-<p class="kick">10</p>
+<p class="kick">11</p>
 <h2>Bra att veta</h2>
 <ul class="facts">
 <li><b>Ögonblicksbild</b> den 10 december 2026, efter 157 matcher i grundserien. Siffrorna uppdateras inte.</li>
-<li><b>Bygger på 12&nbsp;050 skott och 767 mål.</b> Modellen förväntade sig 766,1 mål, alltså nästan exakt rätt för ligan som helhet.</li>
-<li><b>Mål</b> på den här sidan är mål på de skott som räknas. Mål i tom kasse och på straff är inte med, så siffrorna kan skilja lite från tabellen.</li>
-<li><b>Osäkerhet:</b> med runt 900 skott per lag kan lägen per skott slå ungefär ±0,2 procentenheter av slumpen. Skillnaden mellan topp och botten (7,34 mot 5,54 %) är verklig. Skillnader på några tiondelar mitt i listan säger lite.</li>
+<li><b>Bygger på 12&nbsp;050 skottförsök och 767 mål.</b> Modellen förväntade sig 766,1 mål, alltså nästan exakt rätt för ligan som helhet.</li>
+<li><b>Mål</b> på den här sidan är mål på de skottförsök som räknas. Mål i tom kasse och på straff är inte med, så siffrorna kan skilja lite från tabellen.</li>
+<li><b>Osäkerhet:</b> med runt 900 skottförsök per lag kan lägen per skottförsök slå ungefär ±0,2 procentenheter av slumpen. Skillnaden mellan topp och botten (7,34 mot 5,54 %) är verklig. Skillnader på några tiondelar mitt i listan säger lite.</li>
 <li><b>Modellen ser bara var och i vilket läge skottet togs</b> – inte trafik framför mål, direktskott på passningar i sidled, kontringar, skottyp eller var målvakten stod. Siffrorna visar alltså hur bra platserna var, inte hela chansen.</li>
-<li><b>Skott per match</b> räknar övertid också.</li>
+<li><b>Skottförsök per match</b> räknar övertid också.</li>
 <li>All data kommer från SHL:s egen matchstatistik. Modellen är min egen. <a href="../xg/">Om min xG-modell →</a></li>
 </ul>
 </section>
@@ -506,14 +521,14 @@ const rF=rankBy('f',1), rF5=rankBy('f5',1), rA=rankBy('a',1,false);
 const spm=t=>t.f[0]/t.gp;
 
 $('farN').textContent='1 av '+Math.round(D.far[0]/D.far[1]);
-$('farT').textContent=`skott från 15 meter eller längre blir mål (${D.far[1]} av ${D.far[0].toLocaleString('sv-SE')})`;
+$('farT').textContent=`skottförsök från 15 meter eller längre blir mål (${D.far[1]} av ${D.far[0].toLocaleString('sv-SE')})`;
 $('nearN').textContent='1 av '+Math.round(D.near[0]/D.near[1]);
-$('nearT').textContent=`skott närmare än 6 meter, framför mål, blir mål (${D.near[1]} av ${D.near[0].toLocaleString('sv-SE')})`;
+$('nearT').textContent=`skottförsök närmare än 6 meter, framför mål, blir mål (${D.near[1]} av ${D.near[0].toLocaleString('sv-SE')})`;
 
 function teamCard(t){
   const f=t.f, d=f[4]-f[3];
-  return `<div class="pkhead"><b>${esc(t.t)}</b> · plats ${rF(t)} av ${N} på lägen per skott</div>
-  <div class="pkbody"><b>${f[0]}</b> skott (<b>${pc(spm(t),1)}</b> per match)<br>Lägen per skott: <b>${pc(f[1])} %</b> borde gå in · vid 5 mot 5: ${pc(t.f5[1])} % (plats ${rF5(t)})<br>
+  return `<div class="pkhead"><b>${esc(t.t)}</b> · plats ${rF(t)} av ${N} på lägen per skottförsök</div>
+  <div class="pkbody"><b>${f[0]}</b> skottförsök (<b>${pc(spm(t),1)}</b> per match)<br>Lägen per skottförsök: <b>${pc(f[1])} %</b> borde gå in · vid 5 mot 5: ${pc(t.f5[1])} % (plats ${rF5(t)})<br>
   Dåliga lägen <b>${Math.round(f[5])} %</b> · mellan <b>${Math.round(f[6])} %</b> · bra <b>${Math.round(f[7])} %</b>
   <div class="mini" aria-hidden="true"><i style="width:${f[5]}%;background:${C.lo}"></i><i style="width:${f[6]}%;background:${C.mid}"></i><i style="width:${f[7]}%;background:${C.hi}"></i></div>
   Gjorda mål <b>${f[4]}</b> · förväntade mål <b>${pc(f[3],1)}</b> · skillnad <b>${sg(d)}</b></div>`;
@@ -533,7 +548,7 @@ function barChart(box,rows,opt){
     el('text',{x:m.l-10,y:y+rh/2+4.5,'text-anchor':'end',class:me?'me':''},g).textContent=nm(r.t);
     const w=Math.max(2,x(r.v)-m.l);
     el('path',{d:`M${m.l},${y+6}H${m.l+w-4}Q${m.l+w},${y+6} ${m.l+w},${y+10}V${y+rh-10}Q${m.l+w},${y+rh-6} ${m.l+w-4},${y+rh-6}H${m.l}Z`,fill:me?C.hv:C.o},g);
-    el('text',{x:m.l+8,y:y+rh/2+4.5,'text-anchor':'start',style:'fill:#0B1E3D;font-weight:600;font-size:12.5px'},g).textContent=pc(r.v)+' %';
+    el('text',{x:m.l+8,y:y+rh/2+4.5,'text-anchor':'start',style:'fill:#0B1E3D;font-weight:600;font-size:12.5px'},g).textContent=pc(r.v,opt.dec==null?2:opt.dec)+' %';
     const go=()=>opt.onpick&&opt.onpick(r.t);
     g.addEventListener('click',go);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});
   });
@@ -543,11 +558,11 @@ function barChart(box,rows,opt){
 function pick(id,t){$(id).innerHTML=teamCard(TEAMS.find(x=>x.t===t))}
 
 function c1(){
-  const rows=TEAMS.map(t=>({t:t.t,v:t[mode][1]})).sort((a,b)=>b.v-a.v).map(r=>({...r,aria:`${r.t}: ${pc(r.v)} % per skott`}));
-  barChart($('c1'),rows,{min:0,max:8,step:2,avg:AVG[mode],label:'Lägen per skott för alla SHL-lag',onpick:t=>pick('pick1',t)});
+  const rows=TEAMS.map(t=>({t:t.t,v:t[mode][1]})).sort((a,b)=>b.v-a.v).map(r=>({...r,aria:`${r.t}: ${pc(r.v)} % per skottförsök`}));
+  barChart($('c1'),rows,{min:0,max:8,step:2,avg:AVG[mode],label:'Lägen per skottförsök för alla SHL-lag',onpick:t=>pick('pick1',t)});
   const hv=rows.findIndex(r=>r.t==='HV71')+1;
   $('bastaAns').innerHTML=mode==='f'?`<b>Skellefteå</b>, före Färjestad och HV71. <b>Rögle</b> kommer till sämst lägen.`:`Vid 5 mot 5: <b>Skellefteå</b>, före HV71 och Färjestad. <b>Timrå</b> kommer till sämst lägen.`;
-  $('c1read').innerHTML=mode==='f'?`SHL-snittet är <b>${pc(AVG.f)} %</b> per skott. HV71 ligger på plats <b>${hv}</b>.`:`Vid 5 mot 5 är lägena sämre för alla, snittet är <b>${pc(AVG.f5)} %</b>. HV71 ligger på plats <b>${hv}</b>. Då räknas inte powerplay med, och HV71 har minst andel powerplayskott i ligan.`;
+  $('c1read').innerHTML=mode==='f'?`SHL-snittet är <b>${pc(AVG.f)} %</b> per skottförsök. HV71 ligger på plats <b>${hv}</b>.`:`Vid 5 mot 5 är lägena sämre för alla, snittet är <b>${pc(AVG.f5)} %</b>. HV71 ligger på plats <b>${hv}</b>. Då räknas inte powerplay med, och HV71 har minst andel powerplayskott i ligan.`;
 }
 document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.m;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));c1()}));
 
@@ -555,7 +570,7 @@ function c2(){
   const box=$('c2');box.innerHTML='';
   const rows=[...TEAMS].sort((a,b)=>b.f[7]-a.f[7]);
   const W=Math.max(300,box.clientWidth||660), rh=28, m={l:W<520?84:110,r:6,t:4,b:6}, H=m.t+rows.length*rh+m.b, pw=W-m.l-m.r;
-  const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Andel skott från dåliga, mellan och bra lägen per lag'},box);
+  const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Andel skottförsök från dåliga, mellan och bra lägen per lag'},box);
   rows.forEach((t,i)=>{const y=m.t+i*rh;el('text',{x:m.l-10,y:y+rh/2+4.5,'text-anchor':'end',class:t.t==='HV71'?'me':''},svg).textContent=nm(t.t);
     let x0=m.l;const tot=t.f[5]+t.f[6]+t.f[7];
     [[5,C.lo,'dåliga'],[6,C.mid,'mellan'],[7,C.hi,'bra']].forEach(([k,c,lab],j)=>{const w=t.f[k]/tot*pw;const r=el('rect',{x:x0+(j?1:0),y:y+5,width:Math.max(0,w-(j?2:0)),height:rh-10,fill:c,rx:j===0||j===2?3:0},svg);
@@ -570,20 +585,20 @@ function c3(){
   const W=Math.max(300,box.clientWidth||700), H=W<520?340:400, m={l:46,r:14,t:14,b:42}, pw=W-m.l-m.r, ph=H-m.t-m.b;
   const xmin=30,xmax=48,ymin=5.0,ymax=7.8;
   const x=v=>m.l+(v-xmin)/(xmax-xmin)*pw, y=v=>m.t+ph-(v-ymin)/(ymax-ymin)*ph;
-  const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Skott per match mot lägen per skott för alla SHL-lag'},box);
+  const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Skottförsök per match mot lägen per skottförsök för alla SHL-lag'},box);
   for(let v=32;v<=46;v+=2){el('line',{x1:x(v),x2:x(v),y1:m.t,y2:m.t+ph,stroke:'rgba(244,246,250,.07)'},svg);el('text',{x:x(v),y:H-24,'text-anchor':'middle'},svg).textContent=v}
   for(let v=5.0;v<=7.5;v+=.5){el('line',{x1:m.l,x2:m.l+pw,y1:y(v),y2:y(v),stroke:'rgba(244,246,250,.07)'},svg);el('text',{x:m.l-8,y:y(v)+4,'text-anchor':'end'},svg).textContent=pc(v,1)}
-  el('text',{x:m.l+pw/2,y:H-4,'text-anchor':'middle'},svg).textContent='Skott per match →';
-  el('text',{x:12,y:m.t+ph/2,'text-anchor':'middle',transform:`rotate(-90 12 ${m.t+ph/2})`},svg).textContent='Lägen per skott (%) →';
+  el('text',{x:m.l+pw/2,y:H-4,'text-anchor':'middle'},svg).textContent='Skottförsök per match →';
+  el('text',{x:12,y:m.t+ph/2,'text-anchor':'middle',transform:`rotate(-90 12 ${m.t+ph/2})`},svg).textContent='Lägen per skottförsök (%) →';
   const avgX=TEAMS.reduce((s,t)=>s+t.f[0],0)/TEAMS.reduce((s,t)=>s+t.gp,0);
   el('line',{x1:x(avgX),x2:x(avgX),y1:m.t,y2:m.t+ph,stroke:'#A9B6CC','stroke-width':1.5,'stroke-dasharray':'6 4'},svg);
   el('line',{x1:m.l,x2:m.l+pw,y1:y(AVG.f),y2:y(AVG.f),stroke:'#A9B6CC','stroke-width':1.5,'stroke-dasharray':'6 4'},svg);
-  const q=[['Få skott,','bra lägen',m.l+6,m.t+14,'start'],['Många skott,','bra lägen',m.l+pw-6,m.t+14,'end'],['Få skott,','sämre lägen',m.l+6,m.t+ph-22,'start'],['Många skott,','sämre lägen',m.l+pw-6,m.t+ph-22,'end']];
+  const q=[['Få skottförsök,','bra lägen',m.l+6,m.t+14,'start'],['Många skottförsök,','bra lägen',m.l+pw-6,m.t+14,'end'],['Få skottförsök,','sämre lägen',m.l+6,m.t+ph-22,'start'],['Många skottförsök,','sämre lägen',m.l+pw-6,m.t+ph-22,'end']];
   q.forEach(([s1,s2,xx,yy,a])=>{el('text',{x:xx,y:yy,'text-anchor':a,class:'qd'},svg).textContent=s1;el('text',{x:xx,y:yy+14,'text-anchor':a,class:'qd'},svg).textContent=s2});
   const LB={'Skellefteå':[-11,4,'end'],'Färjestad':[-11,4,'end'],'Rögle':[-11,4,'end'],'Växjö Lakers':[-10,0,'end'],'Luleå':[-10,10,'end'],'Björklöven':[-11,4,'end'],'Örebro':[-11,4,'end'],
     'Djurgården':[0,-11,'middle'],'Timrå':[0,20,'middle'],'Redhawks':[11,0,'start'],'Linköping':[11,10,'start']};
   [...TEAMS].sort((a,b)=>(a.t==='HV71')-(b.t==='HV71')).forEach(t=>{
-    const cx=x(spm(t)),cy=y(t.f[1]),me=t.t==='HV71',g=el('g',{class:'hit',tabindex:0,role:'button','aria-label':`${t.t}: ${pc(spm(t),1)} skott per match, ${pc(t.f[1])} % per skott`},svg);
+    const cx=x(spm(t)),cy=y(t.f[1]),me=t.t==='HV71',g=el('g',{class:'hit',tabindex:0,role:'button','aria-label':`${t.t}: ${pc(spm(t),1)} skottförsök per match, ${pc(t.f[1])} % per skottförsök`},svg);
     el('circle',{cx,cy,r:16,fill:'transparent'},g);
     el('circle',{cx,cy,r:me?8:6,fill:me?C.hv:C.o,stroke:'#0B1E3D','stroke-width':2},g);
     const o=LB[t.t]||[11,4,'start'];
@@ -596,7 +611,7 @@ function h2h(){
   const hv=TEAMS.find(t=>t.t==='HV71'),fr=TEAMS.find(t=>t.t==='Frölunda');
   const row=(lab,a,b)=>`<div class="l hvc"><span class="n">${a}</span></div><div class="m">${lab}</div><div><span class="n">${b}</span></div>`;
   $('h2hbox').innerHTML=`<div class="l hd hvc">HV71</div><div class="m"></div><div class="hd">Frölunda</div>`+
-    row('Antal skott',hv.f[0],fr.f[0])+
+    row('Antal skottförsök',hv.f[0],fr.f[0])+
     row('Borde gå in<br>(enligt modellen)',pc(hv.f[1])+' %',pc(fr.f[1])+' %')+
     row('Gick in',pc(hv.f[2])+' %',pc(fr.f[2])+' %')+
     row('Förväntade mål',pc(hv.f[3],1),pc(fr.f[3],1))+
@@ -605,15 +620,15 @@ function h2h(){
 }
 
 function c4(){
-  const rows=TEAMS.map(t=>({t:t.t,v:t.a[1]})).sort((a,b)=>b.v-a.v).map(r=>({...r,aria:`${r.t}: motståndarna ${pc(r.v)} % per skott`}));
-  barChart($('c4'),rows,{min:0,max:8,step:2,avg:AVG.a,label:'Motståndarnas lägen per skott för alla SHL-lag'});
+  const rows=TEAMS.map(t=>({t:t.t,v:t.a[1]})).sort((a,b)=>b.v-a.v).map(r=>({...r,aria:`${r.t}: motståndarna ${pc(r.v)} % per skottförsök`}));
+  barChart($('c4'),rows,{min:0,max:8,step:2,avg:AVG.a,label:'Motståndarnas lägen per skottförsök för alla SHL-lag'});
 }
 
 function ptab(){
   const top=D.pl.filter(p=>p.r==null).slice(0,5).map((p,i)=>({...p,r:i+1}));
   const hv=D.pl.filter(p=>p.r!=null&&p.r>5);
   const tr=p=>`<tr class="${p.t==='HV71'?'me':''}"><td>${p.r}</td><td class="l">${esc(p.n)}<span class="tm">${esc(nm(p.t))}</span></td><td>${pc(p.x,1)} %</td><td>${p.s}</td><td>${p.g}</td></tr>`;
-  $('ptab').innerHTML=`<thead><tr><th>Plats</th><th class="l">Spelare</th><th>Lägen per skott</th><th>Skott</th><th>Mål</th></tr></thead><tbody>`+top.map(tr).join('')+`<tr class="gap"><td colspan="5">Bästa HV71-spelarna längre ner</td></tr>`+hv.map(tr).join('')+`</tbody>`;
+  $('ptab').innerHTML=`<thead><tr><th>Plats</th><th class="l">Spelare</th><th>Lägen per skottförsök</th><th>Skottförsök</th><th>Mål</th></tr></thead><tbody>`+top.map(tr).join('')+`<tr class="gap"><td colspan="5">Bästa HV71-spelarna längre ner</td></tr>`+hv.map(tr).join('')+`</tbody>`;
   $('plAns').innerHTML=`<b>Per Åslund</b> i Färjestad, före Mikkel Aagaard i Skellefteå. HV71:s <b>Pavol Regenda</b> är femma av ${D.npl}.`;
 }
 
@@ -635,15 +650,20 @@ function hvmap(){
   const L=HVD.filter(d=>d[0]<=24&&d[0]>=-4).sort((a,b)=>a[3]-b[3]||a[2]-b[2]);
   L.forEach(d=>{const [cx,cy]=R(d[0],d[1]);s+=d[3]?`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="9" fill="#FCD213" stroke="#0B1E3D" stroke-width="2"/>`:`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5.5" fill="${col(d[2])}" fill-opacity=".85"/>`});
   s+=`<circle id="hvsel" cx="-50" cy="-50" r="15" fill="none" stroke="#F4F6FA" stroke-width="4"/>`;
-  $('hvmap').innerHTML=`<svg viewBox="-4 0 608 ${H}" role="img" aria-label="Karta över HV71:s 872 skott den här säsongen. Målen är gula.">${s}</svg>`;
+  $('hvmap').innerHTML=`<svg viewBox="-4 0 608 ${H}" role="img" aria-label="Karta över HV71:s 872 skottförsök den här säsongen. Målen är gula.">${s}</svg>`;
   const svg=$('hvmap').querySelector('svg');
   svg.addEventListener('click',ev=>{const p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());
     let best=null,bd=40;L.forEach(d=>{const [cx,cy]=R(d[0],d[1]);const dd=Math.hypot(cx-q.x,cy-q.y);if(dd<bd){bd=dd;best=d}});
     if(!best)return;const [cx,cy]=R(best[0],best[1]);const r=svg.querySelector('#hvsel');r.setAttribute('cx',cx);r.setAttribute('cy',cy);
     const lag=best[2]>=0.0695?'bra läge':best[2]>=0.0219?'mellanläge':'dåligt läge';
-    $('pick0').innerHTML=`<div class="pkhead"><b>${best[3]?'Mål':'Inget mål'}</b> · ${lag}</div><div class="pkbody">${pc(Math.max(0.3,Math.hypot(best[0],best[1])),0)} meter från mål · enligt modellen går ett sådant skott in <b>${pc(best[2]*100,0)} %</b> av gångerna</div>`;});
+    $('pick0').innerHTML=`<div class="pkhead"><b>${best[3]?'Mål':'Inget mål'}</b> · ${lag}</div><div class="pkbody">${pc(Math.max(0.3,Math.hypot(best[0],best[1])),0)} meter från mål · enligt modellen går ett sådant skottförsök in <b>${pc(best[2]*100,0)} %</b> av gångerna</div>`;});
 }
-function renderAll(){c1();c2();c3();c4()}
+const MISS=[["Luleå", 35.0], ["Brynäs", 34.2], ["Linköping", 33.9], ["Rögle", 33.3], ["Färjestad", 33.3], ["Björklöven", 32.9], ["HV71", 32.7], ["Djurgården", 32.7], ["Redhawks", 31.3], ["Växjö Lakers", 31.1], ["Örebro", 30.3], ["Skellefteå", 30.1], ["Timrå", 29.9], ["Frölunda", 29.3]];
+function c5(){
+  const rows=MISS.map(r=>({t:r[0],v:r[1],aria:`${r[0]}: ${pc(r[1],1)} % av skottförsöken går inte på mål`}));
+  barChart($('c5'),rows,{min:0,max:40,step:10,avg:32.1,dec:1,label:'Andel skottförsök som inte går på mål, alla SHL-lag'});
+}
+function renderAll(){c1();c2();c3();c4();c5()}
 h2h();ptab();atab();hvmap();renderAll();
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(renderAll,150)});
 document.querySelectorAll('details').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)c2()}));
