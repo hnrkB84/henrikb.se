@@ -343,12 +343,12 @@ td small.rk{display:block}.pm .tablewrap td:first-child,.pm .tablewrap th:first-
     <main class="pm">
 <section id="kort">
 <p class="kick">Kort sagt</p>
-<h2>En poänggörare, för många insläppta</h2>
-<p class="answer"><b>Hugo Fransson är en av SHL:s mest poängproduktiva backar. Bakåt går det in för många mål med nästan alla backar på isen</b> – men målvakterna har också räddat mindre än skotten borde ge.</p>
+<h2>Borgman håller emot, Fransson gör poängen</h2>
+<p class="answer"><b>I 5 mot 5 släpper HV71 in färre mål när Borgman och Lagerberg är på isen än när de sitter på bänken.</b> Fransson gör flest poäng, men bakåt går det ungefär som för laget i stort när han spelar.</p>
 <div class="tiles">
-<div class="tile"><div class="lbl">Fransson, poäng per 60 min i lika styrka</div><div class="val">1,96</div><div class="sub">plats 4 av SHL:s 97 backar</div></div>
+<div class="tile"><div class="lbl">Borgman på isen, 5 mot 5</div><div class="val">−0,90</div><div class="sub">insläppta mål per 60 min jämfört med när han sitter på bänken. Plats 9 av 97.</div></div>
 <div class="tile"><div class="lbl">Mest istid</div><div class="val">22:32</div><div class="sub">Andreas Borgman per match, 7:e mest bland SHL:s backar</div></div>
-<div class="tile"><div class="lbl">Släpper in fler än SHL-snittet</div><div class="val">6 av 7</div><div class="sub">ordinarie backar, mål på isen i lika styrka. Alla utom Annborn.</div></div>
+<div class="tile"><div class="lbl">Fransson, poäng per 60 min i lika styrka</div><div class="val">1,96</div><div class="sub">plats 4 av SHL:s 97 backar</div></div>
 <div class="tile"><div class="lbl">Målvakterna i 5 mot 5</div><div class="val">−14</div><div class="sub">mål: så många fler har gått in än skotten borde ge enligt min modell</div></div>
 </div>
 </section>
@@ -358,9 +358,9 @@ td small.rk{display:block}.pm .tablewrap td:first-child,.pm .tablewrap th:first-
 <ol>
 <li><a href="#ord">Tre ord att kunna</a></li>
 <li><a href="#istid">Vem får förtroendet?</a></li>
+<li><a href="#bakat">Vem håller tätt bakåt i 5 mot 5?</a></li>
 <li><a href="#poang">Vem bidrar framåt?</a></li>
-<li><a href="#bakat">Vem håller tätt bakåt?</a></li>
-<li><a href="#box">Boxplay</a></li>
+<li><a href="#box">Boxplay och powerplay</a></li>
 <li><a href="#dom">Bättre eller sämre än istiden</a></li>
 <li><a href="#trend">Trenden</a></li>
 <li><a href="#bra">Bra att veta</a></li>
@@ -373,7 +373,7 @@ td small.rk{display:block}.pm .tablewrap td:first-child,.pm .tablewrap th:first-
 <ul class="facts">
 <li><b>Per 60 minuter.</b> Backarna får olika mycket istid. För att jämföra rättvist räknar jag om allt till vad en back gör på 60 minuter på isen. För en back med mycket istid är det ungefär tre matcher.</li>
 <li><b>Förväntade mål.</b> Ett mått på hur bra chanserna är. Ett skott från blå linjen går sällan in, ett skott från mitt framför målet går ofta in. Min modell ger varje skott en chans att bli mål. Summan blir förväntade mål: så många mål skotten borde ge i snitt.</li>
-<li><b>Lika styrka.</b> När lagen har lika många spelare på isen, oftast 5 mot 5. Powerplay och boxplay räknas inte.</li>
+<li><b>Lika styrka och 5 mot 5.</b> Lika styrka är när lagen har lika många spelare på isen. Det är oftast 5 mot 5, men också 4 mot 4, 3 mot 3 i förlängning och när ett lag har tagit ut målvakten. När jag skriver <b>5 mot 5</b> räknar jag bara mål när båda lagen hade fem utespelare och målvakt.</li>
 </ul>
 <p class="readit"><b>"Plats"</b> betyder plats bland <b>SHL:s 97 backar</b> som har spelat minst 100 minuter i lika styrka. "Plats 4" är fjärde bäst av dem. Backar jämförs bara med backar. I powerplay och boxplay räknas backar med minst 20 minuter där.</p>
 </section>
@@ -408,52 +408,29 @@ td small.rk{display:block}.pm .tablewrap td:first-child,.pm .tablewrap th:first-
 </ul>
 </section>
 
-<section id="poang">
-<p class="kick">3</p>
-<h2>Vem bidrar framåt?</h2>
-<p class="answer"><b>Fransson är bland SHL:s fem bästa backar i poäng per minut. Borgman skapar flest egna chanser i laget men får lite utdelning.</b></p>
-<h3>Poäng per 60 minuter i lika styrka</h3>
-<div class="chart"><div class="bars" id="b-p60"></div></div>
-<h3>Egna chanser (förväntade mål) per 60 minuter</h3>
-<div class="chart"><div class="bars" id="b-x60"></div></div>
-<p class="readit">Blå stapel = bättre än en snittback i SHL. Den streckade linjen är snittet. Inom parentes: mål + assist. Egna chanser gäller alla spellägen.</p>
-<ul class="facts">
-<li><b>Fransson</b> har 15 poäng (1 mål, 14 assist), flest av HV71:s backar. Han skjuter också mest: 61 skott på mål.</li>
-<li><b>Borgman</b> har lagets bästa egna chanser och 58 skott på mål, men 1 mål på skott som borde ha gett 3,3. Hans andra mål gick i tom kasse.</li>
-<li><b>Annborn</b> har 2 mål på 155 minuter. Skotten borde ha gett 0,7 mål.</li>
-<li><b>Hatakka</b> är en av sex backar i SHL, bland dem med minst 100 minuter, utan poäng i lika styrka.</li>
-</ul>
-<h3>Mot hela ligan, i lika styrka</h3>
-<p class="readit"><b>Förstapoäng</b> är mål plus förstaassist, alltså de poäng som ligger närmast målet. En andraassist kan vara en passning långt från målet. Siffran inom parentes är platsen bland SHL:s 97 backar.</p>
-<div class="tablewrap"><table id="t-liga"></table></div>
-<ul class="facts" style="margin-top:14px">
-<li><b>Fransson och Annborn</b> hör till de sex bästa i SHL på förstapoäng per minut. Annborn bygger på 3 poäng.</li>
-<li><b>Borgman</b> faller långt när bara förstapoängen räknas. 3 av hans 4 assist är andraassist.</li>
-<li>Skott på mål gäller alla spellägen. Fransson har plats 6 och Borgman plats 11.</li>
-</ul>
-<h3>Vem driver powerplayet?</h3>
-<p class="readit">HV71:s powerplay blir mål 15,7 % av gångerna (8 av 51), plats 13 av 14. SHL-snittet är 22,1 %. <b>Fransson spelar mest powerplay, men Gustafsson är på isen vid fler av målen.</b></p>
-<div class="tablewrap"><table id="t-pp"></table></div>
-<p class="readit">Grön siffra = fler poäng per 60 minuter än en snittback i powerplay (4,96), röd = färre. Plats bland SHL:s 33 backar med minst 20 minuter i powerplay. Borgman har 18 minuter och får ingen plats. Fransson skjuter mer: 11 skott på mål i powerplay mot Gustafssons 2. Bygger på lagets 8 powerplaymål.</p>
-</section>
-
 <section id="bakat">
-<p class="kick">4</p>
-<h2>Vem håller tätt bakåt?</h2>
-<p class="answer"><b>Med Annborn på isen har HV71 gjort fler mål än laget släppt in.</b> Med alla andra backar har det gått in fler bakåt, mest med Hatakka, Gustafsson och Alsing.</p>
-<p class="readit"><b>Vad visar det här?</b> Alla mål i lika styrka när backen var på isen, åt båda hållen. Det visar <b>vad som har hänt, inte varför</b>. Efter 22 matcher styrs det mycket av målvakten, lagkamraterna och slumpen. HV71:s målvakter har släppt in ungefär 14 mål fler i 5 mot 5 än skotten borde ge enligt min modell (Sandström 7,7 och Liv 6,4), och det syns i alla backars insläppta.</p>
+<p class="kick">3</p>
+<h2>Vem håller tätt bakåt i 5 mot 5?</h2>
+<p class="answer"><b>Med Borgman och Lagerberg på isen släpper HV71 in färre mål än när de sitter på bänken.</b> Med Hatakka, Gustafsson och Alsing på isen släpper laget in fler.</p>
+<p class="readit"><b>Vad visar det här?</b> Alla mål i 5 mot 5 när backen var på isen, åt båda hållen. Mål i tom kasse räknas inte. Det visar <b>vad som har hänt, inte varför</b>. Efter 22 matcher styrs det mycket av målvakten, lagkamraterna och slumpen.</p>
 <div class="tablewrap"><table id="t-isen"></table></div>
-<p class="readit">HV71:s andel = hur stor del av målen som HV71 gjorde. Netto = gjorda minus insläppta.</p>
+<p class="readit">HV71:s andel = hur stor del av målen som HV71 gjorde. Netto = gjorda minus insläppta. Markuss Komuls (28 minuter) är inte med.</p>
+<h3>Jämfört med laget</h3>
+<p class="readit">HV71:s målvakter har släppt in ungefär 14 mål fler i 5 mot 5 än skotten borde ge enligt min modell. Det drar upp alla backars insläppta. Därför jämför jag varje back med <b>laget när han sitter på bänken</b>: samma målvakter, samma lag. <b>Minus är bra</b>: då går det in färre mål när han spelar.</p>
+<div class="tablewrap"><table id="t-rel"></table></div>
+<p class="readit">Insläppta mål per 60 minuter. Plats bland SHL:s 97 backar, var och en jämförd med sitt eget lag. Plats 1 = störst skillnad åt det bra hållet.</p>
+<ul class="facts" style="margin-top:14px">
+<li><b>Borgman</b> spelar mest i laget och HV71 släpper in 0,9 mål färre per 60 minuter med honom på isen. Plats 9 av 97.</li>
+<li><b>Lagerberg</b> ligger också bättre än laget: −0,5.</li>
+<li><b>Annborn</b> har bäst siffra i hela SHL, men den bygger på 155 minuter och 4 insläppta mål. Han spelar minst av backarna, och vilka motståndare han möter syns inte.</li>
+<li><b>Fransson</b> är på isen vid många mål åt båda hållen. Bakåt går det ungefär som för laget (+0,2).</li>
+<li><b>Hatakka, Gustafsson och Alsing</b>: laget släpper in ungefär ett halvt mål mer per 60 minuter med dem på isen. De ligger på plats 75–78 av 97.</li>
+<li>Bygger på mellan 4 och 19 insläppta mål per back.</li>
+</ul>
 <details><summary>Visa per 60 minuter och plats i ligan</summary><div class="in">
-<p>Plats bland SHL:s 97 backar. Plats 1 är flest gjorda respektive färst insläppta. Snittet i SHL är 2,25 gjorda och 2,18 insläppta mål per 60 minuter med en back på isen.</p>
+<p>Plats bland SHL:s 97 backar. Plats 1 är flest gjorda respektive färst insläppta. Snittet i SHL är 2,06 gjorda och 2,02 insläppta mål per 60 minuter med en back på isen i 5 mot 5.</p>
 <div class="tablewrap"><table id="t-isen60"></table></div>
 </div></details>
-<ul class="facts" style="margin-top:14px">
-<li><b>Fransson</b> är på isen vid många mål åt båda hållen: plats 18 i gjorda, men plats 91 av 97 i insläppta.</li>
-<li><b>Fransson, Hatakka, Gustafsson och Alsing</b> hör till de 13 backar i SHL som oftast är på isen vid insläppta mål.</li>
-<li><b>Lagerberg och Borgman</b> släpper in minst av de ordinarie, men fler än SHL-snittet.</li>
-<li>SHL:s siffror räknar med mål i tom kasse. Bygger på mellan 4 och 41 mål per back.</li>
-</ul>
 <h3>Blockerade skott och tacklingar</h3>
 <p class="readit"><b>Borgman tacklar mest, plats 7 av 97.</b> Han och Hatakka blockerar också fler skott än en snittback. Per 60 minuter, alla spellägen. Grön = mer än SHL-snittet.</p>
 <div class="tablewrap"><table id="t-fys"></table></div>
@@ -463,9 +440,22 @@ td small.rk{display:block}.pm .tablewrap td:first-child,.pm .tablewrap th:first-
 </ul>
 </section>
 
+<section id="poang">
+<p class="kick">4</p>
+<h2>Vem bidrar framåt?</h2>
+<p class="answer"><b>Fransson gör poängen: plats 4 av SHL:s 97 backar i poäng per minut i lika styrka.</b> Borgman skapar flest egna chanser i laget men får lite utdelning.</p>
+<div class="tablewrap"><table id="t-fram"></table></div>
+<p class="readit">Poäng = mål + assist i lika styrka, enligt SHL. Poäng per 60 = per 60 minuter i lika styrka, plats bland SHL:s 97 backar. Egna chanser = förväntade mål på egna skott per 60 minuter, alla spellägen. Grön = bättre än en snittback i SHL.</p>
+<ul class="facts" style="margin-top:14px">
+<li><b>Fransson</b> har 15 poäng totalt (1 mål, 14 assist), flest av HV71:s backar. Han skjuter också mest: 61 skott på mål.</li>
+<li><b>Borgman</b> har lagets bästa egna chanser och 58 skott på mål, men 1 mål på skott som borde ha gett 3,3. Hans andra mål gick i tom kasse.</li>
+<li><b>Hatakka</b> är en av sex backar i SHL, bland dem med minst 100 minuter, utan poäng i lika styrka.</li>
+</ul>
+</section>
+
 <section id="box">
 <p class="kick">5</p>
-<h2>Boxplay</h2>
+<h2>Boxplay och powerplay</h2>
 <p class="answer"><b>HV71:s boxplay är ett av SHL:s bästa. Borgman och Hatakka spelar mest, Lagerberg har klarat sig bäst.</b></p>
 <div class="tiles small">
 <div class="tile"><div class="lbl">Klarade boxplay</div><div class="val">83 %</div><div class="sub">49 av 59 utan insläppt mål. SHL-snitt 77,9 %. Plats 3 av 14.</div></div>
@@ -479,17 +469,18 @@ td small.rk{display:block}.pm .tablewrap td:first-child,.pm .tablewrap th:first-
 <li><b>Borgman och Hatakka</b> ligger på lagets nivå. Borgman har också gjort ett mål i boxplay, i tom kasse i förlängningen mot Örebro.</li>
 <li>Bygger på lagets 10 insläppta mål i boxplay.</li>
 </ul>
+<p class="readit" style="margin-top:18px"><b>Powerplay i korthet.</b> HV71:s powerplay blir mål 15,7 % av gångerna (8 av 51), plats 13 av 14. Fransson spelar mest, 1:48 per match, och har 2 poäng. Gustafsson spelar 1:40 per match, har 3 poäng och var på isen vid 5 av lagets 8 powerplaymål.</p>
 </section>
 
 <section id="dom">
 <p class="kick">6</p>
 <h2>Bättre eller sämre än istiden</h2>
-<p class="answer"><b>Fransson och Lagerberg presterar. Borgman skapar mer än det syns.</b> Annborn får mer än han själv skapar.</p>
+<p class="answer"><b>Fransson och Lagerberg presterar. Borgman gör mer än det syns, både framåt och bakåt.</b> Annborn får mer än han själv skapar.</p>
 <p class="readit"><b>Så bedömer jag.</b> Jag värderar inte själv. Jag följer det som hockeyanalys brukar visa om vilka siffror som håller över tid. Den som skapar mycket men får lite utdelning brukar få mer framöver. Den som får mer än han skapar brukar få mindre. För backar väger jag också in försvaret, men de siffrorna är osäkrare.</p>
 <div class="tablewrap"><table id="t-palitlig"></table></div>
 <div class="verdict" id="v-dom" style="margin-top:18px"></div>
 <details><summary>Visa siffrorna bakom bedömningen</summary><div class="in">
-<p>Chanser = egna chanser, förväntade mål på egna skott per 60 minuter, SHL-snittet för backar är 0,24. Förstapoäng = mål + förstaassist per 60 i lika styrka, plats bland 97 backar. Mål mot förväntat = gjorda mål minus förväntade mål på egna skott, utan straffar och tom kasse. Insläppta = mål på isen i lika styrka per 60, plats bland 97 backar.</p>
+<p>Chanser = förväntade mål på egna skott per 60 minuter, SHL-snittet för backar är 0,24. Poäng = poäng per 60 i lika styrka, plats bland 97 backar. Mål mot förväntat = gjorda mål minus förväntade mål på egna skott, utan straffar och tom kasse. Mot laget = insläppta per 60 i 5 mot 5 med backen på isen minus när han sitter på bänken, plats bland 97 backar.</p>
 <div class="tablewrap"><table id="t-bedomning"></table></div>
 </div></details>
 </section>
@@ -521,8 +512,9 @@ td small.rk{display:block}.pm .tablewrap td:first-child,.pm .tablewrap th:first-
 <ul class="facts">
 <li><b>Ögonblicksbild</b> efter 22 omgångar, till och med 5 december 2026. Siffrorna uppdateras inte.</li>
 <li><b>Istid, poäng (även per spelläge och första- och andraassist), skott, blockerade skott, tacklingar och mål på isen</b> kommer från SHL:s officiella spelarstatistik, hämtad till min egen databas och avstämd mot shl.se.</li>
-<li><b>Förstapoäng i lika styrka</b> räknas ur SHL:s målhändelser: vem som gjorde målet och vem som gav förstaassisten.</li>
-<li><b>Plats i ligan</b> räknas bland SHL:s 97 backar med minst 100 minuter i lika styrka, i powerplay bland de 33 med minst 20 minuter där och i boxplay bland de 58 med minst 20 minuter där. Samma värde ger delad plats.</li>
+<li><b>Mål på isen i 5 mot 5</b> räknas ur SHL:s målhändelser, som anger vilka som var på isen vid varje mål. I lika styrka stämmer de exakt med SHL:s officiella plus/minus.</li>
+<li><b>Jämfört med laget:</b> tiden när backen sitter på bänken är lagets tid i lika styrka minus hans egen. Lagets tid är alla utespelares istid i lika styrka delat med fem. SHL skiljer inte ut tiden i 5 mot 5, så alla per 60-siffror räknas på tiden i lika styrka. 4 mot 4 och 3 mot 3 är bara några minuter per back.</li>
+<li><b>Plats i ligan</b> räknas bland SHL:s 97 backar med minst 100 minuter i lika styrka, i powerplay bland de 33 med minst 20 minuter där och i boxplay bland de 58 med minst 20 minuter där. Samma värde ger delad plats. Backar som bytt lag under säsongen är inte med i jämförelsen med laget.</li>
 <li><b>Egna chanser och målvakternas siffror</b> räknar min xG-modell på SHL:s matchhändelser. Markuss Komuls (28 minuter) är för lite för en plats och en bedömning.</li>
 <li><b>Det här syns inte i siffrorna:</b> skott emot med backen på isen (SHL anger bara vilka som var på isen vid mål), vilka han spelar ihop med, vilka motståndare de möter, var bytena börjar, och hur pucken förs ut ur egen zon.</li>
 <li>All data kommer från SHL:s egen matchstatistik. Förväntade mål räknar min egen modell. <a href="../xg/">Om min xG-modell →</a></li>
@@ -553,23 +545,15 @@ const rk=r=>` <small class="rk">(${r})</small>`;
 // istid
 (()=>{const max=Math.max(...D.map(r=>r[2]+r[3]+r[4]));const el=document.getElementById('b-istid');
 el.innerHTML=D.map(r=>{const t=r[10],p=v=>(v/max*82)+'%';return `<div class="row">${nm(r)}<div class="track" role="img" aria-label="${esc(r[0])}: ${mmss(t)} per match, varav ${mmss(r[3])} powerplay och ${mmss(r[4])} boxplay"><span class="fb" style="width:${p(r[2])};background:rgba(169,182,204,.55)"></span><span class="fb" style="width:${p(r[3])};background:#5A8AD6"></span><span class="fb" style="width:${p(r[4])};background:#FCD213;border-radius:0 4px 4px 0"></span><span class="fv">${mmss(t)}</span></div></div>`}).join('')})();
-// p60 / x60 (Komuls har för lite istid)
-const DQ=D.filter(r=>r[7]>=100);
-function bars(id,val,ref,max,lbl){const rows=DQ.map(r=>[r,val(r)]).sort((a,b)=>b[1]-a[1]);const el=document.getElementById(id);
-el.innerHTML=`<div class="reflbl">Streckat: SHL-snittet ${c(ref)}</div>`+rows.map(([r,v])=>`<div class="row">${nm(r)}<div class="track" role="img" aria-label="${esc(r[0])}: ${c(v)}"><span class="ref" style="left:${ref/max*72}%"></span><span class="fb" style="width:${Math.max(v/max*72,0.4)}%;border-radius:4px;background:${v>=ref?'#5A8AD6':'rgba(169,182,204,.45)'}"></span><span class="fv abs" style="left:calc(${Math.max(v,ref)/max*72}% + 6px)">${c(v)}${lbl(r)?` <small style="color:var(--sage)">${lbl(r)}</small>`:''}</span></div></div>`).join('')}
-bars('b-p60',r=>(r[5]+r[6])/r[7]*60,SHL.p60,2.4,r=>`(${r[5]}+${r[6]})`);
-bars('b-x60',r=>r[8]/r[9]*60,SHL.x60,0.55,()=>'');
-// liga: [spelare, poäng/60, plats, förstapoäng/60, plats, skott/60, plats]
-const LG=[['44 Fransson',1.96,4,1.20,5,7.91,6],['65 Annborn',1.16,22,1.16,6,4.64,48],['8 Lagerberg',0.95,41,0.63,37,5.14,33],['55 Borgman',0.72,59,0.29,76,7.02,11],['38 Alsing',0.41,82,0.20,82,4.36,53],['78 Gustafsson',0.22,90,0.00,86,3.95,67],['82 Hatakka',0.00,92,0.00,86,4.68,47]];
+// 5 mot 5, utan tom kasse: [spelare, gjorda, insläppta, gjorda/60, plats, insläppta/60, plats, bänken insläppta/60, skillnad, plats]
+const F5=[['65 Annborn',6,4,2.32,32,1.55,24,2.90,-1.35,1],['55 Borgman',14,15,2.00,41,2.15,56,3.04,-0.90,9],['8 Lagerberg',13,15,2.06,40,2.37,65,2.89,-0.51,25],['44 Fransson',18,19,2.71,19,2.86,86,2.64,0.22,62],['38 Alsing',8,15,1.63,72,3.06,89,2.60,0.46,75],['78 Gustafsson',7,14,1.56,76,3.11,92,2.60,0.52,76],['82 Hatakka',9,18,1.57,75,3.14,93,2.54,0.60,78]];
 const pl=(v,r,good)=>`<span class="${good?'up':'dn'}">${c(v)}</span>${rk(r)}`;
-document.getElementById('t-liga').innerHTML='<thead><tr><th>Back</th><th>Poäng /60</th><th>Förstapoäng /60</th><th>Skott på mål /60</th></tr></thead><tbody>'+LG.map(r=>`<tr><td>${r[0]}</td><td>${pl(r[1],r[2],r[1]>=0.90)}</td><td>${pl(r[3],r[4],r[3]>=0.56)}</td><td>${pl(r[5],r[6],r[5]>=4.90)}</td></tr>`).join('')+'<tr><td><i>SHL-snitt</i></td><td><i>0,90</i></td><td><i>0,56</i></td><td><i>4,90</i></td></tr></tbody>';
-// powerplay: [spelare, tid/match, mål, assist, poäng/60, plats, på isen vid PP-mål]
-const PP=[['44 Fransson','1:48',0,2,3.03,26,3],['78 Gustafsson','1:40',0,3,5.68,12,5],['55 Borgman','0:50',0,0,null,null,0]];
-document.getElementById('t-pp').innerHTML='<thead><tr><th>Back</th><th>Tid per match</th><th>Poäng</th><th>Poäng /60 (plats)</th><th>På isen vid PP-mål</th></tr></thead><tbody>'+PP.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]+r[3]}${r[2]+r[3]?` <small class="rk">(${r[2]}+${r[3]})</small>`:''}</td><td>${r[4]==null?'–':`<b class="${r[4]>=4.96?'up':'dn'}">${c(r[4])}</b>${rk(r[5])}`}</td><td>${r[6]} av 8</td></tr>`).join('')+'</tbody>';
-// på isen: [spelare, gjorda, insläppta, gjorda/60, plats, insläppta/60, plats]
-const ISEN=[['65 Annborn',6,4,2.32,41,1.55,19],['44 Fransson',20,21,3.01,18,3.16,91],['6 Komuls',1,3],['8 Lagerberg',13,16,2.06,51,2.53,64],['55 Borgman',14,18,2.00,56,2.58,69],['78 Gustafsson',7,14,1.56,81,3.11,88],['38 Alsing',8,15,1.63,75,3.06,85],['82 Hatakka',9,18,1.57,80,3.14,89]];
-document.getElementById('t-isen').innerHTML='<thead><tr><th>Back</th><th>Gjorda</th><th>Insläppta</th><th>HV71:s andel</th><th>Netto</th></tr></thead><tbody>'+ISEN.map(r=>{const n=r[1]-r[2];return `<tr><td>${r[0]}${r.length<4?'<small class="sub">28 minuter</small>':''}</td><td>${r[1]}</td><td>${r[2]}</td><td>${Math.round(100*r[1]/(r[1]+r[2]))} %</td><td class="${n>0?'up':'dn'}"><b>${sgn(n)}</b></td></tr>`}).join('')+'</tbody>';
-document.getElementById('t-isen60').innerHTML='<thead><tr><th>Back</th><th>Gjorda /60</th><th>Insläppta /60</th></tr></thead><tbody>'+ISEN.filter(r=>r.length>3).sort((a,b)=>b[3]-a[3]).map(r=>`<tr><td>${r[0]}</td><td>${pl(r[3],r[4],r[3]>=2.25)}</td><td>${pl(r[5],r[6],r[5]<=2.18)}</td></tr>`).join('')+'</tbody>';
+document.getElementById('t-isen').innerHTML='<thead><tr><th>Back</th><th>Gjorda</th><th>Insläppta</th><th>HV71:s andel</th><th>Netto</th></tr></thead><tbody>'+F5.map(r=>{const n=r[1]-r[2];return `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${Math.round(100*r[1]/(r[1]+r[2]))} %</td><td class="${n>0?'up':'dn'}"><b>${sgn(n)}</b></td></tr>`}).join('')+'</tbody>';
+document.getElementById('t-rel').innerHTML='<thead><tr><th>Back</th><th>På isen</th><th>På bänken</th><th>Skillnad (plats)</th></tr></thead><tbody>'+F5.map(r=>`<tr><td>${r[0]}</td><td>${c(r[5])}</td><td>${c(r[7])}</td><td><b class="${r[8]<0?'up':'dn'}">${r[8]<0?'−':'+'}${c(Math.abs(r[8]))}</b>${rk(r[9])}</td></tr>`).join('')+'</tbody>';
+document.getElementById('t-isen60').innerHTML='<thead><tr><th>Back</th><th>Gjorda /60</th><th>Insläppta /60</th></tr></thead><tbody>'+[...F5].sort((a,b)=>b[3]-a[3]).map(r=>`<tr><td>${r[0]}</td><td>${pl(r[3],r[4],r[3]>=2.06)}</td><td>${pl(r[5],r[6],r[5]<=2.02)}</td></tr>`).join('')+'</tbody>';
+// framåt: [spelare, mål, assist (lika styrka), poäng/60, plats, egna chanser/60]
+const FR=[['44 Fransson',1,12,1.96,4,0.33],['65 Annborn',2,1,1.16,22,0.28],['8 Lagerberg',2,4,0.95,41,0.33],['55 Borgman',1,4,0.72,59,0.40],['38 Alsing',0,2,0.41,82,0.17],['78 Gustafsson',0,1,0.22,90,0.22],['82 Hatakka',0,0,0.00,92,0.17]];
+document.getElementById('t-fram').innerHTML='<thead><tr><th>Back</th><th>Poäng</th><th>Poäng /60 (plats)</th><th>Egna chanser /60</th></tr></thead><tbody>'+FR.map(r=>`<tr><td>${r[0]}</td><td>${r[1]+r[2]}${r[1]+r[2]?` <small class="rk">(${r[1]}+${r[2]})</small>`:''}</td><td>${pl(r[3],r[4],r[3]>=0.90)}</td><td><span class="${r[5]>=0.24?'up':'dn'}">${c(r[5])}</span></td></tr>`).join('')+'<tr><td><i>SHL-snitt</i></td><td></td><td><i>0,90</i></td><td><i>0,24</i></td></tr></tbody>';
 // blockerade och tacklingar: [spelare, block/60, plats, tackl/60, plats, block, tackl]
 const FYS=[['55 Borgman',3.39,37,5.45,7,28,45],['82 Hatakka',3.32,40,2.27,39,22,15],['44 Fransson',2.85,57,1.56,62,22,12],['65 Annborn',2.71,61,1.93,50,7,5],['8 Lagerberg',2.06,76,2.06,47,14,14],['38 Alsing',1.45,93,1.09,68,8,6],['78 Gustafsson',1.19,95,3.16,27,6,16]];
 document.getElementById('t-fys').innerHTML='<thead><tr><th>Back</th><th>Blockerade skott /60</th><th>Tacklingar /60</th></tr></thead><tbody>'+FYS.map(r=>`<tr><td>${r[0]}</td><td>${pl(r[1],r[2],r[1]>=3.20)}</td><td>${pl(r[3],r[4],r[3]>=2.36)}</td></tr>`).join('')+'<tr><td><i>SHL-snitt</i></td><td><i>3,20</i></td><td><i>2,36</i></td></tr></tbody>';
@@ -578,15 +562,15 @@ const BPR=10/(96+34/60);
 const BP=[['55 Borgman','2:39',58.3,6],['82 Hatakka','2:18',50.6,5],['38 Alsing','1:38',34.3,4],['8 Lagerberg','1:14',27.1,1],['44 Fransson','1:07',24.6,4]];
 document.getElementById('t-bp').innerHTML='<thead><tr><th>Back</th><th>Tid per match</th><th>Insläppta</th><th>Mot lagsnittet</th></tr></thead><tbody>'+BP.map(r=>{const d=Math.round((r[3]-BPR*r[2])*10)/10;return `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[3]}</td><td class="${d<0?'up':d>0?'dn':''}"><b>${sgn(d,1)}</b></td></tr>`}).join('')+'</tbody>';
 // pålitlighet
-const PAL=[['Egna chanser','Mest pålitligt. Att komma till lägen är en färdighet som brukar hålla i sig.'],['Förstapoäng','Ganska pålitligt. Mål och passningen närmast målet.'],['Andraassist','Lite. Svänger mycket.'],['Mål mot förväntat','Lite. Stora över- och underskott brukar jämna ut sig.'],['Insläppta i boxplay','Lite. Bygger på lagets 10 mål.'],['Mål på isen','Minst pålitligt. Styrs mycket av målvakt, lagkamrater och slump.'],['Blockerade skott och tacklingar','Visar spelstil, inte hur bra en back försvarar.']];
+const PAL=[['Egna chanser','Mest pålitligt. Att komma till lägen är en färdighet som brukar hålla i sig.'],['Poäng','Ganska pålitligt, särskilt mål och förstaassist. Andraassist svänger mer.'],['Insläppta jämfört med laget','Osäkert men bättre än bara insläppta, eftersom målvakten är densamma. Påverkas av vem han spelar med och mot.'],['Mål mot förväntat','Lite. Stora över- och underskott brukar jämna ut sig.'],['Insläppta i boxplay','Lite. Bygger på lagets 10 mål.'],['Mål på isen','Minst pålitligt. Styrs mycket av målvakt, lagkamrater och slump.'],['Blockerade skott och tacklingar','Visar spelstil, inte hur bra en back försvarar.']];
 document.getElementById('t-palitlig').innerHTML='<thead><tr><th>Mått</th><th>Hur pålitligt efter 22 matcher</th></tr></thead><tbody>'+PAL.map(r=>`<tr><td style="white-space:normal">${r[0]}</td><td style="text-align:left;white-space:normal">${r[1]}</td></tr>`).join('')+'</tbody>';
-// bedömning: [spelare, egna chanser/60, förstapoäng plats, mål mot förväntat, insläppta plats]
-const BD=[['44 Fransson',0.33,5,-1.5,91],['8 Lagerberg',0.33,37,-0.3,64],['55 Borgman',0.40,76,-2.3,69],['65 Annborn',0.28,6,1.3,19],['82 Hatakka',0.17,86,-1.1,89],['38 Alsing',0.17,82,-0.9,85],['78 Gustafsson',0.22,86,-1.1,88]];
-document.getElementById('t-bedomning').innerHTML='<thead><tr><th>Back</th><th>Chanser /60</th><th>Första&shy;poäng, plats</th><th>Mål mot för&shy;väntat</th><th>In&shy;släppta, plats</th></tr></thead><tbody>'+BD.map(r=>`<tr><td>${r[0]}</td><td class="${r[1]>=0.24?'up':'dn'}">${c(r[1])}</td><td>${r[2]}</td><td>${sgn(r[3],1)}</td><td>${r[4]}</td></tr>`).join('')+'</tbody>';
-const DOM=[['up','Presterar',[['44 Fransson','Plats 5 i förstapoäng och egna chanser över snittet (0,33). Poängen kommer från passningar nära mål. Många insläppta på isen, men det är den siffra som svänger mest.'],['8 Lagerberg','Egna chanser över snittet (0,33) och förstapoäng strax över. 2 mål på 2,3 förväntade. Minst insläppta av de ordinarie i lika styrka och bäst i laget i boxplay.']]],
-['sk','Skapar mer än det syns',[['55 Borgman','Lagets bästa egna chanser (0,40), men 1 mål på 3,3 förväntade och plats 76 i förstapoäng. Siffrorna brukar peka uppåt för en sådan spelare. Spelar mest i laget, både i lika styrka och boxplay.']]],
-['fm','Får mer än han skapar',[['65 Annborn','2 mål på 0,7 förväntade och bäst mål på isen i laget (6–4). Egna chanser strax över snittet (0,28). Bygger på 155 minuter, hälften så mycket som de andra.']]],
-['eq','Övriga',[['82 Hatakka','Boxplayback, 2:18 per match. Inga poäng och låga egna chanser (0,17). Blockerar fler skott än snittet. Sämst netto på isen i laget (−9), en siffra där målvakterna spelar stor roll.'],['38 Alsing','Låga egna chanser (0,17) och plats 82 i förstapoäng. Spelar boxplay med ungefär lagets resultat. Har fått 2,6 minuter mindre per match.'],['78 Gustafsson','Powerplayback. Plats 12 av 33 i powerplaypoäng och på isen vid 5 av lagets 8 powerplaymål. I lika styrka 1 assist och egna chanser under snittet (0,22).'],['6 Komuls','28 minuter är för lite för en bedömning.']]]];
+// bedömning: [spelare, egna chanser/60, poäng/60 plats, mål mot förväntat, mot laget 5 mot 5, plats]
+const BD=[['44 Fransson',0.33,4,-1.5,0.22,62],['8 Lagerberg',0.33,41,-0.3,-0.51,25],['55 Borgman',0.40,59,-2.3,-0.90,9],['65 Annborn',0.28,22,1.3,-1.35,1],['82 Hatakka',0.17,92,-1.1,0.60,78],['38 Alsing',0.17,82,-0.9,0.46,75],['78 Gustafsson',0.22,90,-1.1,0.52,76]];
+document.getElementById('t-bedomning').innerHTML='<thead><tr><th>Back</th><th>Chanser /60</th><th>Poäng, plats</th><th>Mål mot för&shy;väntat</th><th>Mot laget, plats</th></tr></thead><tbody>'+BD.map(r=>`<tr><td>${r[0]}</td><td class="${r[1]>=0.24?'up':'dn'}">${c(r[1])}</td><td>${r[2]}</td><td>${sgn(r[3],1)}</td><td class="${r[4]<0?'up':'dn'}">${r[4]<0?'−':'+'}${c1(Math.abs(r[4]))} <small class="rk">(${r[5]})</small></td></tr>`).join('')+'</tbody>';
+const DOM=[['up','Presterar',[['44 Fransson','Plats 4 i poäng per minut och egna chanser över snittet (0,33). Bakåt går det ungefär som för laget (+0,2), men han är på isen vid många mål åt båda hållen.'],['8 Lagerberg','Egna chanser över snittet (0,33) och poäng strax över. Laget släpper in färre mål med honom på isen (−0,5), och han har klarat sig bäst i laget i boxplay.']]],
+['sk','Gör mer än det syns',[['55 Borgman','Lagets bästa egna chanser (0,40), men 1 mål på 3,3 förväntade och plats 59 i poäng. Siffrorna brukar peka uppåt för en sådan spelare. Bakåt släpper laget in 0,9 mål färre per 60 med honom på isen, plats 9 av 97, och han spelar mest av alla.']]],
+['fm','Får mer än han skapar',[['65 Annborn','2 mål på 0,7 förväntade och bäst siffror bakåt i laget. Egna chanser strax över snittet (0,28). Bygger på 155 minuter, ungefär hälften så mycket som de andra, och vilka han möter syns inte.']]],
+['eq','Övriga',[['82 Hatakka','Boxplayback, 2:18 per match. Inga poäng och låga egna chanser (0,17). Blockerar fler skott än snittet, men laget släpper in fler mål i 5 mot 5 med honom på isen (+0,6).'],['38 Alsing','Låga egna chanser (0,17). Spelar boxplay med ungefär lagets resultat. Laget släpper in fler mål med honom på isen (+0,5). Har fått 2,6 minuter mindre per match.'],['78 Gustafsson','Powerplayback: på isen vid 5 av lagets 8 powerplaymål. I lika styrka 1 assist och egna chanser under snittet (0,22). Laget släpper in fler mål med honom på isen (+0,5).'],['6 Komuls','28 minuter är för lite för en bedömning.']]]];
 const AR={up:'↑',sk:'↗',fm:'↘',eq:'→'};
 document.getElementById('v-dom').innerHTML=DOM.map(g=>`<h3 style="margin:14px 0 8px">${AR[g[0]]} ${esc(g[1])}</h3>`+g[2].map(d=>`<div class="v ${g[0]}"><div class="ar" aria-hidden="true">${AR[g[0]]}</div><div class="who">${esc(d[0])}</div><div class="why">${esc(d[1])}</div></div>`).join('')).join('');
 // trend: [spelare, poäng 1–11, poäng 12–22, istid 1–11, istid 12–22]
