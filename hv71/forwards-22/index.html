@@ -307,8 +307,8 @@ body.noscroll{overflow:hidden}
 .verdict .up .ar,.verdict .sk .ar{color:#7BC67E}.verdict .fm .ar{color:#E8A46F}.verdict .dn .ar{color:#E8816F}.verdict .eq .ar{color:var(--sage)}
 .verdict .who{font-weight:600}.verdict .who small{color:var(--sage);font-weight:400;margin-left:6px}
 .verdict .why{font-size:15px;color:var(--sage)}
-#t-tekn th,#t-isen th,#t-bedomning th{white-space:normal;line-height:1.25;vertical-align:bottom;font-size:13px}td small.up{color:#7BC67E}td small.dn{color:#E8816F}
-@media (max-width:640px){#t-bedomning th,#t-bedomning td,#t-isen th,#t-isen td,#t-isen60 th,#t-isen60 td,#t-tekn-lag th,#t-tekn-lag td,#t-tekn td,#t-liga th,#t-liga td,#t-pp th,#t-pp td,#t-bp th,#t-bp td{padding:10px 5px;font-size:13.5px}#t-isen td small,#t-liga td small,#t-pp td small{display:block;font-size:12px}}
+#t-tekn th,#t-isen th,#t-bedomning th,#t-pp th,#t-bp th{white-space:normal;line-height:1.25;vertical-align:bottom;font-size:13px}td small.up{color:#7BC67E}td small.dn{color:#E8816F}
+@media (max-width:640px){#t-bedomning th,#t-bedomning td,#t-pp-plats th,#t-pp-plats td,#t-isen th,#t-isen td,#t-isen60 th,#t-isen60 td,#t-tekn-lag th,#t-tekn-lag td,#t-tekn td,#t-liga th,#t-liga td,#t-pp th,#t-pp td,#t-bp th,#t-bp td{padding:10px 5px;font-size:13.5px}#t-isen td small,#t-liga td small,#t-pp td small{display:block;font-size:12px}}
 .halves{display:grid;gap:18px}
 .halves .h>b{display:block;margin:0 0 6px}
 .tablewrap+.readit,.chart+.readit{margin-top:12px}
@@ -447,17 +447,30 @@ td.up{color:#7BC67E}td.dn{color:#E8816F}
 <section id="special">
 <p class="kick">5</p>
 <h2>Vem bär powerplay och boxplay?</h2>
-<p class="answer"><b>Powerplayet är näst sämst i SHL. Boxplayet är tredje bäst.</b></p>
+<p class="answer"><b>Powerplayet går dåligt, boxplayet går bra.</b></p>
 <div class="tiles small">
-<div class="tile"><div class="lbl">Powerplay</div><div class="val">15,7 %</div><div class="sub">8 mål på 51 powerplay · plats 13 av 14</div></div>
-<div class="tile"><div class="lbl">Boxplay</div><div class="val">83 %</div><div class="sub">10 mål emot på 59 boxplay · plats 3 av 14</div></div>
+<div class="tile"><div class="lbl">Powerplay</div><div class="val">15,7 %</div><div class="sub">av powerplayen blir mål (8 av 51). SHL-snitt 22,1 %. Plats 13 av 14.</div></div>
+<div class="tile"><div class="lbl">Boxplay</div><div class="val">83 %</div><div class="sub">av boxplayen klaras utan insläppt mål. SHL-snitt 77,9 %. Plats 3 av 14.</div></div>
 </div>
-<h3>Powerplay – Ang, Regenda, Kloos och Rousek får mest tid</h3>
+
+<h3>Powerplay: vem spelar – och blir det poäng?</h3>
+<p class="readit">De åtta forwards som spelar mest powerplay. En snittforward i SHL gör <b>4,6 poäng per 60 minuter</b> i powerplay. Grön siffra = över snittet, röd = under.</p>
 <div class="tablewrap"><table id="t-pp"></table></div>
-<p class="readit"><b>Plats</b> är bland SHL:s 114 forwards med minst 20 minuter i powerplay. Snittet är 4,64 poäng per 60. <b>Bara Mysak och Rousek</b> gör fler poäng i powerplay än snittet. Mysak gör flest per minut men spelar där minst av de åtta. Bygger på 8 mål.</p>
-<h3>Boxplay – Laz, Lindström, Mysak och Kloos får mest tid</h3>
+<ul class="facts" style="margin-top:14px">
+<li><b>De fyra som spelar mest</b> – Ang, Regenda, Kloos och Rousek – har gjort 12 poäng tillsammans. Bara Rousek ligger över SHL-snittet.</li>
+<li><b>Mysak</b> gör flest poäng per minut i powerplay, men spelar där minst av de åtta.</li>
+<li>Bygger på lagets 8 powerplaymål.</li>
+</ul>
+<details><summary>Visa plats i ligan</summary><div class="in"><p>Plats bland SHL:s 114 forwards med minst 20 minuter i powerplay, efter poäng per 60.</p><div class="tablewrap"><table id="t-pp-plats"></table></div></div></details>
+
+<h3>Boxplay: vem spelar – och hur många mål går in?</h3>
+<p class="readit">HV71 släpper in <b>6,2 mål per 60 minuter</b> i boxplay. Kolumnen längst till höger jämför med det: hur många mål som gått in med spelaren på isen, mot vad lagets snitt hade gett på hans minuter. <b>Minus är bra.</b></p>
 <div class="tablewrap"><table id="t-bp"></table></div>
-<p class="readit">Inom parentes står vad lagets snitt i boxplay (6,2 insläppta per 60 minuter) hade gett på hans minuter. Laz har släppt in minst, ungefär ett och ett halvt mål färre än snittet. Kloos har släppt in två mer. Bygger på 10 mål.</p>
+<ul class="facts" style="margin-top:14px">
+<li><b>Laz</b> har klarat sig bäst: ungefär ett och ett halvt mål färre än lagsnittet.</li>
+<li><b>Kloos</b> har det sämst: två mål fler än lagsnittet.</li>
+<li>Bygger på lagets 10 insläppta mål i boxplay.</li>
+</ul>
 </section>
 
 <section id="dom">
@@ -549,10 +562,11 @@ const ISEN=[['96 Pasic',17,15,3.45,16,3.05,147],['84 Regenda',16,17,2.90,40,3.08
 document.getElementById('t-isen').innerHTML='<thead><tr><th>Spelare</th><th>Gjorda</th><th>Insläppta</th><th>HV71:s andel</th><th>Netto</th></tr></thead><tbody>'+ISEN.map(r=>{const n=r[1]-r[2];return `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${Math.round(100*r[1]/(r[1]+r[2]))} %</td><td class="${n>0?'up':'dn'}"><b>${n>0?'+':'−'}${Math.abs(n)}</b></td></tr>`}).join('')+'</tbody>';
 document.getElementById('t-isen60').innerHTML='<thead><tr><th>Spelare</th><th>Gjorda /60</th><th>Insläppta /60</th></tr></thead><tbody>'+[...ISEN].sort((a,b)=>b[3]-a[3]).map(r=>`<tr><td>${r[0]}</td><td>${pl(r[3],r[4],r[3]>=2.24)}</td><td>${pl(r[5],r[6],r[5]<=2.30)}</td></tr>`).join('')+'</tbody>';
 // pp/bp
-const PP=[['27 Ang',55,1,1,2.18,94],['84 Regenda',54,1,2,3.32,81],['28 Kloos',53,1,2,3.41,80],['70 Rousek',50,2,2,4.81,53],['96 Pasic',37,0,1,1.60,100],['81 Mysak',33,2,1,5.45,37],['41 Woods',33,1,0,1.82,95],['9 Hardman',28,0,2,4.30,65]];
-document.getElementById('t-pp').innerHTML='<thead><tr><th>Spelare</th><th>Min</th><th>Poäng</th><th>Poäng /60</th></tr></thead><tbody>'+PP.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]+r[3]} <small>(${r[2]}+${r[3]})</small></td><td>${pl(r[4],r[5],r[4]>=4.64)}</td></tr>`).join('')+'</tbody>';
-const BP=[['23 Laz',43,3,4.5],['16 Lindström',43,4,4.4],['81 Mysak',41,4,4.3],['28 Kloos',39,6,4.0],['71 Ignberg Nilsson',15,2,1.6]];
-document.getElementById('t-bp').innerHTML='<thead><tr><th>Spelare</th><th>Min</th><th>Insläppta på isen (snitt)</th></tr></thead><tbody>'+BP.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td class="${r[2]<r[3]?'up':'dn'}">${r[2]} <small>(${c1(r[3])})</small></td></tr>`).join('')+'</tbody>';
+const PP=[['27 Ang','2:30',1,1,2.18,94],['84 Regenda','2:35',1,2,3.32,81],['28 Kloos','2:24',1,2,3.41,80],['70 Rousek','2:16',2,2,4.81,53],['96 Pasic','1:42',0,1,1.60,100],['9 Hardman','1:33',0,2,4.30,65],['81 Mysak','1:30',2,1,5.45,37],['41 Woods','1:30',1,0,1.82,95]];
+document.getElementById('t-pp').innerHTML='<thead><tr><th>Spelare</th><th>Tid per match</th><th>Poäng</th><th>Poäng per 60</th></tr></thead><tbody>'+PP.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]+r[3]} <small style="color:var(--sage)">(${r[2]}+${r[3]})</small></td><td class="${r[4]>=4.64?'up':'dn'}"><b>${c(r[4])}</b></td></tr>`).join('')+'<tr><td><i>SHL-snitt</i></td><td></td><td></td><td><i>4,64</i></td></tr></tbody>';
+document.getElementById('t-pp-plats').innerHTML='<thead><tr><th>Spelare</th><th>Poäng per 60</th><th>Plats av 114</th></tr></thead><tbody>'+[...PP].sort((a,b)=>a[5]-b[5]).map(r=>`<tr><td>${r[0]}</td><td>${c(r[4])}</td><td>${r[5]}</td></tr>`).join('')+'</tbody>';
+const BP=[['23 Laz','1:58',3,4.5],['16 Lindström','1:56',4,4.4],['81 Mysak','1:53',4,4.3],['28 Kloos','1:45',6,4.0],['71 Ignberg Nilsson','0:42',2,1.6]];
+document.getElementById('t-bp').innerHTML='<thead><tr><th>Spelare</th><th>Tid per match</th><th>Insläppta</th><th>Mot lagsnittet</th></tr></thead><tbody>'+BP.map(r=>{const d=r[2]-r[3];return `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td class="${d<0?'up':'dn'}"><b>${d<0?'−':'+'}${c1(Math.abs(d))}</b></td></tr>`}).join('')+'</tbody>';
 // dom
 const PAL=[['Egna chanser','Mest pålitligt. Att komma till lägen är en färdighet som brukar hålla i sig.'],['Förstapoäng','Ganska pålitligt. Mål och passningen närmast målet.'],['Andraassist','Lite. Svänger mycket.'],['Mål mot förväntat','Lite. Stora över- och underskott brukar jämna ut sig.'],['Mål på isen','Minst pålitligt. Styrs mycket av målvakt, lagkamrater och slump.']];
 document.getElementById('t-palitlig').innerHTML='<thead><tr><th>Mått</th><th>Hur pålitligt efter 22 matcher</th></tr></thead><tbody>'+PAL.map(r=>`<tr><td>${r[0]}</td><td style="text-align:left;white-space:normal">${r[1]}</td></tr>`).join('')+'</tbody>';
