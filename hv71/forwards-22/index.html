@@ -307,6 +307,8 @@ body.noscroll{overflow:hidden}
 .verdict .up .ar{color:#7BC67E}.verdict .dn .ar{color:#E8816F}.verdict .eq .ar{color:var(--sage)}
 .verdict .who{font-weight:600}.verdict .who small{color:var(--sage);font-weight:400;margin-left:6px}
 .verdict .why{font-size:15px;color:var(--sage)}
+td small.up{color:#7BC67E}td small.dn{color:#E8816F}
+@media (max-width:640px){#t-isen th,#t-isen td,#t-tekn th,#t-tekn td,#t-liga th,#t-liga td,#t-pp th,#t-pp td,#t-bp th,#t-bp td{padding:10px 5px;font-size:13.5px}#t-isen td small,#t-liga td small,#t-pp td small{display:block;font-size:12px}}
 .halves{display:grid;gap:18px}
 .halves .h>b{display:block;margin:0 0 6px}
 .tablewrap+.readit,.chart+.readit{margin-top:12px}
@@ -362,15 +364,16 @@ td.up{color:#7BC67E}td.dn{color:#E8816F}
 <ul class="facts">
 <li><b>Per 60 minuter.</b> Spelarna får olika mycket istid. För att jämföra rättvist räknar jag om allt till vad en spelare gör på 60 minuter på isen. För en toppforward är det ungefär tre matchers istid.</li>
 <li><b>Förväntade mål.</b> Ett mått på hur bra chanserna är. Ett skott från blå linjen går sällan in, ett skott från mitt framför målet går ofta in. Min modell ger varje skott en chans att bli mål. Summan blir förväntade mål: så många mål skotten borde ge i snitt.</li>
-<li><b>Lika styrka.</b> När lagen har lika många spelare på isen, oftast 5 mot 5. Powerplay, boxplay och mål i tom kasse räknas inte.</li>
+<li><b>Lika styrka.</b> När lagen har lika många spelare på isen, oftast 5 mot 5. Powerplay och boxplay räknas inte.</li>
 </ul>
-<p class="readit">Måttstocken för "bättre" och "sämre" är <b>snittet för SHL:s forwards</b>: vad en vanlig forward i ligan gör på samma istid.</p>
+<p class="readit">Måttstocken för "bättre" och "sämre" är <b>SHL:s alla 181 forwards</b> som har spelat minst 100 minuter i lika styrka. "Plats 26" betyder 26:e bäst av dem.</p>
 </section>
 
 <section id="istid">
 <p class="kick">2</p>
 <h2>Vem får förtroendet?</h2>
 <p class="answer"><b>Mysak, Kloos och Regenda spelar mest. Laz och Lindström bär boxplayet.</b></p>
+<p class="readit">Istiden visar vem huvudtränaren Niklas Eriksson litar på. Mysak och Kloos spelar i alla lägen, även boxplay. Laz och Lindström spelar knappt powerplay.</p>
 <div class="chart">
 <div class="legend"><span><i class="dot" style="background:rgba(169,182,204,.55)"></i>Lika styrka</span><span><i class="dot" style="background:#5A8AD6"></i>Powerplay</span><span><i class="dot" style="background:#FCD213"></i>Boxplay</span></div>
 <div class="bars" id="b-istid"></div>
@@ -383,13 +386,21 @@ td.up{color:#7BC67E}td.dn{color:#E8816F}
 <li><b>Rousek</b> 16,3 → 14,6 minuter.</li>
 <li><b>Heponiemi</b> har fått mest mindre istid: 13,3 → 10,1 minuter.</li>
 </ul>
+<h3>Vem tar tekningarna i egen zon?</h3>
+<p class="readit">En tekning visar var ett byte börjar. Den som ofta startar i egen zon får det svårare att göra poäng. <b>Laz och Lindström</b> tar störst del av sina tekningar i egen zon, 63 och 56 procent. Kloos tar flest till antalet.</p>
+<div class="tablewrap"><table id="t-tekn"></table></div>
+<ul class="facts" style="margin-top:14px">
+<li><b>Snittet i SHL</b> är att vinna 46,5 % av tekningarna i egen zon. Kloos och Mysak är bättre, Lindström och Laz sämre.</li>
+<li><b>Rousek</b> tar nästan bara tekningar i anfallszon. Han används offensivt.</li>
+<li>Bara tekningar spelaren själv tar räknas. Det blir därför främst centrarnas siffror.</li>
+</ul>
 </section>
 
 <section id="poang">
 <p class="kick">3</p>
 <h2>Vem skapar chanserna och poängen?</h2>
-<p class="answer"><b>Regenda och Mysak är de enda som både gör många poäng och själva skapar chanser över SHL-snittet.</b></p>
-<h3>Poäng per 60 minuter</h3>
+<p class="answer"><b>Regenda och Mysak ligger klart över SHL-snittet både i poäng och i egna chanser.</b> Ang och Woods ligger strax över i båda.</p>
+<h3>Poäng per 60 minuter, alla spellägen</h3>
 <div class="chart"><div class="bars" id="b-p60"></div></div>
 <h3>Egna chanser (förväntade mål) per 60 minuter</h3>
 <div class="chart"><div class="bars" id="b-x60"></div></div>
@@ -399,38 +410,51 @@ td.up{color:#7BC67E}td.dn{color:#E8816F}
 <li><b>Hardman och Ignberg Nilsson</b> kommer till chanser över SHL-snittet men får nästan inga poäng. Skotten borde ha gett ungefär 3,6 och 2,9 mål. Det blev 2 och 1.</li>
 <li><b>Laz</b> har varken poäng eller chanser. 0,15 förväntade mål per 60 minuter är lägst i laget.</li>
 </ul>
+<h3>Mot hela ligan, i lika styrka</h3>
+<p class="readit"><b>Förstapoäng</b> är mål plus förstaassist, alltså de poäng som ligger närmast målet. En andraassist kan vara en passning långt från målet. Siffran inom parentes är platsen bland SHL:s 181 forwards.</p>
+<div class="tablewrap"><table id="t-liga"></table></div>
+<ul class="facts" style="margin-top:14px">
+<li><b>Regenda, Ang och Mysak</b> hör till de 40 bästa av SHL:s 181 forwards. Laz och Ignberg Nilsson ligger bland de sju sämsta.</li>
+<li><b>Lindström och Kloos</b> faller långt när bara förstapoängen räknas. 4 av Lindströms 7 assist och 5 av Kloos 7 är andraassist.</li>
+<li>Snittet för SHL:s forwards är 1,39 poäng per 60 minuter i lika styrka.</li>
+</ul>
 </section>
 
 <section id="isen">
 <p class="kick">4</p>
 <h2>Vem vinner målen på isen?</h2>
-<p class="answer"><b>Med Pasic på isen har HV71 vunnit målen 17–13 i lika styrka.</b> Laget som helhet ligger på 41–57.</p>
-<p class="readit"><b>Så läser du tabellen:</b> första siffran är HV71:s mål för och emot när spelaren var på isen i lika styrka. Inom parentes står vad lagsnittet hade gett på samma antal minuter. Andel = hur stor del av målen som HV71 gjorde. <b>Fler mål för</b> än parentesen är bra, <b>färre mål emot</b> än parentesen är bra.</p>
+<p class="answer"><b>Med HV71:s forwards på isen gör laget många mål – men släpper in ännu fler.</b> Ang, Hardman och Mysak hör till de 12 forwards i hela SHL som oftast är på isen vid insläppta mål.</p>
+<p class="readit"><b>Så läser du tabellen:</b> mål för–emot är HV71:s och motståndarnas mål när spelaren var på isen i lika styrka, enligt SHL. Per 60 betyder per 60 minuter i lika styrka. Platsen är bland SHL:s 181 forwards: plats 1 är <b>flest gjorda</b> mål, respektive <b>färst insläppta</b>.</p>
 <div class="tablewrap"><table id="t-isen"></table></div>
 <ul class="facts" style="margin-top:14px">
-<li><b>Offensivt:</b> toppfemmorna gör betydligt fler mål än snittet. Laz och Ignberg Nilsson har tillsammans varit på isen vid 3 HV71-mål.</li>
-<li><b>Defensivt:</b> Heponiemi och Kloos har släppt in minst jämfört med snittet, 4,3 och 3,0 färre. Mysak, Ang och Hardman har ungefär 4 fler var.</li>
-<li>Bygger på mellan 5 och 40 mål per spelare.</li>
+<li><b>Snittet i SHL</b> är 2,24 gjorda och 2,30 insläppta mål per 60 minuter med en forward på isen.</li>
+<li><b>Pasic</b> är den enda av HV71:s forwards där laget gör fler mål än det släpper in, 17–15.</li>
+<li><b>Bara Eriksson, Heponiemi och Ignberg Nilsson</b> släpper in färre mål än SHL-snittet. Med Laz och Ignberg Nilsson på isen gör laget nästan inga mål.</li>
+<li>SHL:s siffror räknar med mål i tom kasse. Bygger på mellan 5 och 40 mål per spelare.</li>
 </ul>
 </section>
 
 <section id="special">
 <p class="kick">5</p>
 <h2>Vem bär powerplay och boxplay?</h2>
-<p class="answer"><b>Powerplay: Ang, Regenda, Kloos och Rousek. Boxplay: Laz, Lindström, Mysak och Kloos.</b></p>
-<h3>Powerplay – 8 mål på 90 minuter (5,3 per 60)</h3>
+<p class="answer"><b>Powerplayet är näst sämst i SHL. Boxplayet är tredje bäst.</b></p>
+<div class="tiles small">
+<div class="tile"><div class="lbl">Powerplay</div><div class="val">15,7 %</div><div class="sub">8 mål på 51 powerplay · plats 13 av 14</div></div>
+<div class="tile"><div class="lbl">Boxplay</div><div class="val">83 %</div><div class="sub">10 mål emot på 59 boxplay · plats 3 av 14</div></div>
+</div>
+<h3>Powerplay – Ang, Regenda, Kloos och Rousek får mest tid</h3>
 <div class="tablewrap"><table id="t-pp"></table></div>
-<p class="readit"><b>Chanser /60</b> = egna förväntade mål per 60 minuter i powerplay. <b>Mål på isen</b> = HV71:s PP-mål med honom på isen. Mysak skapar flest chanser per minut i powerplay men spelar där minst av de åtta. Woods skjuter mest: 19 skottförsök på 33 minuter. Bygger på 8 mål.</p>
-<h3>Boxplay – 10 mål emot på 97 minuter (6,2 per 60)</h3>
+<p class="readit"><b>Plats</b> är bland SHL:s 114 forwards med minst 20 minuter i powerplay. Snittet är 4,64 poäng per 60. <b>Bara Mysak och Rousek</b> gör fler poäng i powerplay än snittet. Mysak gör flest per minut men spelar där minst av de åtta. Bygger på 8 mål.</p>
+<h3>Boxplay – Laz, Lindström, Mysak och Kloos får mest tid</h3>
 <div class="tablewrap"><table id="t-bp"></table></div>
-<p class="readit">Inom parentes står vad lagets snitt i boxplay hade gett på hans minuter. Laz och Mysak har släppt in minst i boxplay, ungefär ett mål färre än snittet var. Kloos har släppt in ett mer. Bygger på 10 mål.</p>
+<p class="readit">Inom parentes står vad lagets snitt i boxplay (6,2 insläppta per 60 minuter) hade gett på hans minuter. Laz har släppt in minst, ungefär ett och ett halvt mål färre än snittet. Kloos har släppt in två mer. Bygger på 10 mål.</p>
 </section>
 
 <section id="dom">
 <p class="kick">6</p>
 <h2>Bättre eller sämre än istiden</h2>
-<p class="answer"><b>Regenda, Ang och Mysak ger mest tillbaka på sin istid. Laz och Ignberg Nilsson ger minst.</b></p>
-<p class="readit">Siffran efter namnet är <b>poäng</b> mot vad en <b>snittforward i SHL</b> hade gjort på samma istid. Jag väger också in målen på isen.</p>
+<p class="answer"><b>Regenda och Mysak ger mest tillbaka på sin istid. Laz och Ignberg Nilsson ger minst offensivt.</b></p>
+<p class="readit">Bedömningen väger ihop poäng per minut, egna chanser och målen på isen, med plats bland SHL:s 181 forwards.</p>
 <div class="verdict" id="v-dom"></div>
 </section>
 
@@ -446,7 +470,7 @@ td.up{color:#7BC67E}td.dn{color:#E8816F}
 <h3>Poäng (mål + assist) i de två halvorna</h3>
 <div class="tablewrap"><table id="t-trend"></table></div>
 <ul class="facts" style="margin-top:14px">
-<li><b>Regenda, Kloos, Rousek och Pasic</b> har mer än halverat sina poäng. Istiden är ungefär densamma.</li>
+<li><b>Regenda, Kloos, Rousek och Pasic</b> har halverat sina poäng eller mer. Istiden är ungefär densamma, utom för Rousek som har fått 1,7 minuter mindre per match.</li>
 <li><b>Mysak</b> har haft de bästa chanserna i laget de senaste 11 matcherna, men gjort 3 mål på dem. De första 11 matcherna gjorde han 7.</li>
 <li><b>Hardman och Woods</b> går åt andra hållet och gör fler poäng nu.</li>
 </ul>
@@ -458,11 +482,11 @@ td.up{color:#7BC67E}td.dn{color:#E8816F}
 <h2>Bra att veta</h2>
 <ul class="facts">
 <li><b>Ögonblicksbild</b> efter 22 omgångar, till och med 5 december 2026. Siffrorna uppdateras inte.</li>
-<li><b>Istid, mål och assist</b> kommer från SHL:s officiella spelarstatistik. Istiden i lika styrka, powerplay och boxplay är SHL:s säsongssnitt per match.</li>
-<li><b>Mål på isen</b> räknas utan mål i tom kasse. Därför kan de skilja med något mål från SHL:s plus/minus i lika styrka.</li>
-<li><b>Uppdelningen på spelläge</b> och vilka som var på isen kommer från SHL:s matchhändelser. De skiljer sig i några fall från de officiella assisten, till exempel Regenda med 8 assist i händelserna mot 9 officiellt.</li>
-<li><b>Lagsnittet</b> är HV71:s egna mål för och emot per 60 minuter i samma spelläge.</li>
-<li><b>Det här syns inte i siffrorna:</b> skott emot med spelaren på isen (SHL anger bara vilka som var på isen vid mål), var på isen spelaren börjar sina byten, vilka motståndare han möter, och skärmar eller trafik framför mål.</li>
+<li><b>Istid, poäng (även per spelläge och första- och andraassist), tekningar per zon och mål på isen</b> kommer från SHL:s officiella spelarstatistik, hämtad till min egen databas.</li>
+<li><b>Plats i ligan</b> räknas bland SHL:s 181 forwards med minst 100 minuter i lika styrka, och i powerplay bland de 114 med minst 20 minuter i powerplay.</li>
+<li><b>Skott och förväntade mål</b> kommer från SHL:s matchhändelser och min xG-modell. Trenden bygger på SHL:s statistik per match.</li>
+<li><b>Mål på isen</b> är SHL:s egna siffror i lika styrka. Mål i tom kasse räknas med.</li>
+<li><b>Det här syns inte i siffrorna:</b> skott emot med spelaren på isen (SHL anger bara vilka som var på isen vid mål), var byten på språng börjar, vilka motståndare han möter, och skärmar eller trafik framför mål.</li>
 <li>All data kommer från SHL:s egen matchstatistik. Förväntade mål räknar min egen modell. <a href="../xg/">Om min xG-modell →</a></li>
 </ul>
 </section>
@@ -478,9 +502,9 @@ const F=[
  ['Jan Mysak',81,942,90,113,10,4,420,7.4],['Justin Kloos',28,877,144,105,4,7,413,5.3],['Pavol Regenda',84,946,155,5,6,9,387,7.1],
  ['Jonathan Ang',27,776,150,2,6,6,340,3.9],['Lukas Rousek',70,790,136,2,3,8,340,1.7],['Nikola Pasic',96,806,102,1,4,6,333,3.5],
  ['Mike Hardman',9,758,93,1,2,3,256,3.6],['Linus Lindström',16,724,8,116,2,7,311,3.8],['Riley Woods',41,743,90,0,6,3,305,3.8],
- ['Victor Laz',23,639,7,118,0,0,280,0.7],['Aleksi Heponiemi',91,691,20,0,0,5,213,2.1],['William Ignberg Nilsson',71,645,4,42,1,0,253,2.9],
- ['Hampus Eriksson',24,621,1,32,0,2,120,1.2]];
-const SHL={p60:1.76,x60:0.66};
+ ['Victor Laz',23,639,7,118,0,0,280,0.7],['Aleksi Heponiemi',91,655,19,0,0,5,213,2.1],['William Ignberg Nilsson',71,645,4,42,1,0,253,2.9],
+ ['Hampus Eriksson',24,427,1,22,0,2,120,1.2]];
+const SHL={p60:1.66,x60:0.66};
 const c=n=>n.toFixed(2).replace('.',','), c1=n=>n.toFixed(1).replace('.',',');
 const mmss=s=>Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0');
 const esc=t=>String(t).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
@@ -494,29 +518,36 @@ function bars(id,val,ref,max,lbl){const rows=F.map(r=>[r,val(r)]).sort((a,b)=>b[
 el.innerHTML=`<div class="reflbl">Streckat: SHL-snittet ${c(ref)}</div>`+rows.map(([r,v])=>`<div class="row">${nm(r)}<div class="track" role="img" aria-label="${esc(r[0])}: ${c(v)}"><span class="ref" style="left:${ref/max*72}%"></span><span class="fb" style="width:${Math.max(v/max*72,0.4)}%;border-radius:4px;background:${v>=ref?'#5A8AD6':'rgba(169,182,204,.45)'}"></span><span class="fv abs" style="left:calc(${Math.max(v,ref)/max*72}% + 6px)">${c(v)}${lbl(r)?` <small style="color:var(--sage)">${lbl(r)}</small>`:''}</span></div></div>`).join('')}
 bars('b-p60',r=>(r[5]+r[6])/r[7]*60,SHL.p60,2.6,r=>`(${r[5]}+${r[6]})`);
 bars('b-x60',r=>r[8]/r[7]*60,SHL.x60,1.3,()=>'');
-// 3 på isen
-const ISEN=[['96 Pasic',17,10.5,13,14.7],['84 Regenda',16,11.8,15,16.4],['70 Rousek',15,10.3,15,14.4],['81 Mysak',19,12.3,21,17.1],['16 Lindström',11,9.5,12,13.2],['41 Woods',11,9.7,12,13.5],['91 Heponiemi',5,7.4,6,10.3],['27 Ang',14,10.2,18,14.1],['28 Kloos',10,11.5,13,16.0],['24 Eriksson',2,4.1,3,5.7],['9 Hardman',5,8.1,15,11.3],['23 Laz',2,8.4,10,11.6],['71 Ignberg Nilsson',1,8.4,9,11.7]];
-document.getElementById('t-isen').innerHTML='<thead><tr><th>Spelare</th><th>Mål för</th><th>Mål emot</th><th>Andel</th></tr></thead><tbody>'+ISEN.map(r=>`<tr><td>${r[0]}</td><td class="${r[1]>r[2]?'up':'dn'}">${r[1]} <small>(${c1(r[2])})</small></td><td class="${r[3]<r[4]?'up':'dn'}">${r[3]} <small>(${c1(r[4])})</small></td><td>${Math.round(100*r[1]/(r[1]+r[3]))} %</td></tr>`).join('')+'</tbody>';
-// 4 pp/bp
-const PP=[['27 Ang',55,1,1,1.08,5],['84 Regenda',54,1,2,2.08,5],['28 Kloos',53,1,2,1.33,5],['70 Rousek',50,2,2,1.14,5],['96 Pasic',37,0,1,0.50,3],['81 Mysak',33,2,1,3.23,3],['41 Woods',33,1,0,2.57,3],['9 Hardman',28,0,2,1.80,3]];
-document.getElementById('t-pp').innerHTML='<thead><tr><th>Spelare</th><th>Min</th><th>Poäng</th><th>Chanser /60</th><th>Mål på isen</th></tr></thead><tbody>'+PP.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]+r[3]} <small>(${r[2]}+${r[3]})</small></td><td>${c(r[4])}</td><td>${r[5]}</td></tr>`).join('')+'</tbody>';
-const BP=[['23 Laz',43,3,4.4],['16 Lindström',43,4,4.4],['81 Mysak',41,3,4.3],['28 Kloos',38,5,3.9],['71 Ignberg Nilsson',15,2,1.6]];
-document.getElementById('t-bp').innerHTML='<thead><tr><th>Spelare</th><th>Min</th><th>Insläppta på isen</th></tr></thead><tbody>'+BP.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td class="${r[2]<r[3]?'up':'dn'}">${r[2]} <small>(${c1(r[3])})</small></td></tr>`).join('')+'</tbody>';
-// 5 dom
-const DOM=[['up','84 Regenda','15 mot 11,4','Flest poäng per minut och flest egna chanser i laget. HV71 vinner målen med honom på isen, 16–15.'],
-['up','27 Ang','12 mot 10,0','Många poäng, mest på passningar. Defensivt släpper laget in 4 fler mål än snittet med honom på isen.'],
-['up','81 Mysak','14 mot 12,3','Lagets bästa målskytt och flest egna chanser. Spelar mest av alla, och är därför med vid flest mål åt båda hållen.'],
-['up','96 Pasic','10 mot 9,8','Poäng som snittet, men bäst av alla på mål på isen: 17–13.'],
-['eq','70 Rousek','11 mot 10,0','Poängen kommer nästan bara på passningar. Skjuter minst av toppspelarna.'],
-['eq','41 Woods','9 mot 9,0','Precis på snittet, nära jämnt i mål på isen.'],
-['eq','16 Lindström','9 mot 9,1','Precis på snittet. Spelar också mycket boxplay.'],
-['eq','28 Kloos','11 mot 12,1','Något färre poäng än istiden ger, men bra defensivt: 3 färre insläppta än snittet.'],
-['eq','91 Heponiemi','5 mot 6,3','Minst insläppta jämfört med snittet. Istiden har minskat mest i laget.'],
-['dn','9 Hardman','5 mot 7,5','Chanser över SHL-snittet men få poäng, och 5–15 i mål på isen.'],
-['dn','71 Ignberg Nilsson','1 mot 7,4','Skjuter mycket men har 1 mål. HV71 har gjort 1 mål med honom på isen i lika styrka.'],
-['dn','23 Laz','0 mot 8,2','Inga poäng och minst chanser i laget. Defensivt har det gått in något färre mål än snittet: 10 mot 11,6 i lika styrka och 3 mot 4,4 i boxplay.']];
+// tekningar
+const TK=[['28 Kloos',112,117,54.7],['81 Mysak',98,91,51.6],['16 Lindström',79,101,39.6],['23 Laz',27,46,37.0],['24 Eriksson',20,27,44.4],['70 Rousek',40,4,null]];
+document.getElementById('t-tekn').innerHTML='<thead><tr><th>Spelare</th><th>Anfallszon</th><th>Egen zon</th><th>Vinner i egen</th></tr></thead><tbody>'+TK.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td class="${r[3]==null?'':(r[3]>=46.5?'up':'dn')}">${r[3]==null?'1 av 4':c1(r[3])+' %'}</td></tr>`).join('')+'</tbody>';
+// liga
+const LG=[['84 Regenda',2.17,26,2.01,26],['27 Ang',2.11,28,1.59,54],['81 Mysak',1.91,39,1.86,34],['96 Pasic',1.83,46,1.44,69],['16 Lindström',1.81,49,0.96,114],['41 Woods',1.76,53,1.57,57],['70 Rousek',1.45,75,1.41,72],['91 Heponiemi',1.45,75,0.84,130],['28 Kloos',1.31,91,0.87,126],['24 Eriksson',1.05,127,1.00,110],['9 Hardman',0.79,145,0.94,118],['71 Ignberg Nilsson',0.25,175,0.24,175],['23 Laz',0.00,177,0.00,178]];
+const pl=(v,r,good)=>`${c(v)} <small class="${good?'up':'dn'}">(${r})</small>`;
+document.getElementById('t-liga').innerHTML='<thead><tr><th>Spelare</th><th>Poäng /60</th><th>Förstapoäng /60</th></tr></thead><tbody>'+LG.map(r=>`<tr><td>${r[0]}</td><td>${pl(r[1],r[2],r[1]>=1.39)}</td><td>${pl(r[3],r[4],r[4]<=90)}</td></tr>`).join('')+'</tbody>';
+// på isen
+const ISEN=[['96 Pasic',17,15,3.45,16,3.05,147],['81 Mysak',19,21,3.30,23,3.65,170],['70 Rousek',15,16,3.11,30,3.31,160],['27 Ang',14,19,2.96,37,4.01,175],['84 Regenda',16,17,2.90,40,3.08,149],['16 Lindström',11,13,2.49,71,2.94,140],['41 Woods',11,12,2.42,75,2.64,123],['28 Kloos',10,15,1.87,114,2.80,134],['91 Heponiemi',5,7,1.45,146,2.02,77],['9 Hardman',5,15,1.32,155,3.96,174],['24 Eriksson',2,3,1.05,170,1.58,33],['23 Laz',2,10,0.51,179,2.56,118],['71 Ignberg Nilsson',1,9,0.25,180,2.28,98]];
+document.getElementById('t-isen').innerHTML='<thead><tr><th>Spelare</th><th>För–emot</th><th>Gjorda /60</th><th>Insläppta /60</th></tr></thead><tbody>'+ISEN.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}–${r[2]}</td><td>${pl(r[3],r[4],r[3]>=2.24)}</td><td>${pl(r[5],r[6],r[5]<=2.30)}</td></tr>`).join('')+'</tbody>';
+// pp/bp
+const PP=[['27 Ang',55,1,1,2.18,94],['84 Regenda',54,1,2,3.32,81],['28 Kloos',53,1,2,3.41,80],['70 Rousek',50,2,2,4.81,53],['96 Pasic',37,0,1,1.60,100],['81 Mysak',33,2,1,5.45,37],['41 Woods',33,1,0,1.82,95],['9 Hardman',28,0,2,4.30,65]];
+document.getElementById('t-pp').innerHTML='<thead><tr><th>Spelare</th><th>Min</th><th>Poäng</th><th>Poäng /60</th></tr></thead><tbody>'+PP.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]+r[3]} <small>(${r[2]}+${r[3]})</small></td><td>${pl(r[4],r[5],r[4]>=4.64)}</td></tr>`).join('')+'</tbody>';
+const BP=[['23 Laz',43,3,4.5],['16 Lindström',43,4,4.4],['81 Mysak',41,4,4.3],['28 Kloos',39,6,4.0],['71 Ignberg Nilsson',15,2,1.6]];
+document.getElementById('t-bp').innerHTML='<thead><tr><th>Spelare</th><th>Min</th><th>Insläppta på isen (snitt)</th></tr></thead><tbody>'+BP.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td class="${r[2]<r[3]?'up':'dn'}">${r[2]} <small>(${c1(r[3])})</small></td></tr>`).join('')+'</tbody>';
+// dom
+const DOM=[['up','84 Regenda','plats 26','Flest poäng och flest egna chanser per minut i laget. Defensivt plats 149.'],
+['up','81 Mysak','plats 39','Lagets bästa målskytt och bäst i powerplay. Vinner tekningar i båda zonerna och har blockerat 34 skott, flest av forwardsen. Men med honom på isen släpps många mål in: plats 170.'],
+['up','96 Pasic','plats 46','Den enda forwarden där HV71 vinner målen, 17–15. Plats 16 i gjorda mål per 60.'],
+['eq','27 Ang','plats 28','Många poäng, men plats 54 när andraassisten räknas bort. Defensivt plats 175 av 181.'],
+['eq','41 Woods','plats 53','Nära SHL-snittet i poäng, och nära jämnt i mål på isen.'],
+['eq','70 Rousek','plats 75','Får de offensiva tekningarna och mycket powerplay, men gör få poäng i lika styrka.'],
+['eq','16 Lindström','plats 49','Tar mer än hälften av sina tekningar i egen zon och spelar boxplay. Plats 114 i förstapoäng.'],
+['eq','28 Kloos','plats 91','Bäst i laget på tekningar i egen zon, men få poäng: plats 126 i förstapoäng.'],
+['eq','91 Heponiemi','plats 75','Få egna poäng, men släpper in färre mål än SHL-snittet. Istiden har minskat mest i laget.'],
+['dn','9 Hardman','plats 145','Chanser över SHL-snittet men få poäng, och 5–15 i mål på isen. Defensivt plats 174.'],
+['dn','71 Ignberg Nilsson','plats 175','1 poäng. HV71 har gjort 1 mål med honom på isen i lika styrka.'],
+['dn','23 Laz','plats 177','Inga poäng. Tar många tekningar i egen zon och förlorar 63 % av dem. Defensivt nära SHL-snittet och bäst av HV71:s forwards i boxplay.']];
 const AR={up:'↑',eq:'→',dn:'↓'};
-document.getElementById('v-dom').innerHTML=DOM.map(d=>`<div class="v ${d[0]}"><div class="ar" aria-hidden="true">${AR[d[0]]}</div><div class="who">${esc(d[1])}<small>${esc(d[2])} poäng</small></div><div class="why">${esc(d[3])}</div></div>`).join('')+'<p class="readit">Eriksson har spelat 11 matcher och 120 minuter, för lite för en bedömning.</p>';
+document.getElementById('v-dom').innerHTML='<p class="readit" style="margin:0 0 4px">↑ bättre än istiden · → ungefär som istiden · ↓ sämre än istiden. Platsen är poäng per 60 i lika styrka.</p>'+DOM.map(d=>`<div class="v ${d[0]}"><div class="ar" aria-hidden="true">${AR[d[0]]}</div><div class="who">${esc(d[1])}<small>${esc(d[2])}</small></div><div class="why">${esc(d[3])}</div></div>`).join('')+'<p class="readit">Eriksson har spelat 16 matcher och 120 minuter, för lite för en bedömning.</p>';
 // 6 trend
 const TR=[['Matcherna 1–11','19 sep – 20 okt',26.4,28],['Matcherna 12–22','24 okt – 5 dec',33.0,22]];
 document.getElementById('b-trend').innerHTML=TR.map(h=>{const d=h[3]-h[2];return `<div class="h"><b>${h[0]} <small style="color:var(--sage);font-weight:400">${h[1]}</small></b><div class="bars"><div class="row" style="grid-template-columns:1fr"><div class="track"><span class="fb" style="width:${h[2]/36*55}%;border-radius:4px;background:rgba(169,182,204,.55)"></span><span class="fv">${c1(h[2])} borde det bli</span></div></div><div class="row" style="grid-template-columns:1fr"><div class="track"><span class="fb" style="width:${h[3]/36*55}%;border-radius:4px;background:#FCD213"></span><span class="fv"><b>${h[3]} blev det</b> (${d>0?'+':'−'}${c1(Math.abs(d))})</span></div></div></div></div>`}).join('');
