@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="sv" class="hv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cloud.umami.is; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.umami.is https://*.umami.dev; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>HV71:s backar bakom siffrorna – Håve-data – henrikb.se</title>
+<meta name="description" content="Vem får förtroendet, vem bidrar framåt och vem håller tätt bakåt? En genomgång av HV71:s åtta backar efter 22 omgångar.">
+<meta name="theme-color" content="#0B1E3D">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<style>
+@font-face{font-family:"Serif";src:url(../../assets/fonts/source-serif-4-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Serif";src:url(../../assets/fonts/source-serif-4-latin-400-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:"Serif";src:url(../../assets/fonts/source-serif-4-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Sans";src:url(../../assets/fonts/source-sans-3-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Sans";src:url(../../assets/fonts/source-sans-3-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Sans";src:url(../../assets/fonts/source-sans-3-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+
+/* Samma HV71-tema som resten av henrikb.se */
+:root{
+  --night:#0B1E3D; --raise:#132B52; --raise2:#1A3563;
+  --cream:#F4F6FA; --sage:#A9B6CC; --sun:#FCD213;
+  --line:rgba(244,246,250,.13); --grid:rgba(244,246,250,.09);
+  /* Diagramfärger (kontrollerade för färgblindhet mot bakgrunden) */
+  --c-hv:#BB930E; --c-opp:#5A8AD6;
+  --serif:"Serif",Georgia,"Times New Roman",serif;
+  --sans:"Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;background:var(--night)}
+body{margin:0;background:var(--night);color:var(--cream);font:400 17px/1.6 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--sun);outline-offset:3px;border-radius:3px}
+.wrap{max-width:880px;margin:0 auto;padding:0 20px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 0}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none}
+.brand img{width:38px;height:38px}
+.brand span{font:600 19px/1 var(--serif)}
+.top nav a{text-decoration:none;color:var(--sage);font-size:15.5px;padding:6px 10px;border-radius:6px}
+.top nav a:hover{color:var(--cream)}
+
+.pagehead{position:relative;padding:40px 0 30px 22px}
+.pagehead::before{content:"";position:absolute;left:0;top:46px;bottom:34px;width:6px;background:var(--sun);border-radius:3px}
+.pagehead h1{font:600 clamp(32px,5vw,44px)/1.1 var(--serif);margin:0 0 10px}
+.pagehead p{margin:0;color:var(--sage);max-width:60ch}
+.stamp{font-size:14px;color:var(--sage);margin-top:10px!important}
+
+section{padding:0 0 60px}
+h2{font:600 26px/1.2 var(--serif);margin:0 0 6px}
+.lead{color:var(--sage);margin:0 0 22px;max-width:62ch;font-size:16px}
+h3{font:600 15px/1.2 var(--sans);color:var(--sage);margin:28px 0 12px;letter-spacing:.01em}
+
+/* Siffrorna överst i varje del */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.tile{background:var(--raise);border-radius:12px;padding:16px 18px 15px}
+.tile .lbl{font-size:14px;color:var(--sage);line-height:1.3}
+.tile .val{font:600 34px/1.1 var(--sans);margin:6px 0 4px;font-variant-numeric:tabular-nums}
+.tile .val small{font-size:17px;font-weight:500;color:var(--sage);margin-left:4px}
+.tile .sub{font-size:13.5px;color:var(--sage);line-height:1.35}
+.tile .rank{display:inline-block;font-size:12.5px;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin-top:8px;color:var(--cream)}
+.tile.big .val{font-size:40px}
+
+/* Diagram */
+.chart{position:relative;background:var(--raise);border-radius:12px;padding:16px 16px 10px}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{font-family:var(--sans);fill:var(--sage);font-size:12px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--sage);margin:0 0 8px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:7px}
+.legend i.dot{width:10px;height:10px;border-radius:50%}
+.note{font-size:13.5px;color:var(--sage);margin:10px 2px 0}
+.tip{position:absolute;pointer-events:none;background:#06142B;border:1px solid var(--line);border-radius:8px;padding:8px 11px;font-size:13.5px;line-height:1.45;color:var(--cream);white-space:nowrap;opacity:0;transition:opacity .1s;z-index:5;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.tip b{font-weight:600}
+.tip .k{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+
+/* Tabeller */
+.tablewrap{overflow-x:auto;background:var(--raise);border-radius:12px;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--sage);font-size:13px;position:sticky;top:0;background:var(--raise)}
+th[data-k]{cursor:pointer;user-select:none}
+th[data-k]:hover{color:var(--cream)}
+th.on::after{content:" ▾"}
+th.on.asc::after{content:" ▴"}
+td:first-child,th:first-child{text-align:left;padding-left:16px}
+tr:last-child td{border-bottom:0}
+tr.me td{background:rgba(252,210,19,.09)}
+tr.me td:first-child{box-shadow:inset 4px 0 0 var(--sun)}
+td.l,th.l{text-align:left}
+.wrapfirst td:first-child{white-space:normal;min-width:150px}
+.pos{color:#8FD19E}.neg{color:#F0A0A0}
+.bar{display:inline-block;height:6px;border-radius:3px;background:var(--c-hv);vertical-align:middle;margin-right:8px}
+.bartrack{display:inline-block;width:64px;height:6px;border-radius:3px;background:var(--raise2);vertical-align:middle;margin-right:8px;overflow:hidden}
+.bartrack .bar{margin:0;display:block}
+.res{display:inline-block;min-width:34px;text-align:center;font-weight:600;font-size:12.5px;border-radius:5px;padding:1px 6px}
+.res.V{background:rgba(143,209,158,.16);color:#A6DDB3}
+.res.F{background:rgba(240,160,160,.14);color:#F3B3B3}
+.zone-sep td{border-bottom:2px dashed rgba(244,246,250,.22)}
+
+/* Knappar för skottkartan */
+.seg{display:inline-flex;background:var(--night);border:1px solid var(--line);border-radius:999px;padding:3px;margin:0 0 12px}
+.seg button{all:unset;cursor:pointer;font-size:14px;padding:5px 14px;border-radius:999px;color:var(--sage)}
+.seg button[aria-pressed="true"]{background:var(--sun);color:var(--night);font-weight:600}
+.seg button:focus-visible{outline:2px solid var(--sun)}
+
+.rink{max-width:520px;margin:0 auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+
+/* Metod */
+.prose{font:400 17.5px/1.7 var(--serif);max-width:66ch}
+.prose p{margin:0 0 1em}
+.prose strong{font-weight:600}
+details{background:var(--raise);border-radius:12px;padding:4px 18px;margin:0 0 10px}
+details summary{cursor:pointer;padding:12px 0;font-weight:600;list-style:none}
+details summary::-webkit-details-marker{display:none}
+details summary::before{content:"+";display:inline-block;width:20px;color:var(--sun)}
+details[open] summary::before{content:"−"}
+details .prose{font-size:16.5px;padding-bottom:8px}
+.empty{color:var(--sage);padding:40px 0}
+.readit{margin:16px 0 0;font-size:15.5px;line-height:1.55;color:var(--cream);max-width:66ch}
+.readit b{color:var(--sun);font-weight:600}
+
+footer{border-top:1px solid var(--line);padding:32px 0 48px;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;color:var(--sage);font-size:14.5px}
+.motto{font:600 15px/1 var(--serif);font-variant-caps:small-caps;letter-spacing:.14em;display:flex;align-items:center;gap:10px}
+.motto::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--sun)}
+
+
+/* Filterraden */
+.filters{position:sticky;top:0;z-index:6;background:rgba(11,30,61,.96);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);margin:0 -20px 34px;padding:12px 20px 10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.ftitle{font-size:13px;font-weight:600;color:var(--sage);margin-bottom:6px;letter-spacing:.02em}
+.frow,.tctl{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end}
+.frow label,.tctl label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--sage)}
+.frow label[hidden]{display:none}
+.frow select,.frow input,.tctl select{font:500 14.5px/1.2 var(--sans);color:var(--cream);background:var(--raise);border:1px solid var(--line);border-radius:8px;padding:7px 10px;color-scheme:dark;min-height:36px}
+.frow select:focus-visible,.frow input:focus-visible,.tctl select:focus-visible{outline:2px solid var(--sun);outline-offset:1px}
+.frow button{font:600 14px/1 var(--sans);background:none;border:1px solid var(--sun);color:var(--sun);border-radius:999px;padding:9px 14px;cursor:pointer}
+.frow button:hover{background:var(--sun);color:var(--night)}
+.fstatus{font-size:13.5px;color:var(--sage);margin-top:8px}
+.fstatus b{color:var(--cream);font-weight:600}
+.pagetabs{display:flex;gap:6px;margin:0 0 6px}
+.pagetabs a{font:600 14.5px/1 var(--sans);text-decoration:none;color:var(--sage);border:1px solid var(--line);border-radius:999px;padding:8px 14px}
+.pagetabs a[aria-current="page"]{background:var(--sun);color:var(--night);border-color:var(--sun)}
+.pagetabs a:not([aria-current]):hover{color:var(--cream);border-color:var(--sage)}
+.warn{display:inline-block;margin-left:8px;color:#F3C969}
+.tctl{margin:0 0 12px}
+.tctl label.chk{flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--cream);min-height:36px}
+.tctl input[type=checkbox]{width:17px;height:17px;accent-color:var(--sun)}
+table.clickrows tbody tr{cursor:pointer}
+table.clickrows tbody tr:hover td,table.clickrows tbody tr:focus-visible td{background:rgba(252,210,19,.06)}
+table.clickrows tbody tr:focus-visible{outline:2px solid var(--sun);outline-offset:-2px}
+/* Tryckbara grafer */
+.pick{background:var(--night);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0 2px;min-height:48px;font-size:15px;line-height:1.5}
+.pick .hint{color:var(--sage)}
+.pkhead{margin-bottom:2px}
+.pkbody{color:var(--sage)}
+.pkbody b{color:var(--cream)}
+.pkbtn{margin-top:8px;font:600 15px/1 var(--sans);background:var(--sun);color:var(--night);border:0;border-radius:999px;padding:10px 16px;cursor:pointer;min-height:40px}
+.pkbtn:hover{filter:brightness(1.08)}
+.pkhit{cursor:pointer}
+.dim{color:var(--sage);font-size:13px}
+.colkey{margin:12px 0 0;display:grid;gap:8px}
+.colkey div{display:grid;grid-template-columns:150px 1fr;gap:12px;font-size:14.5px;line-height:1.45}
+.colkey dt{font-weight:600;color:var(--cream)}
+.colkey dd{margin:0;color:var(--sage)}
+@media (max-width:640px){.colkey div{grid-template-columns:1fr;gap:1px}}
+.glossary{background:var(--raise);border-radius:12px;padding:2px 18px;margin:0 0 34px}
+.glossary summary{cursor:pointer;padding:12px 0;font-weight:600;list-style:none}
+.glossary summary::-webkit-details-marker{display:none}
+.glossary summary::before{content:"+";display:inline-block;width:20px;color:var(--sun)}
+.glossary[open] summary::before{content:"−"}
+.glossary .colkey{margin:0 0 14px}
+.grps{background:var(--raise);border-radius:12px;overflow:hidden}
+.grp{padding:12px 16px;border-bottom:1px solid var(--line)}
+.grp:last-child{border-bottom:0}
+.gk{font-size:14.5px;color:var(--cream)}
+.gv{font-size:15px;color:var(--sage);margin-top:2px}
+.gv b{color:var(--cream)}
+.tocard{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 18px;border:1px solid var(--sun);border-radius:12px;text-decoration:none;color:var(--sage);font-size:15.5px;line-height:1.45}
+.tocard b{color:var(--cream);font-size:18px}
+.tocard span:last-child{color:var(--sun);font-size:24px}
+.tocard:hover{background:var(--raise)}
+/* Matchen just nu */
+.live{background:linear-gradient(90deg,#0F2A55,#132B52);border:1px solid rgba(252,210,19,.35);border-radius:14px;padding:16px 18px 14px;margin:0 0 44px}
+.live .tile{background:rgba(11,30,61,.55)}
+.lvrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;font-size:20px}
+.lvrow b{font:600 22px/1.2 var(--serif)}
+.lvsub{color:var(--sage);font-size:15px}
+.badge{display:inline-block;background:#E5484D;color:#fff;font:700 12px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:5px 9px}
+.badge.done{background:var(--raise2);color:var(--cream)}
+.lvlink{display:inline-block;margin-top:8px;color:var(--sun);font-weight:600;text-decoration:none;font-size:15px}
+.lvlink.btn{background:none;border:0;cursor:pointer;padding:0;margin-left:14px;font-family:inherit}
+.lvlink:hover{text-decoration:underline}
+/* Matchvy */
+.overlay{position:fixed;inset:0;z-index:20;background:rgba(3,10,24,.72);overflow-y:auto;padding:28px 14px}
+.overlay[hidden]{display:none}
+.mbox{max-width:880px;margin:0 auto;background:var(--night);border:1px solid var(--line);border-radius:16px;padding:22px 22px 26px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.mhead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:16px}
+.mhead h2{margin:2px 0 0}
+.mdate{font-size:14px;color:var(--sage)}
+.close{font:400 28px/1 var(--sans);background:var(--raise);color:var(--cream);border:0;border-radius:999px;width:40px;height:40px;cursor:pointer;flex:none}
+.close:hover{background:var(--raise2)}
+.tiles.small{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.tiles.small .val{font-size:26px}
+@media (max-width:640px){.tiles.small{grid-template-columns:1fr 1fr;gap:8px}.tiles.small .tile{padding:12px}.tiles.small .val{font-size:22px}.tiles.small .sub{font-size:12.5px}}
+body.noscroll{overflow:hidden}
+@media (max-width:640px){.filters{margin:0 -20px 28px;position:static}.tiles{grid-template-columns:1fr 1fr;gap:8px}.tile{padding:12px 13px}.tile .val{font-size:24px!important}.tile .lbl{font-size:13px}.tile .sub{font-size:12.5px}.frow label{flex:1 1 44%}.frow select,.frow input{width:100%}.mbox{padding:16px 14px 20px}}
+
+@media (max-width:640px){
+  .tile .val{font-size:30px}
+  .two{grid-template-columns:1fr}
+  th,td{padding:8px 7px}
+  .hide-s{display:none}
+}
+@media (forced-colors:active){.bar{background:CanvasText}}
+
+
+/* ---------- Skottkvalitet (artikel) ---------- */
+@media (max-width:640px){.pagetabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-20px;padding-right:20px}.pagetabs::-webkit-scrollbar{display:none}.pagetabs a{padding:8px 11px;font-size:14px;flex:none}}
+.scope{font-size:14px;color:var(--sage);margin:14px 0 0;padding:10px 14px;border-left:3px solid var(--sun);background:rgba(252,210,19,.05);border-radius:0 6px 6px 0}
+.scope b{color:var(--cream)}
+.crumb{display:inline-block;font-size:14px;color:var(--sage);text-decoration:none;margin:0 0 10px}.crumb:hover{color:var(--cream)}
+.ptab .tm{display:block;font-size:12.5px;color:var(--sage)}
+.pm section{padding:0 0 52px;scroll-margin-top:16px}
+.pm .kick{font:700 12px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--sage);margin:0 0 8px}
+.pm h2{font:600 26px/1.2 var(--serif);margin:0 0 8px}
+.pm p{margin:0 0 12px;max-width:64ch}
+.pm .answer{font-size:18px;color:var(--cream);margin:0 0 16px}
+.pm .answer b{color:var(--sun);font-weight:600}
+.snap{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--sun);border-radius:12px;padding:12px 16px;margin:18px 0 0;font-size:15.5px;line-height:1.45;max-width:640px}
+.snap b{color:var(--sun)}
+.snap svg{flex:none;margin-top:2px}
+.toc{background:var(--raise);border-radius:12px;padding:14px 18px 10px;margin:0 0 44px}
+.toc .kick{margin-bottom:10px}
+.toc ol{margin:0;padding:0 0 0 22px}
+.toc li{margin:0 0 6px;color:var(--sage)}
+.toc a{color:var(--cream);text-decoration:none;font-size:16px}
+.toc a:hover{color:var(--sun);text-decoration:underline}
+.heroes{display:flex;gap:12px;flex-wrap:wrap;margin:14px 0 14px}
+.heroes div{flex:1 1 160px;background:var(--raise);border-radius:12px;padding:14px 16px}
+.heroes b{display:block;font:600 34px/1.05 var(--serif);font-variant-numeric:tabular-nums;margin-bottom:4px}
+.heroes span{color:var(--sage);font-size:14.5px;line-height:1.4;display:block}
+.heroes .hv b{color:var(--sun)}
+.steps{margin:0 0 12px;padding:0;list-style:none;counter-reset:s;max-width:64ch}
+.steps li{counter-increment:s;position:relative;padding:0 0 12px 40px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--sun);color:var(--night);font:700 15px/28px var(--sans);text-align:center}
+.types{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:18px 0 12px}
+.type{background:var(--raise);border-radius:12px;padding:14px 16px}
+.type .tk{font:700 12px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--sun);margin-bottom:6px}
+.type .tn{font:600 20px/1.2 var(--serif);margin-bottom:6px}
+.type .tt{font-size:14.5px;color:var(--sage);line-height:1.45}
+.type .tt b{color:var(--cream);font-weight:600}
+.pm .chart{background:var(--raise);border-radius:12px;padding:14px 14px 8px}
+.pm .chart svg{display:block;width:100%;height:auto;overflow:visible}
+.pm .chart text{fill:var(--sage);font:400 13px var(--sans)}
+.pm .chart text.me{fill:var(--sun);font-weight:600}
+.pm .chart text.v{fill:var(--cream);font-variant-numeric:tabular-nums}
+.pm .chart .hit{cursor:pointer}
+.pm .chart .hit:hover rect.bg{fill:rgba(252,210,19,.07)}
+.pm .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--sage);margin:0 0 8px}
+.pm .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+.pm .legend i.dash{width:16px;height:0;border-top:2px dashed var(--sage);border-radius:0;vertical-align:3px}
+.pm details{background:var(--raise);border-radius:12px;padding:2px 18px;margin:12px 0 0}
+.pm details summary{cursor:pointer;padding:12px 0;font-weight:600;list-style:none;font-size:15.5px}
+.pm details summary::-webkit-details-marker{display:none}
+.pm details summary::before{content:"+";display:inline-block;width:20px;color:var(--sun)}
+.pm details[open] summary::before{content:"−"}
+.pm details .in{padding:0 0 14px;font-size:15px;color:var(--sage)}
+.pm details .in p{max-width:none}
+.pm details .chart{padding:0;background:none}
+.h2h{display:grid;grid-template-columns:1fr auto 1fr;background:var(--raise);border-radius:12px;overflow:hidden;margin:16px 0 12px;font-variant-numeric:tabular-nums}
+.h2h > div{padding:11px 14px;border-bottom:1px solid var(--line)}
+.h2h .hd{font:600 19px/1.2 var(--serif)}
+.h2h .l{text-align:right}
+.h2h .m{text-align:center;color:var(--sage);font-size:14px;align-self:center}
+.h2h .n{font:600 24px/1.1 var(--sans)}
+.h2h .hvc .n,.h2h .hvc.hd{color:var(--sun)}
+.h2h > div:nth-last-child(-n+3){border-bottom:0}
+.h2h .n{display:block}
+.ptab td.l,.ptab th.l{text-align:left}
+.ptab tr.me td{background:rgba(252,210,19,.09)}
+.ptab tr.gap td{padding:4px 10px;color:var(--sage);text-align:center;font-size:13px}
+.qd{fill:var(--sage);font:400 12px var(--sans);opacity:.85}
+.facts{margin:0;padding:0 0 0 20px;color:var(--sage);font-size:15.5px;max-width:66ch}
+.facts li{margin:0 0 8px}
+.facts b{color:var(--cream)}
+.mini{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:8px 0 4px;max-width:320px}
+.mini i{display:block;height:100%}
+.mini i+i{margin-left:2px}
+@media (max-width:640px){.pm h2{font-size:23px}.heroes b{font-size:28px}.heroes div{flex:1 1 40%;padding:12px}.h2h div{padding:9px 10px}.h2h .n{font-size:20px}.h2h .m{font-size:12.5px}.pm .answer{font-size:17px}}
+
+/* Forwardssidan */
+.bars .row{display:grid;grid-template-columns:150px 1fr;align-items:center;gap:10px;margin:0 0 8px}
+.bars .nm{font-size:14.5px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bars .nm small{color:var(--sage);font-size:12.5px}
+.bars .track{position:relative;height:22px;display:flex;align-items:center}
+.bars .fb{height:22px;display:block;flex:none;padding:0;border:0;margin:0}
+.bars .fb:first-child{border-radius:4px 0 0 4px}
+.bars .fv{flex:none;font-size:13.5px;margin-left:8px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bars .fv.abs{position:absolute;margin:0;top:2px}
+.bars .ref{position:absolute;top:-4px;bottom:-4px;border-left:2px dashed rgba(244,246,250,.55)}
+.bars .reflbl{font-size:12.5px;color:var(--sage);margin:0 0 10px 160px}
+@media (max-width:640px){.bars .row{grid-template-columns:104px 1fr;gap:8px}.bars .nm{font-size:13px}.bars .reflbl{margin-left:112px}}
+.verdict{display:grid;gap:10px;margin:0 0 18px}
+.verdict .v{background:var(--raise);border-radius:12px;padding:12px 16px;display:grid;grid-template-columns:34px 1fr;gap:4px 10px;align-items:start}
+.verdict .ar{font:600 22px/1 var(--sans);grid-row:span 2}
+.verdict .up .ar,.verdict .sk .ar{color:#7BC67E}.verdict .fm .ar{color:#E8A46F}.verdict .dn .ar{color:#E8816F}.verdict .eq .ar{color:var(--sage)}
+.verdict .who{font-weight:600}.verdict .who small{color:var(--sage);font-weight:400;margin-left:6px}
+.verdict .why{font-size:15px;color:var(--sage)}
+#t-tekn th,#t-isen th,#t-bedomning th,#t-pp th,#t-bp th{white-space:normal;line-height:1.25;vertical-align:bottom;font-size:13px}td small.up{color:#7BC67E}td small.dn{color:#E8816F}
+@media (max-width:640px){#t-bedomning th,#t-bedomning td,#t-pp-plats th,#t-pp-plats td,#t-isen th,#t-isen td,#t-isen60 th,#t-isen60 td,#t-tekn-lag th,#t-tekn-lag td,#t-tekn td,#t-liga th,#t-liga td,#t-pp th,#t-pp td,#t-bp th,#t-bp td{padding:10px 5px;font-size:13.5px}#t-isen td small,#t-liga td small,#t-pp td small{display:block;font-size:12px}}
+.halves{display:grid;gap:18px}
+.halves .h>b{display:block;margin:0 0 6px}
+.tablewrap+.readit,.chart+.readit{margin-top:12px}
+td.up{color:#7BC67E}td.dn{color:#E8816F}
+/* Backsidan */
+.pm .tablewrap th{white-space:normal;line-height:1.25;vertical-align:bottom;font-size:13px}
+span.up,b.up{color:#7BC67E}span.dn,b.dn{color:#E8816F}
+#t-bedomning th,#t-bedomning td{padding-left:6px;padding-right:6px}
+td small.rk{color:var(--sage);font-size:12px}
+td small.sub{display:block;color:var(--sage);font-size:12px;white-space:normal}
+@media (max-width:640px){.pm .tablewrap th,.pm .tablewrap td{padding:10px 5px;font-size:13.5px}.pm .tablewrap span.up,b.up{color:#7BC67E}span.dn,b.dn{color:#E8816F}
+#t-bedomning th,#t-bedomning td{padding-left:6px;padding-right:6px}
+td small.rk{display:block}.pm .tablewrap td:first-child,.pm .tablewrap th:first-child{padding-left:10px}}
+</style>
+<script defer src="https://cloud.umami.is/script.js" data-website-id="cd0d06e6-f0ce-4983-b0c0-fe91c9c150b5"></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="../../"><img src="../../assets/favicon.svg" alt="" width="38" height="38"><span>henrikb.se</span></a>
+    <nav><a href="../../?t=HV71">HV71-inlägg</a></nav>
+  </header>
+
+  <div class="pagehead">
+    <a class="crumb" href="../">← Håve-data</a>
+    <nav class="pagetabs" aria-label="Håve-data"><a href="../laget/">Laget</a><a href="../spelare/">Spelarna</a><a href="../malvakter/">Målvakter</a><a href="../skott/">Skotten</a><a href="../infor/">Inför</a><a href="../live/">Matchen</a><a href="../prognos/">Prognos</a></nav>
+    <h1>HV71:s backar bakom siffrorna</h1>
+    <p>Vem får förtroendet, vem bidrar framåt och vem håller tätt bakåt? Jag har gått igenom HV71:s åtta backar efter 22 omgångar – med istid, poäng, chanser, mål på isen och boxplay.</p>
+    <div class="snap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FCD213" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><div><b>Ögonblicksbild:</b> läget efter 22 omgångar i grundserien, till och med Färjestad–HV71 den 5 december 2026. Siffrorna på den här sidan uppdateras inte.</div></div>
+  </div>
+
+    <main class="pm">
+<section id="kort">
+<p class="kick">Kort sagt</p>
+<h2>En poänggörare, för många insläppta</h2>
+<p class="answer"><b>Hugo Fransson är en av SHL:s mest poängproduktiva backar. Bakåt går det in för många mål med nästan alla backar på isen</b> – men målvakterna har också räddat mindre än skotten borde ge.</p>
+<div class="tiles">
+<div class="tile"><div class="lbl">Fransson, poäng per 60 min i lika styrka</div><div class="val">1,96</div><div class="sub">plats 4 av SHL:s 97 backar</div></div>
+<div class="tile"><div class="lbl">Mest istid</div><div class="val">22:32</div><div class="sub">Andreas Borgman per match, 7:e mest bland SHL:s backar</div></div>
+<div class="tile"><div class="lbl">Släpper in fler än SHL-snittet</div><div class="val">6 av 7</div><div class="sub">ordinarie backar, mål på isen i lika styrka. Alla utom Annborn.</div></div>
+<div class="tile"><div class="lbl">Målvakterna i 5 mot 5</div><div class="val">−14</div><div class="sub">mål: så många fler har gått in än skotten borde ge enligt min modell</div></div>
+</div>
+</section>
+
+<nav class="toc" aria-label="Innehåll">
+<p class="kick">Det här tas upp</p>
+<ol>
+<li><a href="#ord">Tre ord att kunna</a></li>
+<li><a href="#istid">Vem får förtroendet?</a></li>
+<li><a href="#poang">Vem bidrar framåt?</a></li>
+<li><a href="#bakat">Vem håller tätt bakåt?</a></li>
+<li><a href="#box">Boxplay</a></li>
+<li><a href="#dom">Bättre eller sämre än istiden</a></li>
+<li><a href="#trend">Trenden</a></li>
+<li><a href="#bra">Bra att veta</a></li>
+</ol>
+</nav>
+
+<section id="ord">
+<p class="kick">1</p>
+<h2>Tre ord att kunna</h2>
+<ul class="facts">
+<li><b>Per 60 minuter.</b> Backarna får olika mycket istid. För att jämföra rättvist räknar jag om allt till vad en back gör på 60 minuter på isen. För en back med mycket istid är det ungefär tre matcher.</li>
+<li><b>Förväntade mål.</b> Ett mått på hur bra chanserna är. Ett skott från blå linjen går sällan in, ett skott från mitt framför målet går ofta in. Min modell ger varje skott en chans att bli mål. Summan blir förväntade mål: så många mål skotten borde ge i snitt.</li>
+<li><b>Lika styrka.</b> När lagen har lika många spelare på isen, oftast 5 mot 5. Powerplay och boxplay räknas inte.</li>
+</ul>
+<p class="readit"><b>"Plats"</b> betyder plats bland <b>SHL:s 97 backar</b> som har spelat minst 100 minuter i lika styrka. "Plats 4" är fjärde bäst av dem. Backar jämförs bara med backar. I powerplay och boxplay räknas backar med minst 20 minuter där.</p>
+</section>
+
+<section id="istid">
+<p class="kick">2</p>
+<h2>Vem får förtroendet?</h2>
+<p class="answer"><b>Borgman spelar mest och bär boxplayet med Hatakka. Fransson och Gustafsson sköter powerplayet.</b></p>
+<p class="readit">Istiden visar vem huvudtränaren Niklas Eriksson litar på. Borgman spelar 22:32 per match, 7:e mest av SHL:s 97 backar.</p>
+<div class="chart">
+<div class="legend"><span><i class="dot" style="background:rgba(169,182,204,.55)"></i>Lika styrka</span><span><i class="dot" style="background:#5A8AD6"></i>Powerplay</span><span><i class="dot" style="background:#FCD213"></i>Boxplay</span></div>
+<div class="bars" id="b-istid"></div>
+</div>
+<p class="readit">Istid per match i minuter och sekunder, enligt SHL:s egen statistik. Lika styrka är oftast 5 mot 5, men också de få minuterna i 4 mot 4 och 3 mot 3 i förlängning.</p>
+<h3>Så har istiden ändrats</h3>
+<ul class="facts">
+<li><b>Annborn</b> har fått mest mer istid: 7,1 → 12,0 minuter per match från de första 11 matcherna till de senaste 11. Han har också spelat fler matcher: 5 → 10.</li>
+<li><b>Lagerberg</b> 17,6 → 19,6 minuter. <b>Fransson</b> 20,2 → 21,9.</li>
+<li><b>Alsing</b> 17,0 → 14,4 minuter.</li>
+<li><b>Gustafsson</b> har fått mest mindre istid: 17,2 → 14,3 minuter, och spelade 8 av de senaste 11 matcherna.</li>
+</ul>
+<h3>Backparen</h3>
+<p class="readit">I SHL:s laguppställning har HV71 spelat med samma tre par sedan match 14 den 31 oktober. <b>Fransson–Lagerberg är det enda par som spelat länge och har fler gjorda än insläppta mål.</b></p>
+<div class="tablewrap"><table id="t-par"></table></div>
+<p class="readit">Mål på isen = alla mål i lika styrka när båda var på isen samtidigt, hela säsongen. Netto = gjorda minus insläppta.</p>
+<ul class="facts" style="margin-top:14px">
+<li><b>Annborn</b> står med Borgman på pappret men spelar ungefär hälften så mycket (9:42 mot 22:32 per match). Borgman spelar alltså mycket med andra backar också.</li>
+<li><b>Hatakka–Alsing</b> har spelat ihop flest matcher. Med båda på isen har HV71 släppt in 8 och gjort 2. I sista matchen ersatte Gustafsson Alsing.</li>
+<li>Laguppställningen visar hur paren stod från start. Byten under matchen syns inte.</li>
+</ul>
+</section>
+
+<section id="poang">
+<p class="kick">3</p>
+<h2>Vem bidrar framåt?</h2>
+<p class="answer"><b>Fransson är bland SHL:s fem bästa backar i poäng per minut. Borgman skapar flest egna chanser i laget men får lite utdelning.</b></p>
+<h3>Poäng per 60 minuter i lika styrka</h3>
+<div class="chart"><div class="bars" id="b-p60"></div></div>
+<h3>Egna chanser (förväntade mål) per 60 minuter</h3>
+<div class="chart"><div class="bars" id="b-x60"></div></div>
+<p class="readit">Blå stapel = bättre än en snittback i SHL. Den streckade linjen är snittet. Inom parentes: mål + assist. Egna chanser gäller alla spellägen.</p>
+<ul class="facts">
+<li><b>Fransson</b> har 15 poäng (1 mål, 14 assist), flest av HV71:s backar. Han skjuter också mest: 61 skott på mål.</li>
+<li><b>Borgman</b> har lagets bästa egna chanser och 58 skott på mål, men 1 mål på skott som borde ha gett 3,3. Hans andra mål gick i tom kasse.</li>
+<li><b>Annborn</b> har 2 mål på 155 minuter. Skotten borde ha gett 0,7 mål.</li>
+<li><b>Hatakka</b> är en av sex backar i SHL, bland dem med minst 100 minuter, utan poäng i lika styrka.</li>
+</ul>
+<h3>Mot hela ligan, i lika styrka</h3>
+<p class="readit"><b>Förstapoäng</b> är mål plus förstaassist, alltså de poäng som ligger närmast målet. En andraassist kan vara en passning långt från målet. Siffran inom parentes är platsen bland SHL:s 97 backar.</p>
+<div class="tablewrap"><table id="t-liga"></table></div>
+<ul class="facts" style="margin-top:14px">
+<li><b>Fransson och Annborn</b> hör till de sex bästa i SHL på förstapoäng per minut. Annborn bygger på 3 poäng.</li>
+<li><b>Borgman</b> faller långt när bara förstapoängen räknas. 3 av hans 4 assist är andraassist.</li>
+<li>Skott på mål gäller alla spellägen. Fransson har plats 6 och Borgman plats 11.</li>
+</ul>
+<h3>Vem driver powerplayet?</h3>
+<p class="readit">HV71:s powerplay blir mål 15,7 % av gångerna (8 av 51), plats 13 av 14. SHL-snittet är 22,1 %. <b>Fransson spelar mest powerplay, men Gustafsson är på isen vid fler av målen.</b></p>
+<div class="tablewrap"><table id="t-pp"></table></div>
+<p class="readit">Grön siffra = fler poäng per 60 minuter än en snittback i powerplay (4,96), röd = färre. Plats bland SHL:s 33 backar med minst 20 minuter i powerplay. Borgman har 18 minuter och får ingen plats. Fransson skjuter mer: 11 skott på mål i powerplay mot Gustafssons 2. Bygger på lagets 8 powerplaymål.</p>
+</section>
+
+<section id="bakat">
+<p class="kick">4</p>
+<h2>Vem håller tätt bakåt?</h2>
+<p class="answer"><b>Med Annborn på isen har HV71 gjort fler mål än laget släppt in.</b> Med alla andra backar har det gått in fler bakåt, mest med Hatakka, Gustafsson och Alsing.</p>
+<p class="readit"><b>Vad visar det här?</b> Alla mål i lika styrka när backen var på isen, åt båda hållen. Det visar <b>vad som har hänt, inte varför</b>. Efter 22 matcher styrs det mycket av målvakten, lagkamraterna och slumpen. HV71:s målvakter har släppt in ungefär 14 mål fler i 5 mot 5 än skotten borde ge enligt min modell (Sandström 7,7 och Liv 6,4), och det syns i alla backars insläppta.</p>
+<div class="tablewrap"><table id="t-isen"></table></div>
+<p class="readit">HV71:s andel = hur stor del av målen som HV71 gjorde. Netto = gjorda minus insläppta.</p>
+<details><summary>Visa per 60 minuter och plats i ligan</summary><div class="in">
+<p>Plats bland SHL:s 97 backar. Plats 1 är flest gjorda respektive färst insläppta. Snittet i SHL är 2,25 gjorda och 2,18 insläppta mål per 60 minuter med en back på isen.</p>
+<div class="tablewrap"><table id="t-isen60"></table></div>
+</div></details>
+<ul class="facts" style="margin-top:14px">
+<li><b>Fransson</b> är på isen vid många mål åt båda hållen: plats 18 i gjorda, men plats 91 av 97 i insläppta.</li>
+<li><b>Fransson, Hatakka, Gustafsson och Alsing</b> hör till de 13 backar i SHL som oftast är på isen vid insläppta mål.</li>
+<li><b>Lagerberg och Borgman</b> släpper in minst av de ordinarie, men fler än SHL-snittet.</li>
+<li>SHL:s siffror räknar med mål i tom kasse. Bygger på mellan 4 och 41 mål per back.</li>
+</ul>
+<h3>Blockerade skott och tacklingar</h3>
+<p class="readit"><b>Borgman tacklar mest, plats 7 av 97.</b> Han och Hatakka blockerar också fler skott än en snittback. Per 60 minuter, alla spellägen. Grön = mer än SHL-snittet.</p>
+<div class="tablewrap"><table id="t-fys"></table></div>
+<ul class="facts" style="margin-top:14px">
+<li><b>Gustafsson och Alsing</b> hör till de fem backar i SHL som blockerar minst skott per minut.</li>
+<li>Blockerade skott och tacklingar visar mest hur en back spelar, inte hur bra han försvarar. Många blockerade skott kan också betyda att motståndarna har pucken mycket.</li>
+</ul>
+</section>
+
+<section id="box">
+<p class="kick">5</p>
+<h2>Boxplay</h2>
+<p class="answer"><b>HV71:s boxplay är ett av SHL:s bästa. Borgman och Hatakka spelar mest, Lagerberg har klarat sig bäst.</b></p>
+<div class="tiles small">
+<div class="tile"><div class="lbl">Klarade boxplay</div><div class="val">83 %</div><div class="sub">49 av 59 utan insläppt mål. SHL-snitt 77,9 %. Plats 3 av 14.</div></div>
+<div class="tile"><div class="lbl">Insläppta per 60 min</div><div class="val">6,2</div><div class="sub">i boxplay. SHL-snitt 7,7. Plats 3 av 14.</div></div>
+</div>
+<p class="readit" style="margin-top:18px">HV71 har släppt in <b>10 mål på 96 minuter</b> i boxplay. Kolumnen längst till höger jämför med det: hur många mål som gått in med backen på isen, mot vad lagets snitt hade gett på hans minuter. <b>Minus är bra.</b></p>
+<div class="tablewrap"><table id="t-bp"></table></div>
+<ul class="facts" style="margin-top:14px">
+<li><b>Lagerberg</b> har släppt in 1 mål på 27 minuter. Det är plats 2 av SHL:s 58 backar med minst 20 minuter i boxplay.</li>
+<li><b>Fransson</b> spelar minst boxplay av de fem men har varit på isen vid 4 av de 10 målen.</li>
+<li><b>Borgman och Hatakka</b> ligger på lagets nivå. Borgman har också gjort ett mål i boxplay, i tom kasse i förlängningen mot Örebro.</li>
+<li>Bygger på lagets 10 insläppta mål i boxplay.</li>
+</ul>
+</section>
+
+<section id="dom">
+<p class="kick">6</p>
+<h2>Bättre eller sämre än istiden</h2>
+<p class="answer"><b>Fransson och Lagerberg presterar. Borgman skapar mer än det syns.</b> Annborn får mer än han själv skapar.</p>
+<p class="readit"><b>Så bedömer jag.</b> Jag värderar inte själv. Jag följer det som hockeyanalys brukar visa om vilka siffror som håller över tid. Den som skapar mycket men får lite utdelning brukar få mer framöver. Den som får mer än han skapar brukar få mindre. För backar väger jag också in försvaret, men de siffrorna är osäkrare.</p>
+<div class="tablewrap"><table id="t-palitlig"></table></div>
+<div class="verdict" id="v-dom" style="margin-top:18px"></div>
+<details><summary>Visa siffrorna bakom bedömningen</summary><div class="in">
+<p>Chanser = egna chanser, förväntade mål på egna skott per 60 minuter, SHL-snittet för backar är 0,24. Förstapoäng = mål + förstaassist per 60 i lika styrka, plats bland 97 backar. Mål mot förväntat = gjorda mål minus förväntade mål på egna skott, utan straffar och tom kasse. Insläppta = mål på isen i lika styrka per 60, plats bland 97 backar.</p>
+<div class="tablewrap"><table id="t-bedomning"></table></div>
+</div></details>
+</section>
+
+<section id="trend">
+<p class="kick">7</p>
+<h2>Trenden</h2>
+<p class="answer"><b>För backarna som grupp har lite ändrats mellan de två halvorna.</b> Det som har ändrats är vilka som spelar: Annborn och Lagerberg mer, Alsing och Gustafsson mindre.</p>
+<div class="h2h">
+<div class="hd l">1–11</div><div class="m"></div><div class="hd">12–22</div>
+<div class="l"><span class="n">20</span></div><div class="m">Backarnas poäng</div><div><span class="n">17</span></div>
+<div class="l"><span class="n">5,9</span></div><div class="m">Förväntade mål på<br>backarnas skott</div><div><span class="n">6,2</span></div>
+<div class="l"><span class="n">39</span></div><div class="m">HV71:s insläppta<br>(hela laget)</div><div><span class="n">34</span></div>
+</div>
+<p class="readit">Matcherna 1–11 spelades 19 september–20 oktober, matcherna 12–22 den 24 oktober–5 december.</p>
+<h3>Poäng och istid i de två halvorna</h3>
+<div class="tablewrap"><table id="t-trend"></table></div>
+<p class="readit">Istid i minuter per spelad match.</p>
+<ul class="facts" style="margin-top:14px">
+<li><b>Fransson</b> har gjort färre poäng (9 → 6) trots mer istid.</li>
+<li><b>Gustafsson</b> gjorde 4 poäng de första 11 matcherna och 0 i de 8 han spelat sedan dess.</li>
+<li><b>Lagerberg</b> har fått mer istid och skapat mer: förväntade mål på egna skott 0,8 → 1,4.</li>
+</ul>
+</section>
+
+<section id="bra">
+<p class="kick">8</p>
+<h2>Bra att veta</h2>
+<ul class="facts">
+<li><b>Ögonblicksbild</b> efter 22 omgångar, till och med 5 december 2026. Siffrorna uppdateras inte.</li>
+<li><b>Istid, poäng (även per spelläge och första- och andraassist), skott, blockerade skott, tacklingar och mål på isen</b> kommer från SHL:s officiella spelarstatistik, hämtad till min egen databas och avstämd mot shl.se.</li>
+<li><b>Förstapoäng i lika styrka och backparens mål på isen</b> räknas ur SHL:s målhändelser: vem som gjorde målet, vem som gav förstaassisten och vilka som var på isen.</li>
+<li><b>Plats i ligan</b> räknas bland SHL:s 97 backar med minst 100 minuter i lika styrka, i powerplay bland de 33 med minst 20 minuter där och i boxplay bland de 58 med minst 20 minuter där. Samma värde ger delad plats.</li>
+<li><b>Backparen</b> kommer från SHL:s laguppställning för varje match.</li>
+<li><b>Egna chanser och målvakternas siffror</b> räknar min xG-modell på SHL:s matchhändelser. Markuss Komuls (28 minuter) är för lite för en plats och en bedömning.</li>
+<li><b>Det här syns inte i siffrorna:</b> skott emot med backen på isen (SHL anger bara vilka som var på isen vid mål), hur länge paren faktiskt spelar ihop, vilka motståndare de möter, var bytena börjar, och hur pucken förs ut ur egen zon.</li>
+<li>All data kommer från SHL:s egen matchstatistik. Förväntade mål räknar min egen modell. <a href="../xg/">Om min xG-modell →</a></li>
+</ul>
+</section>
+  </main>
+
+  <footer>
+    <div class="motto">Simplex et Constans</div>
+    <div>Data: SHL (shl.se). Analys: egen. Inte officiell statistik.</div>
+  </footer>
+</div>
+<script>
+// [namn, nr, lika s/match, pp s/match, bp s/match, mål lika, assist lika, lika min, egna förväntade mål, total min, total s/match (SHL)]
+const D=[
+ ['Andreas Borgman',55,1143,50,159,1,4,419.1,3.32,495.8,1352],['Hugo Fransson',44,1087,108,67,1,12,398.6,2.51,462.6,1262],
+ ['Lucas Lagerberg',8,1034,6,74,2,4,379.1,2.27,408.6,1114],['Santeri Hatakka',82,939,6,138,0,0,344.3,1.13,397.0,1083],
+ ['Malte Gustafsson',78,852,100,6,0,1,269.8,1.11,303.6,959],['Olle Alsing',38,841,5,98,0,2,294.4,0.94,330.3,944],
+ ['Karl Annborn',65,582,0,0,2,1,155.2,0.73,155.3,582],['Markuss Komuls',6,240,0,0,0,1,28.0,0.07,27.9,240]];
+const SHL={p60:0.90,x60:0.24};
+const c=n=>n.toFixed(2).replace('.',','), c1=n=>n.toFixed(1).replace('.',',');
+const mmss=s=>Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0');
+const esc=t=>String(t).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+const last=n=>n.split(' ').slice(1).join(' ');
+const nm=(r,extra)=>`<div class="nm" title="${esc(r[0])}">${r[1]} ${esc(last(r[0]))}${extra?` <small>${extra}</small>`:''}</div>`;
+const sgn=(n,d=0)=>n>0?'+'+(d?c1(n):n):n<0?'−'+(d?c1(-n):-n):(d?'0,0':'0');
+const rk=r=>` <small class="rk">(${r})</small>`;
+// istid
+(()=>{const max=Math.max(...D.map(r=>r[2]+r[3]+r[4]));const el=document.getElementById('b-istid');
+el.innerHTML=D.map(r=>{const t=r[10],p=v=>(v/max*82)+'%';return `<div class="row">${nm(r)}<div class="track" role="img" aria-label="${esc(r[0])}: ${mmss(t)} per match, varav ${mmss(r[3])} powerplay och ${mmss(r[4])} boxplay"><span class="fb" style="width:${p(r[2])};background:rgba(169,182,204,.55)"></span><span class="fb" style="width:${p(r[3])};background:#5A8AD6"></span><span class="fb" style="width:${p(r[4])};background:#FCD213;border-radius:0 4px 4px 0"></span><span class="fv">${mmss(t)}</span></div></div>`}).join('')})();
+// backpar: [par, matcher, vilka matcher, gjorda, insläppta]
+const PAR=[['Fransson–Lagerberg',15,'matcherna 8–22',8,5],['Borgman–Annborn',9,'matcherna 14–22',5,2],['Hatakka–Alsing',17,'matcherna 5–21',2,8],['Borgman–Lagerberg',7,'matcherna 1–7',3,6],['Borgman–Gustafsson',6,'matcherna 8–13',2,3],['Hatakka–Gustafsson',5,'matcherna 1–4 och 22',2,4],['Fransson–Alsing',4,'matcherna 1–4',4,6],['Fransson–Gustafsson',3,'matcherna 5–7',2,4]];
+document.getElementById('t-par').innerHTML='<thead><tr><th>Par</th><th>Matcher ihop</th><th>Gjorda</th><th>Insläppta</th><th>Netto</th></tr></thead><tbody>'+PAR.map((r,i)=>{const n=r[3]-r[4];return `<tr${i==2?' class="zone-sep"':''}><td>${r[0]}<small class="sub">${r[2]}</small></td><td>${r[1]}</td><td>${r[3]}</td><td>${r[4]}</td><td class="${n>0?'up':'dn'}"><b>${sgn(n)}</b></td></tr>`}).join('')+'</tbody>';
+// p60 / x60 (Komuls har för lite istid)
+const DQ=D.filter(r=>r[7]>=100);
+function bars(id,val,ref,max,lbl){const rows=DQ.map(r=>[r,val(r)]).sort((a,b)=>b[1]-a[1]);const el=document.getElementById(id);
+el.innerHTML=`<div class="reflbl">Streckat: SHL-snittet ${c(ref)}</div>`+rows.map(([r,v])=>`<div class="row">${nm(r)}<div class="track" role="img" aria-label="${esc(r[0])}: ${c(v)}"><span class="ref" style="left:${ref/max*72}%"></span><span class="fb" style="width:${Math.max(v/max*72,0.4)}%;border-radius:4px;background:${v>=ref?'#5A8AD6':'rgba(169,182,204,.45)'}"></span><span class="fv abs" style="left:calc(${Math.max(v,ref)/max*72}% + 6px)">${c(v)}${lbl(r)?` <small style="color:var(--sage)">${lbl(r)}</small>`:''}</span></div></div>`).join('')}
+bars('b-p60',r=>(r[5]+r[6])/r[7]*60,SHL.p60,2.4,r=>`(${r[5]}+${r[6]})`);
+bars('b-x60',r=>r[8]/r[9]*60,SHL.x60,0.55,()=>'');
+// liga: [spelare, poäng/60, plats, förstapoäng/60, plats, skott/60, plats]
+const LG=[['44 Fransson',1.96,4,1.20,5,7.91,6],['65 Annborn',1.16,22,1.16,6,4.64,48],['8 Lagerberg',0.95,41,0.63,37,5.14,33],['55 Borgman',0.72,59,0.29,76,7.02,11],['38 Alsing',0.41,82,0.20,82,4.36,53],['78 Gustafsson',0.22,90,0.00,86,3.95,67],['82 Hatakka',0.00,92,0.00,86,4.68,47]];
+const pl=(v,r,good)=>`<span class="${good?'up':'dn'}">${c(v)}</span>${rk(r)}`;
+document.getElementById('t-liga').innerHTML='<thead><tr><th>Back</th><th>Poäng /60</th><th>Förstapoäng /60</th><th>Skott på mål /60</th></tr></thead><tbody>'+LG.map(r=>`<tr><td>${r[0]}</td><td>${pl(r[1],r[2],r[1]>=0.90)}</td><td>${pl(r[3],r[4],r[3]>=0.56)}</td><td>${pl(r[5],r[6],r[5]>=4.90)}</td></tr>`).join('')+'<tr><td><i>SHL-snitt</i></td><td><i>0,90</i></td><td><i>0,56</i></td><td><i>4,90</i></td></tr></tbody>';
+// powerplay: [spelare, tid/match, mål, assist, poäng/60, plats, på isen vid PP-mål]
+const PP=[['44 Fransson','1:48',0,2,3.03,26,3],['78 Gustafsson','1:40',0,3,5.68,12,5],['55 Borgman','0:50',0,0,null,null,0]];
+document.getElementById('t-pp').innerHTML='<thead><tr><th>Back</th><th>Tid per match</th><th>Poäng</th><th>Poäng /60 (plats)</th><th>På isen vid PP-mål</th></tr></thead><tbody>'+PP.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]+r[3]}${r[2]+r[3]?` <small class="rk">(${r[2]}+${r[3]})</small>`:''}</td><td>${r[4]==null?'–':`<b class="${r[4]>=4.96?'up':'dn'}">${c(r[4])}</b>${rk(r[5])}`}</td><td>${r[6]} av 8</td></tr>`).join('')+'</tbody>';
+// på isen: [spelare, gjorda, insläppta, gjorda/60, plats, insläppta/60, plats]
+const ISEN=[['65 Annborn',6,4,2.32,41,1.55,19],['44 Fransson',20,21,3.01,18,3.16,91],['6 Komuls',1,3],['8 Lagerberg',13,16,2.06,51,2.53,64],['55 Borgman',14,18,2.00,56,2.58,69],['78 Gustafsson',7,14,1.56,81,3.11,88],['38 Alsing',8,15,1.63,75,3.06,85],['82 Hatakka',9,18,1.57,80,3.14,89]];
+document.getElementById('t-isen').innerHTML='<thead><tr><th>Back</th><th>Gjorda</th><th>Insläppta</th><th>HV71:s andel</th><th>Netto</th></tr></thead><tbody>'+ISEN.map(r=>{const n=r[1]-r[2];return `<tr><td>${r[0]}${r.length<4?'<small class="sub">28 minuter</small>':''}</td><td>${r[1]}</td><td>${r[2]}</td><td>${Math.round(100*r[1]/(r[1]+r[2]))} %</td><td class="${n>0?'up':'dn'}"><b>${sgn(n)}</b></td></tr>`}).join('')+'</tbody>';
+document.getElementById('t-isen60').innerHTML='<thead><tr><th>Back</th><th>Gjorda /60</th><th>Insläppta /60</th></tr></thead><tbody>'+ISEN.filter(r=>r.length>3).sort((a,b)=>b[3]-a[3]).map(r=>`<tr><td>${r[0]}</td><td>${pl(r[3],r[4],r[3]>=2.25)}</td><td>${pl(r[5],r[6],r[5]<=2.18)}</td></tr>`).join('')+'</tbody>';
+// blockerade och tacklingar: [spelare, block/60, plats, tackl/60, plats, block, tackl]
+const FYS=[['55 Borgman',3.39,37,5.45,7,28,45],['82 Hatakka',3.32,40,2.27,39,22,15],['44 Fransson',2.85,57,1.56,62,22,12],['65 Annborn',2.71,61,1.93,50,7,5],['8 Lagerberg',2.06,76,2.06,47,14,14],['38 Alsing',1.45,93,1.09,68,8,6],['78 Gustafsson',1.19,95,3.16,27,6,16]];
+document.getElementById('t-fys').innerHTML='<thead><tr><th>Back</th><th>Blockerade skott /60</th><th>Tacklingar /60</th></tr></thead><tbody>'+FYS.map(r=>`<tr><td>${r[0]}</td><td>${pl(r[1],r[2],r[1]>=3.20)}</td><td>${pl(r[3],r[4],r[3]>=2.36)}</td></tr>`).join('')+'<tr><td><i>SHL-snitt</i></td><td><i>3,20</i></td><td><i>2,36</i></td></tr></tbody>';
+// boxplay: [spelare, tid/match, minuter, insläppta]; lagets snitt 10 mål på 96:34
+const BPR=10/(96+34/60);
+const BP=[['55 Borgman','2:39',58.3,6],['82 Hatakka','2:18',50.6,5],['38 Alsing','1:38',34.3,4],['8 Lagerberg','1:14',27.1,1],['44 Fransson','1:07',24.6,4]];
+document.getElementById('t-bp').innerHTML='<thead><tr><th>Back</th><th>Tid per match</th><th>Insläppta</th><th>Mot lagsnittet</th></tr></thead><tbody>'+BP.map(r=>{const d=Math.round((r[3]-BPR*r[2])*10)/10;return `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[3]}</td><td class="${d<0?'up':d>0?'dn':''}"><b>${sgn(d,1)}</b></td></tr>`}).join('')+'</tbody>';
+// pålitlighet
+const PAL=[['Egna chanser','Mest pålitligt. Att komma till lägen är en färdighet som brukar hålla i sig.'],['Förstapoäng','Ganska pålitligt. Mål och passningen närmast målet.'],['Andraassist','Lite. Svänger mycket.'],['Mål mot förväntat','Lite. Stora över- och underskott brukar jämna ut sig.'],['Insläppta i boxplay','Lite. Bygger på lagets 10 mål.'],['Mål på isen','Minst pålitligt. Styrs mycket av målvakt, lagkamrater och slump.'],['Blockerade skott och tacklingar','Visar spelstil, inte hur bra en back försvarar.']];
+document.getElementById('t-palitlig').innerHTML='<thead><tr><th>Mått</th><th>Hur pålitligt efter 22 matcher</th></tr></thead><tbody>'+PAL.map(r=>`<tr><td style="white-space:normal">${r[0]}</td><td style="text-align:left;white-space:normal">${r[1]}</td></tr>`).join('')+'</tbody>';
+// bedömning: [spelare, egna chanser/60, förstapoäng plats, mål mot förväntat, insläppta plats]
+const BD=[['44 Fransson',0.33,5,-1.5,91],['8 Lagerberg',0.33,37,-0.3,64],['55 Borgman',0.40,76,-2.3,69],['65 Annborn',0.28,6,1.3,19],['82 Hatakka',0.17,86,-1.1,89],['38 Alsing',0.17,82,-0.9,85],['78 Gustafsson',0.22,86,-1.1,88]];
+document.getElementById('t-bedomning').innerHTML='<thead><tr><th>Back</th><th>Chanser /60</th><th>Första&shy;poäng, plats</th><th>Mål mot för&shy;väntat</th><th>In&shy;släppta, plats</th></tr></thead><tbody>'+BD.map(r=>`<tr><td>${r[0]}</td><td class="${r[1]>=0.24?'up':'dn'}">${c(r[1])}</td><td>${r[2]}</td><td>${sgn(r[3],1)}</td><td>${r[4]}</td></tr>`).join('')+'</tbody>';
+const DOM=[['up','Presterar',[['44 Fransson','Plats 5 i förstapoäng och egna chanser över snittet (0,33). Poängen kommer från passningar nära mål. Många insläppta på isen, men det är den siffra som svänger mest.'],['8 Lagerberg','Egna chanser över snittet (0,33) och förstapoäng strax över. 2 mål på 2,3 förväntade. Minst insläppta av de ordinarie i lika styrka och bäst i laget i boxplay.']]],
+['sk','Skapar mer än det syns',[['55 Borgman','Lagets bästa egna chanser (0,40), men 1 mål på 3,3 förväntade och plats 76 i förstapoäng. Siffrorna brukar peka uppåt för en sådan spelare. Spelar mest i laget, både i lika styrka och boxplay.']]],
+['fm','Får mer än han skapar',[['65 Annborn','2 mål på 0,7 förväntade och bäst mål på isen i laget (6–4). Egna chanser strax över snittet (0,28). Bygger på 155 minuter, hälften så mycket som de andra.']]],
+['eq','Övriga',[['82 Hatakka','Boxplayback, 2:18 per match. Inga poäng och låga egna chanser (0,17). Blockerar fler skott än snittet. Sämst netto på isen i laget (−9), en siffra där målvakterna spelar stor roll.'],['38 Alsing','Låga egna chanser (0,17) och plats 82 i förstapoäng. Spelar boxplay med ungefär lagets resultat. Har fått 2,6 minuter mindre per match.'],['78 Gustafsson','Powerplayback. Plats 12 av 33 i powerplaypoäng och på isen vid 5 av lagets 8 powerplaymål. I lika styrka 1 assist och egna chanser under snittet (0,22).'],['6 Komuls','28 minuter är för lite för en bedömning.']]]];
+const AR={up:'↑',sk:'↗',fm:'↘',eq:'→'};
+document.getElementById('v-dom').innerHTML=DOM.map(g=>`<h3 style="margin:14px 0 8px">${AR[g[0]]} ${esc(g[1])}</h3>`+g[2].map(d=>`<div class="v ${g[0]}"><div class="ar" aria-hidden="true">${AR[g[0]]}</div><div class="who">${esc(d[0])}</div><div class="why">${esc(d[1])}</div></div>`).join('')).join('');
+// trend: [spelare, poäng 1–11, poäng 12–22, istid 1–11, istid 12–22]
+const TT=[['44 Fransson',9,6,20.2,21.9],['55 Borgman',2,4,22.8,22.3],['8 Lagerberg',2,4,17.6,19.6],['78 Gustafsson',4,0,17.2,14.3],['65 Annborn',1,2,7.1,12.0],['38 Alsing',1,1,17.0,14.4],['82 Hatakka',0,0,17.6,18.5]];
+const cls=(a,b)=>b>a?'up':b<a?'dn':'';
+document.getElementById('t-trend').innerHTML='<thead><tr><th>Back</th><th>Poäng<br>1–11</th><th>Poäng<br>12–22</th><th>Istid<br>1–11</th><th>Istid<br>12–22</th></tr></thead><tbody>'+TT.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td class="${cls(r[1],r[2])}">${r[2]}</td><td>${c1(r[3])}</td><td class="${cls(r[3],r[4])}">${c1(r[4])}</td></tr>`).join('')+'</tbody>';
+</script>
+</body>
+</html>
