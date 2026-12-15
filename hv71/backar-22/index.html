@@ -395,14 +395,16 @@ td small.rk{display:block}.pm .tablewrap td:first-child,.pm .tablewrap th:first-
 <li><b>Alsing</b> 17,0 → 14,4 minuter.</li>
 <li><b>Gustafsson</b> har fått mest mindre istid: 17,2 → 14,3 minuter, och spelade 8 av de senaste 11 matcherna.</li>
 </ul>
-<h3>Backparen</h3>
-<p class="readit">I SHL:s laguppställning har HV71 spelat med samma tre par sedan match 14 den 31 oktober. <b>Fransson–Lagerberg är det enda par som spelat länge och har fler gjorda än insläppta mål.</b></p>
-<div class="tablewrap"><table id="t-par"></table></div>
-<p class="readit">Mål på isen = alla mål i lika styrka när båda var på isen samtidigt, hela säsongen. Netto = gjorda minus insläppta.</p>
-<ul class="facts" style="margin-top:14px">
-<li><b>Annborn</b> står med Borgman på pappret men spelar ungefär hälften så mycket (9:42 mot 22:32 per match). Borgman spelar alltså mycket med andra backar också.</li>
-<li><b>Hatakka–Alsing</b> har spelat ihop flest matcher. Med båda på isen har HV71 släppt in 8 och gjort 2. I sista matchen ersatte Gustafsson Alsing.</li>
-<li>Laguppställningen visar hur paren stod från start. Byten under matchen syns inte.</li>
+<h3>Rollerna, sett i minuterna</h3>
+<p class="readit">Istiden per spelläge visar vad varje back används till. Plats bland SHL:s 97 backar inom parentes.</p>
+<ul class="facts">
+<li><b>Borgman – spelar i alla lägen.</b> Mest istid i laget (7:e mest i SHL) och mest boxplay, 2:39 per match (13:e mest).</li>
+<li><b>Fransson – lika styrka och powerplay.</b> Näst mest istid och mest powerplay i laget, 1:48 per match (21:a mest).</li>
+<li><b>Lagerberg – lika styrka.</b> Tredje mest i lika styrka, 17:14 per match. Lite boxplay, nästan inget powerplay. Har fått mer istid.</li>
+<li><b>Hatakka – boxplay.</b> 2:18 per match i boxplay (20:e mest), nästan inget powerplay.</li>
+<li><b>Gustafsson – powerplay.</b> 1:40 per match i powerplay (23:e mest), nästan inget boxplay. Har fått mindre istid.</li>
+<li><b>Alsing – lika styrka och boxplay.</b> 1:38 per match i boxplay. Har fått mindre istid.</li>
+<li><b>Annborn – bara lika styrka.</b> 9:42 per match, inget specialspel. Har fått mer istid och spelat fler matcher.</li>
 </ul>
 </section>
 
@@ -519,11 +521,10 @@ td small.rk{display:block}.pm .tablewrap td:first-child,.pm .tablewrap th:first-
 <ul class="facts">
 <li><b>Ögonblicksbild</b> efter 22 omgångar, till och med 5 december 2026. Siffrorna uppdateras inte.</li>
 <li><b>Istid, poäng (även per spelläge och första- och andraassist), skott, blockerade skott, tacklingar och mål på isen</b> kommer från SHL:s officiella spelarstatistik, hämtad till min egen databas och avstämd mot shl.se.</li>
-<li><b>Förstapoäng i lika styrka och backparens mål på isen</b> räknas ur SHL:s målhändelser: vem som gjorde målet, vem som gav förstaassisten och vilka som var på isen.</li>
+<li><b>Förstapoäng i lika styrka</b> räknas ur SHL:s målhändelser: vem som gjorde målet och vem som gav förstaassisten.</li>
 <li><b>Plats i ligan</b> räknas bland SHL:s 97 backar med minst 100 minuter i lika styrka, i powerplay bland de 33 med minst 20 minuter där och i boxplay bland de 58 med minst 20 minuter där. Samma värde ger delad plats.</li>
-<li><b>Backparen</b> kommer från SHL:s laguppställning för varje match.</li>
 <li><b>Egna chanser och målvakternas siffror</b> räknar min xG-modell på SHL:s matchhändelser. Markuss Komuls (28 minuter) är för lite för en plats och en bedömning.</li>
-<li><b>Det här syns inte i siffrorna:</b> skott emot med backen på isen (SHL anger bara vilka som var på isen vid mål), hur länge paren faktiskt spelar ihop, vilka motståndare de möter, var bytena börjar, och hur pucken förs ut ur egen zon.</li>
+<li><b>Det här syns inte i siffrorna:</b> skott emot med backen på isen (SHL anger bara vilka som var på isen vid mål), vilka han spelar ihop med, vilka motståndare de möter, var bytena börjar, och hur pucken förs ut ur egen zon.</li>
 <li>All data kommer från SHL:s egen matchstatistik. Förväntade mål räknar min egen modell. <a href="../xg/">Om min xG-modell →</a></li>
 </ul>
 </section>
@@ -552,9 +553,6 @@ const rk=r=>` <small class="rk">(${r})</small>`;
 // istid
 (()=>{const max=Math.max(...D.map(r=>r[2]+r[3]+r[4]));const el=document.getElementById('b-istid');
 el.innerHTML=D.map(r=>{const t=r[10],p=v=>(v/max*82)+'%';return `<div class="row">${nm(r)}<div class="track" role="img" aria-label="${esc(r[0])}: ${mmss(t)} per match, varav ${mmss(r[3])} powerplay och ${mmss(r[4])} boxplay"><span class="fb" style="width:${p(r[2])};background:rgba(169,182,204,.55)"></span><span class="fb" style="width:${p(r[3])};background:#5A8AD6"></span><span class="fb" style="width:${p(r[4])};background:#FCD213;border-radius:0 4px 4px 0"></span><span class="fv">${mmss(t)}</span></div></div>`}).join('')})();
-// backpar: [par, matcher, vilka matcher, gjorda, insläppta]
-const PAR=[['Fransson–Lagerberg',15,'matcherna 8–22',8,5],['Borgman–Annborn',9,'matcherna 14–22',5,2],['Hatakka–Alsing',17,'matcherna 5–21',2,8],['Borgman–Lagerberg',7,'matcherna 1–7',3,6],['Borgman–Gustafsson',6,'matcherna 8–13',2,3],['Hatakka–Gustafsson',5,'matcherna 1–4 och 22',2,4],['Fransson–Alsing',4,'matcherna 1–4',4,6],['Fransson–Gustafsson',3,'matcherna 5–7',2,4]];
-document.getElementById('t-par').innerHTML='<thead><tr><th>Par</th><th>Matcher ihop</th><th>Gjorda</th><th>Insläppta</th><th>Netto</th></tr></thead><tbody>'+PAR.map((r,i)=>{const n=r[3]-r[4];return `<tr${i==2?' class="zone-sep"':''}><td>${r[0]}<small class="sub">${r[2]}</small></td><td>${r[1]}</td><td>${r[3]}</td><td>${r[4]}</td><td class="${n>0?'up':'dn'}"><b>${sgn(n)}</b></td></tr>`}).join('')+'</tbody>';
 // p60 / x60 (Komuls har för lite istid)
 const DQ=D.filter(r=>r[7]>=100);
 function bars(id,val,ref,max,lbl){const rows=DQ.map(r=>[r,val(r)]).sort((a,b)=>b[1]-a[1]);const el=document.getElementById(id);
