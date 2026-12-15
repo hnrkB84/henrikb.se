@@ -308,7 +308,7 @@ body.noscroll{overflow:hidden}
 .verdict .who{font-weight:600}.verdict .who small{color:var(--sage);font-weight:400;margin-left:6px}
 .verdict .why{font-size:15px;color:var(--sage)}
 #t-tekn th,#t-isen th,#t-bedomning th,#t-pp th,#t-bp th{white-space:normal;line-height:1.25;vertical-align:bottom;font-size:13px}td small.up{color:#7BC67E}td small.dn{color:#E8816F}
-@media (max-width:640px){#t-bedomning th,#t-bedomning td,#t-pp-plats th,#t-pp-plats td,#t-isen th,#t-isen td,#t-isen60 th,#t-isen60 td,#t-tekn-lag th,#t-tekn-lag td,#t-tekn td,#t-liga th,#t-liga td,#t-pp th,#t-pp td,#t-bp th,#t-bp td{padding:10px 5px;font-size:13.5px}#t-isen td small,#t-liga td small,#t-pp td small{display:block;font-size:12px}}
+@media (max-width:640px){#t-bedomning th,#t-bedomning td,#t-regler th,#t-regler td,#t-pp-plats th,#t-pp-plats td,#t-isen th,#t-isen td,#t-isen60 th,#t-isen60 td,#t-tekn-lag th,#t-tekn-lag td,#t-tekn td,#t-liga th,#t-liga td,#t-pp th,#t-pp td,#t-bp th,#t-bp td{padding:10px 5px;font-size:13.5px}#t-isen td small,#t-liga td small,#t-pp td small{display:block;font-size:12px}}
 .halves{display:grid;gap:18px}
 .halves .h>b{display:block;margin:0 0 6px}
 .tablewrap+.readit,.chart+.readit{margin-top:12px}
@@ -353,7 +353,7 @@ td.up{color:#7BC67E}td.dn{color:#E8816F}
 <li><a href="#poang">Vem skapar chanserna och poängen?</a></li>
 <li><a href="#isen">Vem vinner målen på isen?</a></li>
 <li><a href="#special">Vem bär powerplay och boxplay?</a></li>
-<li><a href="#dom">Bättre eller sämre än istiden</a></li>
+<li><a href="#dom">Vem gör mest av sina minuter?</a></li>
 <li><a href="#trend">Trenden: fler chanser, färre mål</a></li>
 <li><a href="#bra">Bra att veta</a></li>
 </ol>
@@ -483,13 +483,15 @@ td.up{color:#7BC67E}td.dn{color:#E8816F}
 
 <section id="dom">
 <p class="kick">7</p>
-<h2>Bättre eller sämre än istiden</h2>
-<p class="answer"><b>Regenda, Mysak och Woods presterar. Hardman, Ignberg Nilsson, Kloos och Lindström skapar mer än det syns.</b> Ang, Pasic och Rousek får mer än de själva skapar.</p>
-<p class="readit"><b>Så bedömer jag.</b> Jag värderar inte själv. Jag följer det som hockeyanalys brukar visa om vilka siffror som håller över tid. Den som skapar mycket men får lite utdelning brukar få mer framöver. Den som får mer än han skapar brukar få mindre.</p>
+<h2>Vem gör mest av sina minuter?</h2>
+<p class="answer"><b>Regenda, Mysak, Woods, Pasic och Rousek presterar. Hardman, Heponiemi, Kloos och Lindström skapar mer än det syns.</b> Ang får mer än han skapar.</p>
+<p class="readit"><b>Så bedömer jag.</b> Jag värderar inte själv. Allt räknas per 60 minuter, så att istiden inte spelar in, och jämförs med snittet för SHL:s forwards. Jag följer det som hockeyanalys brukar visa om vilka siffror som håller över tid:</p>
 <div class="tablewrap"><table id="t-palitlig"></table></div>
+<p class="readit" style="margin-top:16px"><b>Två sätt att skapa.</b> En spelare kan skapa med sina egna skott (egna chanser) eller med passningar till andra (förstaassist). Båda räknas. "Klart över snittet" betyder minst 10 % över SHL-snittet: 0,73 egna chanser eller 0,63 förstaassist per 60. <b>Förstapoäng</b> = mål + förstaassist per 60, SHL-snitt 1,26.</p>
+<div class="tablewrap"><table id="t-regler"></table></div>
 <div class="verdict" id="v-dom" style="margin-top:18px"></div>
 <details><summary>Visa siffrorna bakom bedömningen</summary><div class="in">
-<p>Egna chanser = förväntade mål på egna skott per 60 minuter, SHL-snittet är 0,66. Förstapoäng = mål + förstaassist per 60, plats bland 181 forwards. Mål mot förväntat = gjorda mål minus förväntade mål.</p>
+<p>Allt per 60 minuter. Egna chanser = förväntade mål på egna skott (SHL-snitt 0,66, grön från 0,73). Förstaassist (SHL-snitt 0,57, grön från 0,63). Förstapoäng = mål + förstaassist (SHL-snitt 1,26). Mål mot förväntat = gjorda mål minus förväntade mål.</p>
 <div class="tablewrap"><table id="t-bedomning"></table></div>
 </div></details>
 </section>
@@ -576,15 +578,17 @@ document.getElementById('t-pp-plats').innerHTML='<thead><tr><th>Spelare</th><th>
 const BP=[['23 Laz','1:58',3,4.5],['16 Lindström','1:56',4,4.4],['81 Mysak','1:53',4,4.3],['28 Kloos','1:45',6,4.0],['71 Ignberg Nilsson','0:42',2,1.6]];
 document.getElementById('t-bp').innerHTML='<thead><tr><th>Spelare</th><th>Tid per match</th><th>Insläppta</th><th>Mot lagsnittet</th></tr></thead><tbody>'+BP.map(r=>{const d=r[2]-r[3];return `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td class="${d<0?'up':'dn'}"><b>${d<0?'−':'+'}${c1(Math.abs(d))}</b></td></tr>`}).join('')+'</tbody>';
 // dom
-const PAL=[['Egna chanser','Mest pålitligt. Att komma till lägen är en färdighet som brukar hålla i sig.'],['Förstapoäng','Ganska pålitligt. Mål och passningen närmast målet.'],['Andraassist','Lite. Svänger mycket.'],['Mål mot förväntat','Lite. Stora över- och underskott brukar jämna ut sig.'],['Mål på isen','Minst pålitligt. Styrs mycket av målvakt, lagkamrater och slump.']];
+const PAL=[['Egna chanser','Mest pålitligt. Att komma till lägen är en färdighet som brukar hålla i sig.'],['Förstaassist','Ganska pålitligt. Den sista passningen före ett mål.'],['Andraassist','Lite. Svänger mycket.'],['Mål mot förväntat','Lite. Stora över- och underskott brukar jämna ut sig.'],['Mål på isen','Minst pålitligt. Styrs mycket av målvakt, lagkamrater och slump.']];
 document.getElementById('t-palitlig').innerHTML='<thead><tr><th>Mått</th><th>Hur pålitligt efter 22 matcher</th></tr></thead><tbody>'+PAL.map(r=>`<tr><td>${r[0]}</td><td style="text-align:left;white-space:normal">${r[1]}</td></tr>`).join('')+'</tbody>';
-const BD=[['84 Regenda',1.10,26,-1.1,'up'],['81 Mysak',1.06,34,2.6,'up'],['41 Woods',0.75,57,2.2,'up'],['9 Hardman',0.84,118,-1.6,'sk'],['71 Ignberg Nilsson',0.69,175,-1.9,'sk'],['28 Kloos',0.77,126,-1.3,'sk'],['16 Lindström',0.73,114,-1.8,'sk'],['27 Ang',0.69,54,2.1,'fm'],['96 Pasic',0.63,69,0.5,'fm'],['70 Rousek',0.30,72,1.3,'fm'],['91 Heponiemi',0.59,130,-2.1,'eq'],['23 Laz',0.15,178,-0.7,'dn'],['24 Eriksson',0.60,110,-1.2,'eq']];
-const KAT={up:'Presterar',sk:'Skapar mer än det syns',fm:'Får mer än han skapar',eq:'Mitt emellan',dn:'Låg offensiv nivå'};
-document.getElementById('t-bedomning').innerHTML='<thead><tr><th>Spelare</th><th>Egna chanser /60</th><th>Förstapoäng (plats)</th><th>Mål mot förväntat</th></tr></thead><tbody>'+BD.map(r=>`<tr><td>${r[0]}</td><td class="${r[1]>=0.66?'up':'dn'}">${c(r[1])}</td><td>${r[2]}</td><td>${r[3]>0?'+':'−'}${c1(Math.abs(r[3]))}</td></tr>`).join('')+'</tbody>';
-const DOM=[['up','Presterar',[['84 Regenda','Skapar mest egna chanser per minut i laget (1,10) och gör poäng på dem. Plats 26 i förstapoäng.'],['81 Mysak','Skapar nästan lika mycket (1,06) och gör flest mål. Vinner tekningar och blockerar skott.'],['41 Woods','Skapar över snittet (0,75) och får utdelning.']]],
-['sk','Skapar mer än det syns',[['9 Hardman','En av lagets bästa på att ta sig till lägen (0,84), men målen har inte kommit: 2 mål på 3,6 förväntade. Siffrorna brukar peka uppåt för en sådan spelare. Målen på isen (−10) är den sortens siffra som svänger mest.'],['71 Ignberg Nilsson','Lägen strax över snittet (0,69), men 1 mål på 2,9 förväntade.'],['28 Kloos','Skapar över snittet (0,77), men få egna mål och många poäng på andraassist.'],['16 Lindström','Skapar över snittet (0,73), men få egna mål och många poäng på andraassist.']]],
-['fm','Får mer än han skapar',[['27 Ang','Många poäng, men egna chanser bara strax över snittet (0,69) och 6 mål på 3,9 förväntade. Brukar sjunka något.'],['96 Pasic','Bäst i laget på mål på isen, men det är den siffra som svänger mest. Egna chanser under snittet (0,63).'],['70 Rousek','Näst lägst egna chanser i laget (0,30). Poängen kommer från passningar.']]],
-['eq','Övriga',[['91 Heponiemi','Något under snittet (0,59), 0 mål på 2,1 förväntade. Släpper in färre mål än SHL-snittet.'],['23 Laz','Lägst chanser i laget (0,15), men han används mest i egen zon och i boxplay, där han är bäst av HV71:s forwards.'],['24 Eriksson','120 minuter är för lite för en bedömning.']]]];
+const REG=[['↑ Presterar','Skapar klart över snittet på minst ett av de två sätten, och gör förstapoäng över snittet.'],['↗ Skapar mer än det syns','Skapar klart över snittet på minst ett av sätten, men gör förstapoäng under snittet.'],['↘ Får mer än han skapar','Skapar inte klart över snittet, men gör förstapoäng över snittet – byggt på mål över förväntat.'],['→ Övriga','Skapar inte klart över snittet och gör få poäng, eller har för lite istid.']];
+document.getElementById('t-regler').innerHTML='<thead><tr><th>Grupp</th><th>Regel</th></tr></thead><tbody>'+REG.map(r=>`<tr><td style="white-space:normal">${r[0]}</td><td style="text-align:left;white-space:normal">${r[1]}</td></tr>`).join('')+'</tbody>';
+// [namn, egna chanser/60, förstaassist/60, plats a1, förstapoäng/60, mål mot förväntat]
+const BD=[['84 Regenda',1.10,1.08,20,2.01,-1.1],['81 Mysak',1.06,0.43,108,1.86,2.6],['41 Woods',0.75,0.39,118,1.57,2.2],['96 Pasic',0.63,0.72,60,1.44,0.5],['70 Rousek',0.30,0.88,39,1.41,1.3],['9 Hardman',0.84,0.47,99,0.94,-1.6],['91 Heponiemi',0.59,0.84,43,0.84,-2.1],['28 Kloos',0.77,0.29,133,0.87,-1.3],['16 Lindström',0.73,0.58,74,0.96,-1.8],['27 Ang',0.69,0.53,85,1.59,2.1],['71 Ignberg Nilsson',0.69,0.00,163,0.24,-1.9],['23 Laz',0.15,0.00,163,0.00,-0.7],['24 Eriksson',0.60,1.00,30,1.00,-1.2]];
+document.getElementById('t-bedomning').innerHTML='<thead><tr><th>Spelare</th><th>Egna chanser</th><th>Första&shy;assist</th><th>Första&shy;poäng</th><th>Mål mot förv.</th></tr></thead><tbody>'+BD.map(r=>`<tr><td>${r[0]}</td><td class="${r[1]>=0.73?'up':''}">${c(r[1])}</td><td class="${r[2]>=0.63?'up':''}">${c(r[2])}</td><td class="${r[4]>=1.26?'up':'dn'}">${c(r[4])}</td><td>${r[5]>0?'+':'−'}${c1(Math.abs(r[5]))}</td></tr>`).join('')+'</tbody>';
+const DOM=[['up','Presterar',[['84 Regenda','Skapar mest i laget på båda sätten: flest egna chanser per minut (1,10) och plats 20 i SHL på förstaassist.'],['81 Mysak','Näst flest egna chanser (1,06) och flest mål. Har gjort 2,6 mål fler än förväntat, så målen brukar sjunka något.'],['41 Woods','Egna chanser över snittet (0,75). Har gjort 2,2 mål fler än förväntat, så målen brukar sjunka något.'],['96 Pasic','Skapar genom passningar: förstaassist över snittet (0,72). Målen motsvarar hans chanser.'],['70 Rousek','Skapar genom passningar: plats 39 i SHL på förstaassist (0,88). Skjuter själv nästan aldrig.']]],
+['sk','Skapar mer än det syns',[['9 Hardman','En av lagets bästa på egna chanser (0,84), men 2 mål på 3,6 förväntade. Siffrorna brukar peka uppåt. Målen på isen (−10) är den siffra som svänger mest.'],['91 Heponiemi','Skapar åt andra: plats 43 i SHL på förstaassist. Men 0 mål på 2,1 förväntade.'],['28 Kloos','Egna chanser över snittet (0,77), men få egna mål och mest andraassist.'],['16 Lindström','Egna chanser över snittet (0,73), men 2 mål på 3,8 förväntade och mest andraassist.']]],
+['fm','Får mer än han skapar',[['27 Ang','Egna chanser och förstaassist runt snittet, men 6 mål på 3,9 förväntade och hälften av assisten är andraassist – de två siffror som svänger mest. Poängen brukar sjunka något.']]],
+['eq','Övriga',[['71 Ignberg Nilsson','Egna chanser på snittet (0,69), men 1 mål på 2,9 förväntade och inga assist. Siffrorna pekar varken klart uppåt eller nedåt.'],['23 Laz','Låg på båda sätten att skapa, men han används mest i egen zon och i boxplay, där han är bäst av HV71:s forwards.'],['24 Eriksson','120 minuter är för lite för en bedömning.']]]];
 const AR={up:'↑',sk:'↗',fm:'↘',eq:'→'};
 document.getElementById('v-dom').innerHTML=DOM.map(g=>`<h3 style="margin:14px 0 8px">${AR[g[0]]} ${esc(g[1])}</h3>`+g[2].map(d=>`<div class="v ${g[0]}"><div class="ar" aria-hidden="true">${AR[g[0]]}</div><div class="who">${esc(d[0])}</div><div class="why">${esc(d[1])}</div></div>`).join('')).join('');
 // 6 trend
