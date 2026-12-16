@@ -327,6 +327,7 @@ body.noscroll{overflow:hidden}
 .pl:first-of-type{border-top:0}
 .pl b{font-weight:600}
 .pl b{display:block}.pl span{color:var(--sage);font-size:13.5px;font-variant-numeric:tabular-nums}
+.pl span.ln{display:block;margin-top:2px}.pl b span{font-weight:400}
 .meet{display:grid;gap:8px}
 .mt{display:flex;align-items:center;gap:12px;background:var(--raise);border-radius:12px;padding:12px 14px}
 .mt .res{font:600 24px/1 var(--sans);min-width:56px;font-variant-numeric:tabular-nums}
@@ -463,10 +464,10 @@ function render(D) {
   <p class="note" style="margin:0">Vinstchansen räknas på hur bra lagen har varit den här säsongen, hemmafördelen inräknad. Övertid och straffar ingår.</p>`;
 
   // 2. Lagen mot varandra
-  const rows = D.rows.map(r => {
+  const cmpRows = list => list.filter(r => r.hv != null && r.opp != null && r.mean != null).map(r => {
     const a = r.hv, b = r.opp, u = r.unit.replace(' ', ' ');
     let win = 0;
-    const thr = r.dec === 2 ? 0.1 : r.unit.includes('mål') ? 3 : 2;      // mindre skillnad än så räknas som jämnt
+    const thr = r.thr ?? (r.dec === 2 ? 0.1 : r.unit.includes('mål') ? 3 : 2);      // mindre skillnad än så räknas som jämnt
     if (r.higher != null && a != null && b != null && Math.abs(a - b) >= thr) win = (a > b) === r.higher ? 1 : -1;
     const lo = Math.min(a, b, r.mean), hi = Math.max(a, b, r.mean), pad = (hi - lo) * 0.25 || 1;
     const x = v => 100 * (v - (lo - pad)) / ((hi + pad) - (lo - pad));
@@ -479,11 +480,13 @@ function render(D) {
         <i style="left:calc(${x(a)}% - 5px);width:10px;border-radius:5px;background:${hvC}"></i>
         <i style="left:calc(${x(b)}% - 5px);width:10px;border-radius:5px;background:${opC}"></i>
         <i style="left:calc(${x(r.mean)}% - 1px);width:2px;background:var(--cream);opacity:.6"></i></div>
-      <div class="ex">${esc(r.ex)} SHL-snitt: ${fmt(r.mean)}${u}.</div>
+      <div class="ex">${esc(r.ex)} SHL-snitt: ${fmt(r.mean)}${u}.${r.n ? ` Bygger på ${r.n[0]} tekningar för HV71 och ${r.n[1]} för ${esc(D.opp)}.` : ''}</div>
     </div>`;
   }).join('');
+  const rows = cmpRows(D.rows);
+  const legend = `HV71 till vänster, ${esc(D.opp)} till höger. På linjen: <span style="color:var(--sun)">●</span> HV71, <span style="color:${opC}">●</span> ${esc(D.opp)}, vitt streck = SHL-snittet.`;
   const h2h = `<section><h2>Lagen mot varandra</h2>
-    <p class="lead">Säsongen hittills. HV71 till vänster, ${esc(D.opp)} till höger. Den klart bättre siffran är markerad, små skillnader räknas som jämnt. På linjen: <span style="color:var(--sun)">●</span> HV71, <span style="color:${opC}">●</span> ${esc(D.opp)}, vitt streck = SHL-snittet.</p>
+    <p class="lead">Säsongen hittills. Den klart bättre siffran är markerad, små skillnader räknas som jämnt. ${legend}</p>
     <div class="cmp" style="padding:4px 16px">${rows}</div></section>`;
 
   // 3. Formen
@@ -512,11 +515,13 @@ function render(D) {
     if (!list.length) return `<div class="tb${t === H ? ' hv' : ''}"><h3>${esc(t.name)}</h3><div class="sm">Ingen målvakt hittad.</div></div>`;
     return `<div class="tb${t === H ? ' hv' : ''}"><h3>${esc(t.name)}</h3>
       ${list.map(g => `<div class="gkr"><div class="gkn">${esc(g.name)}${g.last ? ' <span class="lastb">stod senast</span>' : ''}</div>
-        <div class="gks"><span><b>${g.svp == null ? '–' : nf(g.svp) + '\u00a0%'}</b> räddade · ${g.gp} ${g.gp === 1 ? 'match' : 'matcher'}</span>${xgRows(g)}</div></div>`).join('')}
+        <div class="gks"><span><b>${g.svp == null ? '–' : nf(g.svp) + '\u00a0%'}</b> räddade · ${g.gp} ${g.gp === 1 ? 'match' : 'matcher'}</span>${xgRows(g)}</div>
+        ${g.net && g.net.n && g.net.n.some(v => v) ? netGrid(g.net, D.net_league, {small: true, title: 'Här har pucken gått in'}) : ''}</div>`).join('')}
       ${t.gk_total ? `<div class="gkr tot"><div class="gkn">Laget totalt</div><div class="gks"><span><b>${nf(t.gk_total.svp)}\u00a0%</b> räddade</span>${xgRows(t.gk_total)}</div></div>` : ''}</div>`;
   };
   const gk = `<section><h2>Målvakterna</h2>
     <p class="lead">Alla som stått i mål den här säsongen. Ingen vet säkert vem som startar, men den som stod senast är markerad. "Räddade" är räddningsprocent. <b style="color:var(--cream)">xG +/−</b> är förväntade mål på skotten han mött minus insläppta mål: +3 betyder tre insläppta färre än skotten brukar ge. Uppdelat på 5 mot 5 och boxplay (när motståndaren har powerplay).</p>
+    <p class="lead"><b style="color:var(--cream)">Här har pucken gått in</b> visar var de insläppta målen hamnat, sett från skytten: uppe, i mitten och nere, till vänster och till höger. Siffran är antal mål. Vit ram = klart fler mål där än snittet i SHL. De randiga rutorna använder SHL inte.</p>
     <p class="lead"><a href="../malvakter/" style="color:var(--sun);font-weight:600">Se var de släpper in och jämför med alla SHL:s målvakter →</a></p>
     <div class="box2">${gkBox(H)}${gkBox(O)}</div></section>`;
 
@@ -526,13 +531,39 @@ function render(D) {
     <p class="lead">De som skapat mest egna chanser. "Förväntade" = hur många mål chanserna borde ha gett. Ligger någon långt under kan det vara otur, men också svaga avslut. Rutnätet visar var skytten satt sina mål, sett från skytten.</p>
     <div class="box2">${shBox(H)}${shBox(O)}</div></section>`;
 
+  // 6b. Nya delar (FORMAT 4)
+  const mmss = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+  const POS = {CE: 'center', LW: 'vänsterforward', RW: 'högerforward', LD: 'vänsterback', RD: 'högerback'};
+  const quality = D.quality ? `<section><h2>Skottkvaliteten</h2>
+    <p class="lead">Alla skott som inte blockerats, hela säsongen. <b style="color:var(--cream)">Borde gå in</b> är hur ofta skott från de platserna brukar bli mål enligt modellen. <b style="color:var(--cream)">Gick in</b> är hur ofta de faktiskt blev det. ${legend}</p>
+    <div class="cmp" style="padding:4px 16px">${cmpRows(D.quality)}</div></section>` : '';
+  const hotBox = (t, h) => `<div class="tb${t === H ? ' hv' : ''}"><h3>${esc(t.name)}</h3>${!h || !h.players.length ? '<div class="sm">Ingen har gjort poäng de senaste matcherna.</div>' :
+    h.players.map(x => `<div class="pl"><b>${esc(x.name)}${x.nr != null ? ` <span>#${x.nr}</span>` : ''}</b>
+      <span class="ln"><b style="color:var(--cream);display:inline">${x.p} poäng</b> på ${x.gp} ${x.gp === 1 ? 'match' : 'matcher'} (${x.g}+${x.a})</span>
+      <span class="ln">Säsongen: ${nf(x.season_ppg, 2)} per match</span></div>`).join('')}</div>`;
+  const hot = D.hot && (D.hot[0] || D.hot[1]) ? `<section><h2>Spelarna i form</h2>
+    <p class="lead">Flest poäng de senaste ${(D.hot[0] || D.hot[1]).n} matcherna, enligt SHL:s egen statistik. (2+1) betyder två mål och en assist. Säsongen = poäng per match hela säsongen, så att du ser vem som går bättre än vanligt just nu. Fem matcher är kort tid, så siffrorna säger mer om formen just nu än om hur bra spelaren är.</p>
+    <div class="box2">${hotBox(H, D.hot[0])}${hotBox(O, D.hot[1])}</div></section>` : '';
+  const toiList = (l, up) => l.length ? l.map(x => `<div class="pl"><b>${esc(x.name)}${x.nr != null ? ` <span>#${x.nr}, ${POS[x.pos] || ''}</span>` : ''}</b>
+      <span class="ln">${mmss(x.before)} → <b style="display:inline;color:${up ? 'var(--sun)' : 'var(--cream)'}">${mmss(x.last)}</b> per match (${up ? '+' : '−'}${mmss(Math.abs(x.diff))})</span></div>`).join('')
+    : '<div class="sm">Ingen med så stor skillnad.</div>';
+  const toi = D.toi && (D.toi.up.length || D.toi.down.length) ? `<section><h2>Ändrad istid i HV71</h2>
+    <p class="lead">Istid per match de senaste ${D.toi.n} matcherna jämfört med säsongens ${D.toi.n_before} matcher innan dess, för spelare med minst en och en halv minuts skillnad. Mer istid brukar betyda att Niklas Eriksson litar mer på spelaren, men det kan också bero på skador i laget och på utvisningar. Tiden är SHL:s egen och skrivs i minuter:sekunder, så 12:33 är tolv och en halv minut.</p>
+    <div class="box2"><div class="tb hv"><h3>Mer istid</h3>${toiList(D.toi.up, true)}</div><div class="tb"><h3>Mindre istid</h3>${toiList(D.toi.down, false)}</div></div></section>` : '';
+  const fo = D.faceoffs ? `<section><h2>Tekningarna</h2>
+    <p class="lead">Andel vunna tekningar hela säsongen, enligt SHL:s egen statistik och uppdelat på var på isen de tagits. ${legend}</p>
+    <div class="cmp" style="padding:4px 16px">${cmpRows(D.faceoffs)}</div></section>` : '';
+  const pen = D.penalties ? `<section><h2>Utvisningarna</h2>
+    <p class="lead">Hela säsongen, enligt SHL:s egen statistik. Färre är bättre. ${legend}</p>
+    <div class="cmp" style="padding:4px 16px">${cmpRows(D.penalties)}</div></section>` : '';
+
   // 7. Var matchen avgörs
   const keys = `<section><h2>Var matchen avgörs</h2><div class="keys">${D.keys.map(k => `<div class="key"><span>${esc(k)}</span></div>`).join('')}</div></section>
     <section><h2>Så läser du det</h2><p class="readbox">${esc(D.read)}</p>
     <a class="golive" href="../live/"><span><b>Under matchen</b><br><span style="color:var(--sage);font-size:15px">Skottkartan och siffrorna efter varje period</span></span><span style="color:var(--sun);font-size:22px" aria-hidden="true">→</span></a></section>`;
 
-  $('main').innerHTML = `<section>${vs}</section>${keys.split('</section>')[0]}</section>${h2h}${form}${meet}${gk}${sh}${keys.split('</section>').slice(1).join('</section>')}
-    <p class="note"><a href="../xg/" style="color:var(--sun)">Så fungerar vår xG-modell →</a></p>
+  $('main').innerHTML = `<section>${vs}</section>${keys.split('</section>')[0]}</section>${h2h}${form}${meet}${hot}${quality}${gk}${sh}${fo}${pen}${toi}${keys.split('</section>').slice(1).join('</section>')}
+    <p class="note"><a href="../xg/" style="color:var(--sun)">Så fungerar xG-modellen →</a></p>
     <p class="note">Siffrorna räknas om automatiskt när något av lagen spelat. Uppdaterad ${new Date(D.updated).toLocaleString('sv-SE', {timeZone: 'Europe/Stockholm', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'})}.</p>`;
 }
 
@@ -540,5 +571,6 @@ fetch(CONFIG.url + '?v=' + Date.now(), {cache: 'no-store'}).then(r => { if (!r.o
   .catch(() => { $('sub').textContent = 'Ingen kommande match hittades just nu. Genomgången kommer direkt efter HV71:s förra match.'; });
 { const t = document.querySelector('.pagetabs'); const a = t.querySelector('[aria-current]'); t.scrollLeft = a.offsetLeft - 40; }
 </script>
+<script src="../dela.js" defer></script>
 </body>
 </html>

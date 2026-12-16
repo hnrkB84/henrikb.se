@@ -23,7 +23,9 @@ MONTHS = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'august
           'september', 'oktober', 'november', 'december']
 SITE = 'https://henrikb.se/hv71/'
 PUBLISH_HOUR = 7    # nya inför-genomgångar släpps tidigast kl. 07 dagen efter HV71:s match
-FORMAT = 3          # ändras när inläggets upplägg ändras, så att befintliga inför-inlägg skrivs om
+FORMAT = 4          # ändras när inläggets upplägg ändras, så att befintliga inför-inlägg skrivs om
+FORM_N = 5          # "spelarna i form" och "ändrad istid": de senaste så här många matcherna
+TOI_MIN_DIFF = 90   # ändrad istid: minst så här många sekunder per match upp eller ner
 
 
 def sv(v, d=1):
@@ -84,7 +86,204 @@ def res_text(g, hv_home):
     return f"{g['gf']}–{g['ga']}{tail}"
 
 
-def compute(out, ctx, up):
+# ----------------------------------------------------------------- nytt i FORMAT 4
+
+def quality(table, tg):
+    """Skottkvalitet per lag: oblockerade skott (inte straff, inte tom kasse), deras xG och mål. Framåt och bakåt."""
+    out = {}
+    for r in table:
+        gs = [g for g in tg.get(r['uuid'], []) if g.get('qf')]
+        if not gs:
+            continue
+        f = [sum(g['qf'][i] for g in gs) for i in range(3)]
+        a = [sum(g['qa'][i] for g in gs) for i in range(3)]
+        out[r['uuid']] = {'gp': len(gs), 'n': f[0] / len(gs), 'x': 100 * f[1] / f[0] if f[0] else None,
+                          'g': 100 * f[2] / f[0] if f[0] else None, 'na': a[0] / len(gs),
+                          'xa': 100 * a[1] / a[0] if a[0] else None, 'ga': 100 * a[2] / a[0] if a[0] else None,
+                          'tot': f, 'tota': a}
+    return out
+
+
+def rank_in(d, uuid, key, higher):
+    vals = sorted((v[key] for v in d.values() if v.get(key) is not None), reverse=higher)
+    v = (d.get(uuid) or {}).get(key)
+    if v is None:
+        return None
+    return 1 + sum(1 for x in vals if (x > v if higher else x < v))
+
+
+def mean_of(d, key, w=None):
+    rows = [v for v in d.values() if v.get(key) is not None]
+    return sum(v[key] for v in rows) / len(rows) if rows else None
+
+
+def q_rows(Q, hv, opp):
+    """Rader i samma form som 'Lagen mot varandra'."""
+    spec = [('n', 'Skott per match', 'Skott som inte blockerats, även de som missar målet. Straffar och skott mot tom kasse räknas inte.', True, 1, ''),
+            ('x', 'Borde gå in (enligt modellen)', 'Hur ofta skotten brukar bli mål från de platser laget skjuter från. Högre = bättre lägen.', True, 2, ' %'),
+            ('g', 'Gick in', 'Hur ofta skotten faktiskt blivit mål.', True, 2, ' %'),
+            ('na', 'Skott emot per match', 'Samma sak åt andra hållet: motståndarnas skott.', False, 1, ''),
+            ('xa', 'Motståndarnas skott borde gå in', 'Lägre = laget släpper till sämre lägen.', False, 2, ' %'),
+            ('ga', 'Motståndarnas skott gick in', 'Lägre = färre av skotten emot har blivit mål. Här syns målvakterna.', False, 2, ' %')]
+    rows = []
+    for k, lbl, ex, hi, d_, unit in spec:
+        a, b = Q[hv].get(k), Q[opp].get(k)
+        rows.append({'label': lbl, 'ex': ex, 'hv': None if a is None else round(a, d_), 'opp': None if b is None else round(b, d_),
+                     'unit': unit, 'dec': d_, 'higher': hi, 'mean': round(mean_of(Q, k), d_), 'thr': 0.5 if unit else 2,
+                     'rank': [rank_in(Q, hv, k, hi), rank_in(Q, opp, k, hi)]})
+    return rows
+
+
+def player_games(ctx, team, games):
+    """Spelarstatistik (SHL:s egen, per match) för lagets matcher, ur cachen som spelarsidan sparar."""
+    cdir = os.path.join(ctx['root'], 'data', 'hv71', 'cache', str(ctx['season_code']), 'spelare')
+    out = []
+    for g in games:
+        try:
+            with open(os.path.join(cdir, g['g'] + '.json'), encoding='utf-8') as f:
+                d = json.load(f)
+        except Exception:  # noqa: BLE001  (saknas matchen hoppas den över)
+            continue
+        rows = (d.get('sk') or {}).get('h' if g['home'] else 'a') or []
+        if rows:
+            out.append(rows)
+    return out
+
+
+def hot_players(ctx, team, n_show=3):
+    """De som gjort mest poäng de senaste FORM_N matcherna, jämfört med säsongen."""
+    games = ctx['team_games'][team]
+    allg = player_games(ctx, team, games)
+    last = player_games(ctx, team, games[-FORM_N:])
+    if len(last) < FORM_N:
+        return None
+    season, recent = {}, {}
+    for store, gl in ((season, allg), (recent, last)):
+        for rows in gl:
+            for r in rows:
+                p = store.setdefault(r['pid'], {'name': r['name'], 'nr': r.get('nr'), 'pos': r.get('pos'), 'gp': 0, 'g': 0, 'a': 0, 'sog': 0})
+                p['gp'] += 1
+                for k in ('g', 'a', 'sog'):
+                    p[k] += r.get(k) or 0
+    top = sorted(recent.items(), key=lambda kv: (-(kv[1]['g'] + kv[1]['a']), -kv[1]['g'], -kv[1]['sog'], kv[1]['name']))
+    res = []
+    for pid, p in top[:n_show]:
+        if p['g'] + p['a'] == 0:
+            break
+        s_ = season.get(pid, p)
+        res.append({'name': p['name'], 'nr': p['nr'], 'pos': p['pos'], 'gp': p['gp'], 'g': p['g'], 'a': p['a'], 'p': p['g'] + p['a'],
+                    'sog': p['sog'], 'season_gp': s_['gp'], 'season_p': s_['g'] + s_['a'],
+                    'season_ppg': round((s_['g'] + s_['a']) / s_['gp'], 2) if s_['gp'] else None})
+    return {'n': len(last), 'players': res}
+
+
+def toi_change(ctx, team, n_show=3):
+    """Vem har fått klart mer eller mindre istid de senaste FORM_N matcherna än tidigare under säsongen."""
+    games = ctx['team_games'][team]
+    if len(games) < FORM_N + 5:
+        return None
+    before = player_games(ctx, team, games[:-FORM_N])
+    last = player_games(ctx, team, games[-FORM_N:])
+    if len(last) < FORM_N:
+        return None
+    agg = {}
+    for key, gl in (('b', before), ('l', last)):
+        for rows in gl:
+            for r in rows:
+                if not r.get('toi'):
+                    continue
+                p = agg.setdefault(r['pid'], {'name': r['name'], 'nr': r.get('nr'), 'pos': r.get('pos'), 'b': [], 'l': []})
+                p[key].append(r['toi'])
+    ch = []
+    for p in agg.values():
+        if len(p['b']) < 5 or len(p['l']) < FORM_N - 1:      # måste ha spelat både före och nu
+            continue
+        b, l_ = sum(p['b']) / len(p['b']), sum(p['l']) / len(p['l'])
+        if abs(l_ - b) >= TOI_MIN_DIFF:
+            ch.append({'name': p['name'], 'nr': p['nr'], 'pos': p['pos'], 'before': round(b), 'last': round(l_),
+                       'diff': round(l_ - b), 'gp_before': len(p['b']), 'gp_last': len(p['l'])})
+    up = sorted([c for c in ch if c['diff'] > 0], key=lambda c: -c['diff'])[:n_show]
+    down = sorted([c for c in ch if c['diff'] < 0], key=lambda c: c['diff'])[:n_show]
+    return {'n': len(last), 'n_before': len(before), 'up': up, 'down': down}
+
+
+def season_cat(ctx, cat, n_games):
+    """SHL:s egen säsongsstatistik (samma som shl.se/statistik), en rad per lag, nyckel = lagkod."""
+    get = ctx['get']
+    ssgt = (get('/sports-v2/season-series-game-types-filter') or {}).get('ssgtUuid')
+    d = get('/statistics-v2/stats-info/' + cat, {'ssgtUuid': ssgt, 'count': 100})
+    rows = (d or [{}])[0].get('stats', [])
+    out = {}
+    for x in rows:
+        code = (x.get('info') or {}).get('teamCode') or (x.get('info') or {}).get('code')
+        if code:
+            out[code] = x
+    if not out or max(int(x.get('GP') or 0) for x in out.values()) > n_games + 1:
+        raise ValueError(f'{cat}: verkar gälla en annan säsong')
+    return out
+
+
+def faceoffs(ctx, table, hv, opp, log):
+    try:
+        raw = season_cat(ctx, 'teams_faceoff', max(r['gp'] for r in table))
+    except Exception as e:  # noqa: BLE001
+        log('Inför: tekningar saknas:', e)
+        return None
+    by = {}
+    for r in table:
+        x = raw.get(r.get('code'))
+        if not x:
+            continue
+        fo, fow = int(x.get('FO') or 0), int(x.get('FOW') or 0)
+        o, ow = int(x.get('OFO') or 0), int(x.get('OFOW') or 0)
+        dz, dw = int(x.get('DFO') or 0), int(x.get('DFOW') or 0)
+        n, nw = fo - o - dz, fow - ow - dw
+        by[r['uuid']] = {'tot': 100 * fow / fo if fo else None, 'o': 100 * ow / o if o else None,
+                         'n': 100 * nw / n if n > 0 else None, 'd': 100 * dw / dz if dz else None,
+                         'cnt': [fo, o, n, dz], 'won': [fow, ow, nw, dw]}
+    if hv not in by or opp not in by:
+        return None
+    rows = []
+    for k, lbl, ex in (('tot', 'Alla tekningar', 'Andel vunna tekningar i hela matchen.'),
+                       ('o', 'I anfallszon', 'Tekningar vid motståndarnas mål. Vinns den blir det ofta ett skott direkt.'),
+                       ('n', 'I mittzon', 'Tekningar vid mittcirkeln och de två punkterna i mittzonen.'),
+                       ('d', 'I försvarszon', 'Tekningar vid eget mål. Förloras den får motståndarna pucken nära mål.')):
+        tot_w = sum(v['won'][('tot', 'o', 'n', 'd').index(k)] for v in by.values())
+        tot_c = sum(v['cnt'][('tot', 'o', 'n', 'd').index(k)] for v in by.values())
+        a, b = by[hv][k], by[opp][k]
+        rows.append({'label': lbl, 'ex': ex, 'hv': None if a is None else round(a, 1), 'opp': None if b is None else round(b, 1),
+                     'unit': ' %', 'dec': 1, 'higher': True, 'mean': round(100 * tot_w / tot_c, 1) if tot_c else None, 'thr': 2,
+                     'rank': [rank_in(by, hv, k, True), rank_in(by, opp, k, True)],
+                     'n': [by[hv]['cnt'][('tot', 'o', 'n', 'd').index(k)], by[opp]['cnt'][('tot', 'o', 'n', 'd').index(k)]]})
+    return rows
+
+
+def penalties(ctx, table, hv, opp, log):
+    try:
+        raw = season_cat(ctx, 'teams_penalty', max(r['gp'] for r in table))
+    except Exception as e:  # noqa: BLE001
+        log('Inför: utvisningar saknas:', e)
+        return None
+    by = {}
+    for r in table:
+        x = raw.get(r.get('code'))
+        if not x or not int(x.get('GP') or 0):
+            continue
+        gp = int(x['GP'])
+        by[r['uuid']] = {'pen': (int(x.get('Minor') or 0) + int(x.get('Major') or 0)) / gp, 'pim': int(x.get('PIM') or 0) / gp}
+    if hv not in by or opp not in by:
+        return None
+    rows = []
+    for k, lbl, ex, d_ in (('pen', 'Utvisningar per match', 'Två- och femminutersutvisningar som laget dragit på sig. Varje sådan ger motståndarna powerplay.', 2),
+                           ('pim', 'Utvisningsminuter per match', 'Alla utvisningsminuter, även tiominuters och matchstraff som inte ger powerplay.', 1)):
+        rows.append({'label': lbl, 'ex': ex, 'hv': round(by[hv][k], d_), 'opp': round(by[opp][k], d_), 'unit': '', 'dec': d_,
+                     'thr': 0.3 if k == 'pen' else 1,
+                     'higher': False, 'mean': round(mean_of(by, k), d_),
+                     'rank': [rank_in(by, hv, k, False), rank_in(by, opp, k, False)]})
+    return rows
+
+
+def compute(out, ctx, up, log=print):
     """Allt som inför-sidan (hv71/infor/) visar, som data. Samma siffror som inlägget."""
     table = out['table']
     hv, opp = ctx['hv'], up['opp_uuid']
@@ -145,15 +344,26 @@ def compute(out, ctx, up):
     h2h = [{'date': g['date'], 'home': g['home'], 'won': g['won'], 'res': res_text(g, g['home']),
             'xgf': round(g['xgf'], 1), 'xga': round(g['xga'], 1)} for g in tg[hv] if g['opp'] == opp]
     fh, fo = form(tg[hv]), form(tg[opp])
-    return {'game': up['uuid'], 'home': up['home'], 'opp': on, 'iso': up['iso'], 'when': when_txt,
+    extra = {}
+    for key, fn in (('quality', lambda: q_rows(quality(table, tg), hv, opp)),
+                    ('hot', lambda: [hot_players(ctx, hv), hot_players(ctx, opp)]),
+                    ('toi', lambda: toi_change(ctx, hv)),
+                    ('faceoffs', lambda: faceoffs(ctx, table, hv, opp, log)),
+                    ('penalties', lambda: penalties(ctx, table, hv, opp, log))):
+        try:                      # en del som strular ska inte stoppa resten av genomgången
+            extra[key] = fn()
+        except Exception as e:  # noqa: BLE001
+            log(f'Inför: {key} kunde inte räknas:', type(e).__name__, e)
+            extra[key] = None
+    return {**extra, 'game': up['uuid'], 'home': up['home'], 'opp': on, 'iso': up['iso'], 'when': when_txt,
             'p_win': round(up['p_win'], 3), 'p_ot': round(up['p_ot'], 3), 'xg': [round(up['xg_hv'], 2), round(up['xg_opp'], 2)],
             'teams': [team(H, hv), team(O, opp)], 'rows': rows, 'h2h': h2h,
             'net_league': (ctx.get('net') or {}).get('league'),
-            'keys': keys_text(H, O, on, gk_all[hv], gk_all[opp], fo, mean), 'read': read_text(up['p_win'], on),
+            'keys': keys_text(H, O, on, gk_all[hv], gk_all[opp], fo, mean, extra), 'read': read_text(up['p_win'], on),
             'updated': dt.datetime.now(dt.timezone.utc).isoformat(timespec='minutes')}
 
 
-def keys_text(H, O, on, gk_hv, gk_opp, fo, mean):
+def keys_text(H, O, on, gk_hv, gk_opp, fo, mean, extra=None):
     hn = 'HV71'
     keys = []
     d = (H['xgfp5'] or 50) - (O['xgfp5'] or 50)
@@ -185,8 +395,32 @@ def keys_text(H, O, on, gk_hv, gk_opp, fo, mean):
     if fo and fo['xgp'] is not None and O['xgfp5'] is not None and abs(fo['xgp'] - O['xgfp5']) >= 4:
         up_ = fo['xgp'] > O['xgfp5']
         keys.append((abs(fo['xgp'] - O['xgfp5']), f'{on} är {"i stigande form" if up_ else "i sämre form än säsongen i stort"}: {sv(fo["xgp"])} % av chanserna de senaste {fo["n"]} matcherna.'))
+    extra = extra or {}
+    q = {r['label']: r for r in (extra.get('quality') or [])}
+    bq = q.get('Borde gå in (enligt modellen)')
+    if bq and None not in (bq['hv'], bq['opp']):
+        d = bq['hv'] - bq['opp']
+        if abs(d) >= 1.0:
+            a, b = (hn, on) if d > 0 else (on, hn)
+            keys.append((4 * abs(d), f'{a} kommer till bättre lägen än {b}: skotten borde gå in {sv(max(bq["hv"], bq["opp"]), 2)} % av gångerna mot {sv(min(bq["hv"], bq["opp"]), 2)} % enligt modellen.'))
+    fo_rows = extra.get('faceoffs') or []
+    if fo_rows and None not in (fo_rows[0]['hv'], fo_rows[0]['opp']):
+        d = fo_rows[0]['hv'] - fo_rows[0]['opp']
+        if abs(d) >= 4:
+            a, b = (hn, on) if d > 0 else (on, hn)
+            keys.append((abs(d), f'{a} vinner klart fler tekningar än {b} ({sv(max(fo_rows[0]["hv"], fo_rows[0]["opp"]))} % mot {sv(min(fo_rows[0]["hv"], fo_rows[0]["opp"]))} %). Det ger mer puckinnehav från start.'))
+    pen = (extra.get('penalties') or [None])[0]
+    if pen and pen['mean']:
+        if pen['opp'] - pen['mean'] >= 0.7:
+            keys.append((4 * (pen['opp'] - pen['mean']), f'{on} drar på sig många utvisningar ({sv(pen["opp"], 1)} per match, snittet är {sv(pen["mean"], 1)}). HV71:s powerplay lär få jobba.'))
+        if pen['hv'] - pen['mean'] >= 0.7:
+            keys.append((4 * (pen['hv'] - pen['mean']), f'HV71 drar på sig många utvisningar ({sv(pen["hv"], 1)} per match, snittet är {sv(pen["mean"], 1)}). Disciplinen kan avgöra.'))
+    hot = (extra.get('hot') or [None, None])[1]
+    if hot and hot['players'] and hot['players'][0]['p'] >= 6:
+        h = hot['players'][0]
+        keys.append((h['p'], f'Håll koll på {h["name"]} i {on}: {h["p"]} poäng ({h["g"]} mål, {h["a"]} assist) de senaste {hot["n"]} matcherna.'))
     keys.sort(key=lambda k: -k[0])
-    out = [t for _, t in keys[:3]] or ['Lagen är jämna på de flesta punkter. Dagsformen och målvakterna lär avgöra.']
+    out = [t for _, t in keys[:4]] or ['Lagen är jämna på de flesta punkter. Dagsformen och målvakterna lär avgöra.']
     return [t.replace(' %', '\u00a0%') for t in out]
 
 
@@ -215,7 +449,7 @@ def build_text(data, note):
         fav = f'Det är jämnt: HV71 vinner i {round(p * 100)} % av fallen enligt modellen.'
     where = f'HV71 tar emot {on}' if data['home'] else f'HV71 gästar {on}'
     L += [f'{where} {data["when"]}. {fav}', '',
-          f'**[Se hela genomgången: lagen mot varandra, formen, målvakterna och skyttarna →]({SITE}infor/)**', '',
+          f'**[Se hela genomgången: lagen mot varandra, spelarna i form, skottkvaliteten, målvakterna och tekningarna →]({SITE}infor/)**', '',
           '## Var matchen avgörs']
     L += [f'- {t}' for t in data['keys']]
     L += ['', data['read'], '',
@@ -266,7 +500,7 @@ def run(out, ctx, posts_path, log=print):
                                      'updated': dt.datetime.now(dt.timezone.utc).isoformat(timespec='minutes')}, log)
             log(f'Inför: väntar till {release:%d/%m %H.%M} med genomgången inför {up["opp"]}')
             return
-    data = compute(out, ctx, up)
+    data = compute(out, ctx, up, log)
     write_infor(infor_path, data, log)
     if old:
         auto = old.get('auto') or {}

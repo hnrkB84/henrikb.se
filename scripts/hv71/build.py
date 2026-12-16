@@ -983,7 +983,8 @@ def main():
         att = att_by_game.get(g['uuid'])
         if att is None:
             continue
-        per_side = {s: {k: 0.0 for k in ('c', 'f', 's', 'g', 'xg', 'c5', 'f5', 's5', 'g5', 'xg5', 'reg_g', 'reg_xg', 'ppg')}
+        per_side = {s: {k: 0.0 for k in ('c', 'f', 's', 'g', 'xg', 'c5', 'f5', 's5', 'g5', 'xg5', 'reg_g', 'reg_xg', 'ppg',
+                                         'q', 'qx', 'qg')}
                     for s in 'ha'}
         xg_list = {'h': [], 'a': []}
         for a in att:
@@ -1003,6 +1004,10 @@ def main():
             s['g'] += a['goal']
             s['xg'] += xg
             s['ppg'] += a['goal'] and a['st'] == 'PP'
+            if model_shot(a):      # skottkvalitet: oblockerade skott, inte straff och inte mot tom kasse
+                s['q'] += 1
+                s['qx'] += xg
+                s['qg'] += a['goal']
             if a['p'] <= 3:
                 s['reg_g'] += a['goal'] and not a['en']
                 s['reg_xg'] += xg
@@ -1051,7 +1056,8 @@ def main():
                 'won': won, 'ot': g['ot'] and not g['so'], 'so': g['so'],
                 'xgf': per_side[side]['xg'], 'xga': per_side[o]['xg'],
                 'xgf5': per_side[side]['xg5'], 'xga5': per_side[o]['xg5'],
-                'cf5': per_side[side]['c5'], 'ca5': per_side[o]['c5']})
+                'cf5': per_side[side]['c5'], 'ca5': per_side[o]['c5'], 'g': g['uuid'],
+                'qf': [per_side[side][k] for k in ('q', 'qx', 'qg')], 'qa': [per_side[o][k] for k in ('q', 'qx', 'qg')]})
             first_in = sorted([e for e in g['data']['ev'] if e['k'] == 'K' and e['in'] and e['s'] == side],
                               key=lambda e: e['T'])
             if first_in:
@@ -1359,15 +1365,6 @@ def main():
     except Exception as e:  # noqa: BLE001
         log('Efter-inlägget kunde inte skapas:', type(e).__name__, e)
 
-    # --- Inför nästa match: inlägg i data/posts.json
-    try:
-        import matchup
-        ctx = {'team_games': team_games, 'players': players_all, 'goalies': goalies_all, 'starters': starters,
-               'teams_ref': teams_ref, 'hv': hv, 'net': net}
-        matchup.run(out, ctx, os.path.join(ROOT, 'data', 'posts.json'), log)
-    except Exception as e:  # noqa: BLE001  (statistiken ska uppdateras även om inlägget strular)
-        log('Inför-inlägget kunde inte skapas:', type(e).__name__, e)
-
     # --- Målvaktssidan: data/hv71/goalies.json (alla SHL:s målvakter, hela säsongen)
     try:
         write_goalies(out, goalies_all, net, hv, os.path.join(ROOT, 'data', 'hv71', 'goalies.json'))
@@ -1381,6 +1378,15 @@ def main():
                                                      'league': [{'g': g, 'att': att_by_game[g['uuid']]} for g in played if g['uuid'] in att_by_game]}, out, log)
     except Exception as e:  # noqa: BLE001  (statistiksidan ska uppdateras även om spelarsidan strular)
         log('Spelarsidan kunde inte byggas:', type(e).__name__, e)
+
+    # --- Inför nästa match: inlägg i data/posts.json (efter spelarsidan, så att senaste matchens spelarstatistik finns)
+    try:
+        import matchup
+        ctx = {'team_games': team_games, 'players': players_all, 'goalies': goalies_all, 'starters': starters,
+               'teams_ref': teams_ref, 'hv': hv, 'net': net, 'get': get, 'root': ROOT, 'season_code': cur['code']}
+        matchup.run(out, ctx, os.path.join(ROOT, 'data', 'posts.json'), log)
+    except Exception as e:  # noqa: BLE001  (statistiken ska uppdateras även om inlägget strular)
+        log('Inför-inlägget kunde inte skapas:', type(e).__name__, e)
 
     # skriv bara om något faktiskt ändrats (annars blir det en commit per körning i onödan)
     path = os.path.join(ROOT, CONFIG['out_file'])
