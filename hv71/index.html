@@ -74,7 +74,8 @@ section{padding:0 0 52px}
 .mcards:empty{display:none}
 .mc{display:block;background:var(--raise);border-radius:16px;padding:16px 18px 14px;text-decoration:none;border:1px solid transparent;transition:border-color .15s}
 .mc:hover{border-color:var(--sun)}
-.mc .k{font:700 12px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--sage)}
+.mc .k{font:700 12px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--k,var(--sage))}
+.mc[style*="--k"]{border-left:4px solid var(--k)}
 .mc .t{font:600 21px/1.2 var(--serif);margin:8px 0 2px}
 .mc .t b{color:var(--sun);font-weight:600;white-space:nowrap}
 .mc .s{color:var(--sage);font-size:14.5px;line-height:1.45}
@@ -164,7 +165,7 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px;display:flex;justify
     <p class="lead">Till varje match skrivs inlägg automatiskt. Färgen visar vilken sort det är.</p>
     <div class="kfilter" id="kfilter">
       <button type="button" aria-pressed="true" data-k="">Alla</button>
-      <button type="button" aria-pressed="false" data-k="infor" style="--k:#5A8AD6">Inför</button>
+      <button type="button" aria-pressed="false" data-k="infor" style="--k:#5FD3F3">Inför</button>
       <button type="button" aria-pressed="false" data-k="efter" style="--k:#FCD213">Efter</button>
       <button type="button" aria-pressed="false" data-k="analys" style="--k:#4CC38A">Analys</button>
     </div>
@@ -244,6 +245,8 @@ const nf = (v, d = 1) => v == null ? '–' : Number(v).toLocaleString('sv-SE', {
 const dayTxt = iso => { const t = new Date(iso), now = new Date(), sth = x => x.toLocaleDateString('sv-SE', {timeZone: 'Europe/Stockholm'});
   if (sth(t) === sth(now)) return (+t.toLocaleString('sv-SE', {timeZone: 'Europe/Stockholm', hour: 'numeric', hour12: false}) >= 17 ? 'i kväll' : 'i dag') + ' ' + hhmm(t);
   const p = t.toLocaleDateString('sv-SE', {timeZone: 'Europe/Stockholm'}).split('-'); return `${DAYS[new Date(+p[0], p[1] - 1, +p[2]).getDay()]} ${+p[2]} ${MONTHS[p[1] - 1]} ${hhmm(t)}`; };
+// Färgkoder: samma överallt (korten och inläggslistan)
+const KINDS = {infor: ['Inför', '#5FD3F3'], live: ['Live', '#E5484D'], efter: ['Efter', '#FCD213'], analys: ['Analys', '#4CC38A']};
 let LIVE_ON = false;
 Promise.all([get('../data/hv71/stats.json'), get('../data/hv71/infor.json')]).then(([d, I]) => {
   if (!d || LIVE_ON) return;
@@ -253,14 +256,14 @@ Promise.all([get('../data/hv71/stats.json'), get('../data/hv71/infor.json')]).th
     const head = g.home ? `HV71–${esc(g.opp)}` : `${esc(g.opp)}–HV71`, sc = g.home ? `${g.gf}–${g.ga}` : `${g.ga}–${g.gf}`;
     const ot = /SL/.test(g.res) ? ' e. straffar' : /ÖT/.test(g.res) ? ' e. övertid' : '';
     const p = g.date.split('-');
-    cards.push(`<a class="mc" href="live/?match=${encodeURIComponent(g.uuid)}"><div class="k">Senaste matchen · ${+p[2]} ${MONTHS[p[1] - 1]}</div>
+    cards.push(`<a class="mc" style="--k:${KINDS.efter[1]}" href="live/?match=${encodeURIComponent(g.uuid)}"><div class="k">Senaste matchen · ${+p[2]} ${MONTHS[p[1] - 1]}</div>
       <div class="t">${head} <b>${sc}</b>${ot}</div>
       <div class="s">Förväntade mål <b>${g.home ? nf(g.xgf) + '–' + nf(g.xga) : nf(g.xga) + '–' + nf(g.xgf)}</b> · skott på mål ${g.home ? g.sf + '–' + g.sa : g.sa + '–' + g.sf}</div>
       <span class="go">Skottkartan och perioderna →</span></a>`);
   }
   if (I && Date.now() < new Date(I.iso).getTime()) {
     const head = I.home ? `HV71–${esc(I.opp)}` : `${esc(I.opp)}–HV71`;
-    cards.push(`<a class="mc" href="infor/"><div class="k">Nästa match · ${dayTxt(I.iso)}</div>
+    cards.unshift(`<a class="mc" style="--k:${KINDS.infor[1]}" href="infor/"><div class="k">Nästa match · ${dayTxt(I.iso)}</div>
       <div class="t">${head}</div>
       <div class="s">HV71 vinner i <b>${Math.round(I.p_win * 100)}\u00a0%</b> av fallen · förväntade mål ${I.home ? nf(I.xg[0]) + '–' + nf(I.xg[1]) : nf(I.xg[1]) + '–' + nf(I.xg[0])}</div>
       <span class="go">Inför matchen →</span></a>`);
@@ -285,7 +288,6 @@ get('../data/hv71/live.json').then(L => {
 });
 
 // Alla HV71-inlägg, färgkodade efter sort
-const KINDS = {infor: ['Inför', '#5A8AD6'], live: ['Live', '#E5484D'], efter: ['Efter', '#FCD213'], analys: ['Analys', '#4CC38A']};
 const kindOf = p => /^hv71-infor-/.test(p.id) ? 'infor' : /^hv71-match-/.test(p.id) ? (p.auto && p.auto.stage && p.auto.stage !== 'final' ? 'live' : 'efter') : 'analys';
 let POSTS = [], FILTER = '', SHOWN = 10;
 function drawPosts() {

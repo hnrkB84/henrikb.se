@@ -211,6 +211,7 @@ footer .links a:hover{color:var(--cream)}
 .hvc-rows{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .hvc-rows:empty{display:none}
 .hvc-m{display:block;background:rgba(244,246,250,.06);border-radius:12px;padding:12px 14px}
+.hvc-m[style*="--k"]{border-left:4px solid var(--k)}.hvc-m[style*="--k"] .hvc-k{color:var(--k)}
 .hvc-k{display:block;font:700 11.5px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:#A9B6CC}
 .hvc-t{display:block;font:600 19px/1.25 var(--serif);margin:6px 0 2px}
 .hvc-t em{font-style:normal;color:#FCD213;white-space:nowrap}
@@ -325,7 +326,7 @@ function tagLine(p){
   return t.length?`<span class="cat">${t.map(esc).join(', ')}</span>`:'';
 }
 // Vilken sorts HV71-inlägg: inför, live, efter eller analys (allt som skrivs för hand)
-const HVKINDS={infor:['Inför','#5A8AD6'],live:['Live','#E5484D'],efter:['Efter','#FCD213'],analys:['Analys','#4CC38A']};
+const HVKINDS={infor:['Inför','#5FD3F3'],live:['Live','#E5484D'],efter:['Efter','#FCD213'],analys:['Analys','#4CC38A']};
 function hvKind(p){
   if(/^hv71-infor-/.test(p.id))return 'infor';
   if(/^hv71-match-/.test(p.id))return p.auto&&p.auto.stage&&p.auto.stage!=='final'?'live':'efter';
@@ -436,9 +437,9 @@ async function fillHv(){
     else if(L.status==='pre'&&age>-4&&age<5)cards.push(`<span class="hvc-m"><span class="hvc-k"><span class="hvc-live">Live</span>${age<0?'nedsläpp '+hhmm(new Date(L.iso)):'pågår'}</span><span class="hvc-t">${head}</span><span class="hvc-s">Siffrorna kommer efter varje period</span></span>`)}
   const g=d&&d.hv.games[d.hv.games.length-1];
   if(g){const head=g.home?`HV71–${esc(g.opp)}`:`${esc(g.opp)}–HV71`,sc=g.home?`${g.gf}–${g.ga}`:`${g.ga}–${g.gf}`,[y,m,dd]=g.date.split('-');
-    cards.push(`<span class="hvc-m"><span class="hvc-k">Senaste matchen · ${+dd} ${MONTHS[m-1]}</span><span class="hvc-t">${head} <em>${sc}</em></span><span class="hvc-s">Förväntade mål <b>${g.home?nf(g.xgf)+'–'+nf(g.xga):nf(g.xga)+'–'+nf(g.xgf)}</b></span></span>`)}
+    cards.push(`<span class="hvc-m" style="--k:${HVKINDS.efter[1]}"><span class="hvc-k">Senaste matchen · ${+dd} ${MONTHS[m-1]}</span><span class="hvc-t">${head} <em>${sc}</em></span><span class="hvc-s">Förväntade mål <b>${g.home?nf(g.xgf)+'–'+nf(g.xga):nf(g.xga)+'–'+nf(g.xgf)}</b></span></span>`)}
   if(I&&Date.now()<new Date(I.iso).getTime()&&!(L&&['pre','live'].includes(L.status)&&L.game===I.game)){const head=I.home?`HV71–${esc(I.opp)}`:`${esc(I.opp)}–HV71`;
-    cards.push(`<span class="hvc-m"><span class="hvc-k">Nästa match · ${day(I.iso)}</span><span class="hvc-t">${head}</span><span class="hvc-s">HV71 vinner i <b>${Math.round(I.p_win*100)}\u00a0%</b> av fallen</span></span>`)}
+    cards.splice(L&&['pre','live'].includes(L.status)?1:0,0,`<span class="hvc-m" style="--k:${HVKINDS.infor[1]}"><span class="hvc-k">Nästa match · ${day(I.iso)}</span><span class="hvc-t">${head}</span><span class="hvc-s">HV71 vinner i <b>${Math.round(I.p_win*100)}\u00a0%</b> av fallen</span></span>`)}
   host.innerHTML=cards.join('');
 }
 
