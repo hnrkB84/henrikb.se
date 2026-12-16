@@ -1,13 +1,11 @@
 name: HV71-statistik
 
-# Hämtar SHL-data och räknar om henrikb.se/hv71/ automatiskt.
-# Tiderna är UTC (svensk vintertid = UTC+1, sommartid = UTC+2).
+# Hämtar SHL-data och räknar om henrikb.se/hv71/.
+# Den vanliga körningen sker varje morgon kl. 07.00 på servern hemma (hockeydata-containern,
+# /opt/havedata/havedata.sh efter nattkörningen). Den här körs bara för hand, t.ex. om servern är nere:
+# Actions > HV71-statistik > Run workflow.
 on:
-  schedule:
-    - cron: '43 4 * * *'      # varje natt
-    - cron: '41 21 * * 1-5'   # vardagar, efter kvällsmatcherna (19.00)
-    - cron: '23 17 * * 6,0'   # helger, efter eftermiddagsmatcherna (15.15)
-  workflow_dispatch:           # knapp för att köra direkt: Actions > HV71-statistik > Run workflow
+  workflow_dispatch:
 
 permissions:
   contents: write
