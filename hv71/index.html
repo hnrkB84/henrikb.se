@@ -70,6 +70,13 @@ section{padding:0 0 52px}
 .card li{padding-left:16px;position:relative;margin:3px 0}
 .card li::before{content:"";position:absolute;left:2px;top:.6em;width:6px;height:6px;border-radius:50%;background:var(--sun)}
 .card.wide{grid-column:1/-1}
+/* Kompakta brickor (17 dec 2026): bara ikon, namn och en rad */
+.cards{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.card{padding:14px 14px 13px;border-radius:14px}
+.card svg{width:34px;height:34px;margin-bottom:8px}
+.card h3{font-size:18px;margin:0 0 3px}
+.card .what{font-size:13.5px;line-height:1.35;color:var(--sage);margin:0}
+.card ul,.card .go{display:none}
 .mcards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 40px}
 .mcards:empty{display:none}
 .mc{display:block;background:var(--raise);border-radius:16px;padding:16px 18px 14px;text-decoration:none;border:1px solid transparent;transition:border-color .15s}
@@ -103,9 +110,8 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px;display:flex;justify
 .motto::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--sun)}
 
 @media (max-width:640px){
-  .cards,.mcards{grid-template-columns:1fr}
-  .card{padding:18px 18px 16px}
-  .card svg{width:46px;height:46px;margin-bottom:8px}
+  .mcards{grid-template-columns:1fr}
+  .cards{grid-template-columns:1fr 1fr}
   .hero p{font-size:17px}
 }
 .tag{font:400 20px/1.4 var(--serif)!important;color:var(--cream)!important;margin:0 0 16px!important}
@@ -175,54 +181,54 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px;display:flex;justify
 
   <section>
     <h2>Utforska</h2>
-    <p class="lead">Välj vad du vill titta på. Allt gäller hela säsongen om du inte själv väljer färre matcher. Samma flikrad finns högst upp på varje del.</p>
+    <p class="lead">Allt gäller hela säsongen om du inte själv väljer färre matcher.</p>
     <div class="cards">
       <a class="card" href="laget/">
         <svg viewBox="0 0 54 54" aria-hidden="true"><rect x="1" y="1" width="52" height="52" rx="13" fill="#1A3563"/><polyline points="10,38 19,30 27,33 35,20 44,15" fill="none" stroke="#FCD213" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><line x1="10" y1="43" x2="44" y2="43" stroke="#A9B6CC" stroke-width="1.5" opacity=".5"/></svg>
         <h3>Laget</h3>
-        <p class="what">Hur bra är HV71 egentligen, och vart är säsongen på väg?</p>
+        <p class="what">Hur bra är HV71 egentligen?</p>
         <ul><li>Läget och hela ligan</li><li>Tur eller skicklighet: poäng mot förväntade poäng</li><li>Trender och alla matcher</li></ul>
         <span class="go">Till laget →</span>
       </a>
       <a class="card" href="spelare/">
         <svg viewBox="0 0 54 54" aria-hidden="true"><rect x="1" y="1" width="52" height="52" rx="13" fill="#1A3563"/><circle cx="27" cy="20" r="7" fill="none" stroke="#FCD213" stroke-width="3"/><path d="M14 42c2-8 7-12 13-12s11 4 13 12" fill="none" stroke="#FCD213" stroke-width="3" stroke-linecap="round"/></svg>
         <h3>Spelarna</h3>
-        <p class="what">Vem för spelet, vem är het och vem borde ha fler mål?</p>
+        <p class="what">Vem skjuter, skapar och släpper in?</p>
         <ul><li>Topplistor och ett kort per spelare</li><li>Istid, form och tekningar</li><li>Målvakterna</li></ul>
         <span class="go">Till spelarna →</span>
       </a>
       <a class="card" href="malvakter/">
         <svg viewBox="0 0 54 54" aria-hidden="true"><rect x="1" y="1" width="52" height="52" rx="13" fill="#1A3563"/><path d="M12 42V16h30v26" fill="none" stroke="#E5484D" stroke-width="3" stroke-linejoin="round"/><rect x="15" y="19" width="7" height="6" rx="1.5" fill="#FCD213"/><rect x="32" y="19" width="7" height="6" rx="1.5" fill="#FCD213" opacity=".5"/><rect x="15" y="28" width="7" height="6" rx="1.5" fill="#FCD213" opacity=".35"/><rect x="32" y="28" width="7" height="6" rx="1.5" fill="#FCD213" opacity=".8"/><rect x="23.5" y="35" width="7" height="5" rx="1.5" fill="#FCD213" opacity=".5"/></svg>
         <h3>Målvakter</h3>
-        <p class="what">Alla SHL:s målvakter: vem räddar mest, och var släpper de in?</p>
+        <p class="what">Vem räddar mest, och var går målen in?</p>
         <ul><li>Räddningsprocent och xG +/−</li><li>Var i kassen målen går in</li><li>Nästa motståndares målvakter först</li></ul>
         <span class="go">Till målvakterna →</span>
       </a>
       <a class="card" href="skott/">
         <svg viewBox="0 0 54 54" aria-hidden="true"><rect x="1" y="1" width="52" height="52" rx="13" fill="#1A3563"/><path d="M10 44V20a10 10 0 0 1 10-10h14a10 10 0 0 1 10 10v24" fill="none" stroke="#A9B6CC" stroke-width="1.5" opacity=".6"/><rect x="24" y="12" width="6" height="3" fill="none" stroke="#E5484D" stroke-width="1.2"/><circle cx="27" cy="22" r="3.5" fill="#FCD213"/><circle cx="19" cy="28" r="2.5" fill="none" stroke="#FCD213" stroke-width="1.6"/><circle cx="35" cy="26" r="2" fill="none" stroke="#FCD213" stroke-width="1.6"/><circle cx="25" cy="36" r="2" fill="none" stroke="#FCD213" stroke-width="1.6"/></svg>
         <h3>Skotten</h3>
-        <p class="what">Var på isen kommer chanserna ifrån, och var släpper HV71 till?</p>
+        <p class="what">Var kommer chanserna ifrån?</p>
         <ul><li>Alla skott på en karta, med filter</li><li>Zoner jämförda med snittlaget i SHL</li><li>Per spelare, period och ställning</li></ul>
         <span class="go">Till skotten →</span>
       </a>
       <a class="card" href="infor/">
         <svg viewBox="0 0 54 54" aria-hidden="true"><rect x="1" y="1" width="52" height="52" rx="13" fill="#1A3563"/><rect x="10" y="17" width="15" height="5" rx="2.5" fill="#FCD213"/><rect x="29" y="17" width="15" height="5" rx="2.5" fill="#5A8AD6"/><rect x="13" y="26" width="12" height="5" rx="2.5" fill="#FCD213"/><rect x="29" y="26" width="10" height="5" rx="2.5" fill="#5A8AD6"/><rect x="8" y="35" width="17" height="5" rx="2.5" fill="#FCD213"/><rect x="29" y="35" width="13" height="5" rx="2.5" fill="#5A8AD6"/></svg>
         <h3>Inför</h3>
-        <p class="what">Nästa match: hur står sig HV71 mot motståndet?</p>
+        <p class="what">Hur står sig HV71 i nästa match?</p>
         <ul><li>Vinstchans och förväntade mål</li><li>Lagen mot varandra, formen och tidigare möten</li><li>Målvakterna och skyttarna</li></ul>
         <span class="go">Till inför →</span>
       </a>
       <a class="card" href="live/">
         <svg viewBox="0 0 54 54" aria-hidden="true"><rect x="1" y="1" width="52" height="52" rx="13" fill="#1A3563"/><circle cx="27" cy="27" r="14" fill="none" stroke="#A9B6CC" stroke-width="1.5" opacity=".6"/><circle cx="27" cy="27" r="6" fill="#E5484D"/><path d="M27 13v4M27 37v4M13 27h4M37 27h4" stroke="#FCD213" stroke-width="2.5" stroke-linecap="round"/></svg>
         <h3>Matchen</h3>
-        <p class="what">Kvällens match live, eller valfri match i efterhand.</p>
+        <p class="what">Live, eller valfri match i efterhand.</p>
         <ul><li>Skottkartan för hela matchen eller en period</li><li>De viktigaste siffrorna på ett ställe</li><li>Mål, utvisningar och farligaste chanserna</li></ul>
         <span class="go">Till matchen →</span>
       </a>
       <a class="card" href="prognos/">
         <svg viewBox="0 0 54 54" aria-hidden="true"><rect x="1" y="1" width="52" height="52" rx="13" fill="#1A3563"/><rect x="11" y="30" width="6" height="12" rx="2" fill="#A9B6CC" opacity=".6"/><rect x="20" y="22" width="6" height="20" rx="2" fill="#FCD213"/><rect x="29" y="15" width="6" height="27" rx="2" fill="#FCD213"/><rect x="38" y="26" width="6" height="16" rx="2" fill="#A9B6CC" opacity=".6"/></svg>
         <h3>Prognos</h3>
-        <p class="what">Var hamnar HV71 när grundserien är slut? En beräkning av vad som är troligt, inte ett facit.</p>
+        <p class="what">Var hamnar HV71 efter grundserien?</p>
         <ul><li>Chansen för kvartsfinal, play in och Play Out</li><li>Alla lag sorterade på prognosen</li></ul>
         <span class="go">Till prognosen →</span>
       </a>
@@ -289,7 +295,7 @@ get('../data/hv71/live.json').then(L => {
 
 // Alla HV71-inlägg, färgkodade efter sort
 const kindOf = p => /^hv71-infor-/.test(p.id) ? 'infor' : /^hv71-match-/.test(p.id) ? (p.auto && p.auto.stage && p.auto.stage !== 'final' ? 'live' : 'efter') : 'analys';
-let POSTS = [], FILTER = '', SHOWN = 10;
+let POSTS = [], FILTER = '', SHOWN = 2;
 function drawPosts() {
   const list = POSTS.filter(p => !FILTER || p.k === FILTER || (FILTER === 'efter' && p.k === 'live'));
   $('plist').innerHTML = list.length ? list.slice(0, SHOWN).map(p => { const [name, col] = KINDS[p.k], d = p.date.split('-');
@@ -304,10 +310,10 @@ get('../data/posts.json').then(all => {
   drawPosts();
 });
 $('kfilter').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
-  FILTER = b.dataset.k; SHOWN = 10;
+  FILTER = b.dataset.k; SHOWN = 2;
   $('kfilter').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
   drawPosts(); });
-$('pmore').addEventListener('click', () => { SHOWN += 20; drawPosts(); });
+$('pmore').addEventListener('click', () => { SHOWN += 10; drawPosts(); });
 </script>
 </body>
 </html>
