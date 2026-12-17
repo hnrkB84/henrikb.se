@@ -303,7 +303,7 @@ tr.low td:first-child{color:rgba(244,246,250,.6)}
 .bi:first-child{border-top:0}.bi:hover .bn{color:var(--sun)}.bi.low{opacity:.5}
 .bt{display:flex;align-items:baseline;gap:6px}
 .bn{font-weight:600;font-size:15.5px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center}
-.bv{font-variant-numeric:tabular-nums;font-weight:600;font-size:15.5px}
+.bv{font-variant-numeric:tabular-nums;font-weight:600;font-size:15.5px;white-space:nowrap}.bv small{font-weight:400;color:var(--sage);font-size:13px}
 .bk{display:block;position:relative;height:8px;background:var(--raise2);border-radius:4px;margin:6px 0 4px}
 .bk i{position:absolute;top:0;bottom:0;background:var(--sun);border-radius:4px}
 .bk i.neg{background:#F0A0A0}.bk i.pos{background:#8FD19E}
@@ -739,8 +739,10 @@ function metric(x, k) {
   if (k === 'c') { const sh = (x.c + MU[g].c * K) / (x.h + K); return {v: x.c / x.h, rk: x.ok ? rankHi(R.c60, sh) : null, f: v => nf(v, 1), u: 'skottförsök per 60', avg: MU[g].c}; }
   if (k === 'x') return {v: x.ixg / x.h, rk: x.ok ? x.rkXg : null, f: v => nf(v, 2), u: 'förväntade mål per 60', avg: TOP[g].xg60.avg, extra: `${x.gx} mål på ${nf(x.xs.reduce((a, q) => a + q, 0), 1)} förväntade`};
   if (k === 'p') return {v: x.pts / x.h, rk: x.ok ? x.rkPts : null, f: v => nf(v, 1), u: 'poäng per 60', avg: TOP[g].pts60.avg, extra: `${x.g}+${x.a1 + x.a2}`};
-  if (k === 'd') { const o = onShares(x); return {v: o.rel, div: true, rk: x.ok && o.rel != null ? rankHi(R.onrel, o.rel) : null, f: v => (v > 0 ? '+' : '') + nf(v, 0), u: 'procentenheter',
-    extra: o.on == null ? 'inga mål på isen' : `HV71 gör ${nf(100 * o.on, 0)} % av målen med honom på isen, ${o.off == null ? '–' : nf(100 * o.off, 0)} % utan`}; }
+  if (k === 'd') { const o = onShares(x); const raw = o.on != null && o.off != null ? 100 * (o.on - o.off) : null;
+    return {v: raw, div: true, rk: x.ok && o.rel != null ? rankHi(R.onrel, o.rel) : null,
+    show: o.on == null ? '–' : `${nf(100 * o.on, 0)} %<small> mot ${o.off == null ? '–' : nf(100 * o.off, 0)} %</small>`,
+    extra: raw == null ? 'inga mål på isen' : `${raw >= 0 ? nf(raw, 0) + ' procentenheter bättre' : nf(-raw, 0) + ' procentenheter sämre'} med honom på isen`}; }
   if (k === 'ga') return {v: x.ga5 / x.h, low: true, rk: null, f: v => nf(v, 1), u: 'insläppta per 60', avg: TOP[g].ga60.avg, extra: `${x.ga5} mål emot på isen, 5 mot 5`};
   if (k === 'lag') { const dv = x.xga5 - x.ga5, sc = 100 * dv / (x.xga5 + PRI.goals); return {v: dv, div: true, rk: x.ok ? rankHi(R.def, sc) : null, f: v => (v > 0 ? '+' : '') + nf(v, 1), u: 'mål',
     extra: dv >= 0 ? `${nf(dv, 1)} färre insläppta än lagets takt i hans minuter` : `${nf(-dv, 1)} fler insläppta än lagets takt i hans minuter`}; }
@@ -753,14 +755,14 @@ function barList(rows, k) {
   const li = o => { const m = o.m; let bar;
     if (m.div) { const w = 50 * Math.min(1, Math.abs(m.v) / mx); bar = `<i class="${m.v >= 0 ? 'pos' : 'neg'}" style="${m.v >= 0 ? 'left:50%' : `left:${50 - w}%`};width:${Math.max(1, w)}%"></i><b style="left:50%"></b>`; }
     else bar = `<i style="left:0;width:${Math.min(100, Math.max(2, 100 * m.v / mx))}%"></i>${m.avg ? `<b style="left:${100 * m.avg / mx}%" title="SHL-snitt"></b>` : ''}`;
-    return `<button type="button" class="bi${o.x.ok ? '' : ' low'}" data-p="${esc(o.x.pid)}"><span class="bt"><span class="bn">${nrOf(o.x.s)}${esc(o.x.name)}</span><span class="bv">${m.f(m.v)}</span></span>
+    return `<button type="button" class="bi${o.x.ok ? '' : ' low'}" data-p="${esc(o.x.pid)}"><span class="bt"><span class="bn">${nrOf(o.x.s)}${esc(o.x.name)}</span><span class="bv">${m.show || m.f(m.v)}</span></span>
       <span class="bk">${bar}</span><span class="bs"><span>${m.extra || ''}</span><span class="pl">${m.rk ? `plats ${m.rk.r} av ${m.rk.n}` : (o.x.ok ? '' : 'för lite istid')}</span></span></button>`; };
   const top = it.find(o => o.x.ok);
   return {html: `<div class="blist">${it.map(li).join('')}</div>`, top};
 }
 const FWDEF = {c: ['Skjuter', 'Skottförsök per 60 minuter: alla skott, även de som går utanför eller blockeras. Strecket är SHL-snittet för forwards.'],
   x: ['Skapar (xG)', 'Förväntade mål per 60 minuter på hans egna skott – hur farliga lägen han kommer till, oavsett om pucken gick in. Strecket är SHL-snittet.'],
-  d: ['Driver spel', 'Hur stor del av målen i 5 mot 5 HV71 gör när han är på isen, jämfört med när han sitter på bänken. Plus = det går bättre för laget med honom på isen.']};
+  d: ['Driver spel', 'Siffran är hur många procent av målen i 5 mot 5 som HV71 gör med honom på isen – mot hur många procent utan honom. 50 % = lika många gjorda som insläppta. Grön stapel = det går bättre för laget med honom på isen.']};
 const BKDEF = {ga: ['Släpper in', 'Mål emot med honom på isen i 5 mot 5, per 60 minuter. Kortare stapel är bättre. Strecket är SHL-snittet för backar.'],
   lag: ['Mot laget', 'Hur många färre (plus) eller fler (minus) mål som gått in med honom på isen än HV71:s takt i övrigt skulle ge på hans minuter.'],
   d: ['Driver spel', FWDEF.d[1]], p: ['Poäng', 'Mål och assist per 60 minuter. Strecket är SHL-snittet för backar.']};
@@ -770,7 +772,7 @@ function sayFw(k, top) {
   const n = `<b>${esc(top.x.name)}</b>`, m = top.m;
   if (k === 'c') return `${n} skjuter mest i HV71${m.rk ? `, plats ${m.rk.r} av ${m.rk.n} forwards i SHL` : ''}.`;
   if (k === 'x') return `${n} kommer till farligast lägen i HV71${m.rk ? `, plats ${m.rk.r} av ${m.rk.n} forwards i SHL` : ''}.`;
-  if (k === 'd') return `Med ${n} på isen går det bäst för HV71 i 5 mot 5 (${m.extra.replace('HV71 gör ', 'laget gör ')}).`;
+  if (k === 'd') return `Med ${n} på isen gör HV71 ${m.show.replace(/<[^>]+>/g, '').replace(' mot ', ' av målen i 5 mot 5, mot ')} när han sitter på bänken.`;
   if (k === 'ga') return `Minst insläppt med ${n} på isen bland HV71:s backar: ${m.f(m.v)} per 60 minuter (SHL-snitt ${nf(m.avg, 1)}).`;
   if (k === 'lag') return `${n} har ${m.extra.replace(' i hans minuter', '')}.`;
   if (k === 'p') return `${n} gör flest poäng per minut av HV71:s backar${m.rk ? `, plats ${m.rk.r} av ${m.rk.n} i SHL` : ''}.`;
