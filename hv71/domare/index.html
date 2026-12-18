@@ -176,11 +176,14 @@ const SHL_TRUPP = ['Linus Öhlund', 'Marcus Linde', 'Christoffer Holm', 'Oscar N
 const HA_TRUPP = ['Mikael Nord', 'Filip Eriksson', 'Robin Jacobsson', 'Niklas Söderblom', 'Carl Von Sivers', 'Stefan Leijonklo',
   'Filip Granrud', 'Robin Forslund', 'Fredrik Rönnberg', 'Alex Eriksson', 'Niclas Lundsgaard', 'Joakim Nordberg', 'Fabian Sandberg'];
 const OFF_NAMN = {"CHE-B": "Checking from behind", "L-BENCH": "Leaving the bench", "H-BUT": "Head-butting", "KICK": "Kicking", "THR-E": "Throwing equipment", "AWD-G": "Awarded goal", "SPEAR": "Spearing", "IL-ST": "Illegal stick", "BUT-E": "Butt-ending", "PH-ABUSE": "Physical abuse of officials", "BR-ST": "Broken stick"};   // äldre koder, riktiga (engelska) namn
+const UTLAND = {'Phillip Ströbel': 'Schweiz', 'Cedric Borga': 'Schweiz', 'Marcus Wannerstedt': 'Norge'};   // utländska domare som dömt i SHL
+let LAST = [];   // senaste säsong varje domare dömt i SHL (räknas när datan laddas)
 const ALIAS = {'Calle Von Sivers': 'Carl Von Sivers'};   // samma domare, olika stavning hos Swehockey
 const grp = i => SHL_TRUPP.includes(D.refs[i]) ? 'shl' : 'other';
 const tag = i => SHL_TRUPP.includes(D.refs[i]) ? ''
+  : UTLAND[D.refs[i]] ? `<span class="tag ha">Utländsk domare, ${UTLAND[D.refs[i]]}</span>`
   : HA_TRUPP.includes(D.refs[i]) ? '<span class="tag ha">Inte i SHL:s domartrupp · dömer i Hockeyallsvenskan</span>'
-  : '<span class="tag">Inte i SHL:s domartrupp 2026/27</span>';
+  : `<span class="tag">Inte i SHL:s domartrupp 2026/27 · senast i SHL ${sName(LAST[i])}</span>`;
 const sName = y => `${y}/${String(y + 1).slice(2)}`;
 const F = {season: 'all', ref: 'all', team: 'all', place: 'all', day: 'all', per: 'all'};
 const SORT = {ref: ['upm', false], team: ['upm', false]};
@@ -300,7 +303,7 @@ function render() {
     <p class="hint">${team ? `Hur ofta ${T} utvisas med varje domare, och hur ofta motståndarna utvisas i samma matcher.` : 'Hur många utvisningar varje huvuddomare delar ut per match. Två domare dömer varje match, så varje match räknas för båda.'} Tryck på en domare för allt om honom.</p>
     ${ex ? `<p class="read">Så läser du tabellen: med <b>${esc(ex.name)}</b> som domare har ${T} utvisats <b>${nf(ex.upm, 2)}</b> gånger per match och motståndarna <b>${nf(ex.opm, 2)}</b> (${ex.m} ${ex.m === 1 ? 'match' : 'matcher'}). ${T} utvisas i vanliga fall ${nf(base, 2)} gånger per match.</p>` : ''}
     ${table('ref', rcols, rr, r => `data-r="${r.i}" tabindex="0"`)}
-    <p class="note">Ett lag får 3–4 utvisningar per match, och siffran svänger ungefär ±2 från match till match. Titta därför på kolumnen <b>Matcher</b>: med få matcher räcker några utvisningar hit eller dit för att flytta snittet mycket. Domare utan märkning ingår i SHL:s domartrupp 2026/27 (shl.se/domartruppen). Märkningen för övriga bygger på SHL:s och Hockeyallsvenskans domarlistor, kollade 18 december 2026.</p></section>`;
+    <p class="note">Ett lag får 3–4 utvisningar per match, och siffran svänger ungefär ±2 från match till match. Titta därför på kolumnen <b>Matcher</b>: med få matcher räcker några utvisningar hit eller dit för att flytta snittet mycket. Domare utan märkning ingår i SHL:s domartrupp 2026/27 (shl.se/domartruppen). Märkningen för övriga bygger på SHL:s och Hockeyallsvenskans domarlistor, kollade 18 december 2026. Utländska domare som lånats in till enstaka SHL-matcher står med sitt land.</p></section>`;
 
   // --- Lagen
   const tr = Object.keys(D.teams).map(k => {
@@ -412,6 +415,7 @@ fetch('../../data/hv71/domare.json', {cache: 'no-cache'}).then(r => { if (!r.ok)
   // Slå ihop dubbelstavade domare (ALIAS) till ett index
   const names = [], map = d.refs.map(r => { const n = ALIAS[r] || r; let k = names.indexOf(n); if (k < 0) { names.push(n); k = names.length - 1; } return k; });
   d.games.forEach(g => { g[4] = g[4].map(x => map[x]); }); d.refs = names;
+  LAST = names.map(() => 0); d.games.forEach(g => g[4].forEach(x => { LAST[x] = Math.max(LAST[x], g[10] ?? parseInt(d.season)); }));
   Object.keys(d.off).forEach(k => { if (OFF_NAMN[k] && d.off[k] === k) d.off[k] = OFF_NAMN[k]; });
   D = d;
   const ss = d.seasons || [parseInt(d.season)];
