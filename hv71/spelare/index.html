@@ -318,6 +318,15 @@ tr.low td:first-child{color:rgba(244,246,250,.6)}
 .qd .dotn{fill:var(--night);font-size:10.5px;font-weight:600;cursor:pointer}
 .part h2{scroll-margin-top:10px}
 #mer .part{padding:0!important;margin:0!important;border:0!important}#mer details.more>summary{margin-bottom:8px}
+.itchips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.itchips button{flex:none;font:500 14px/1 var(--sans);color:var(--cream);background:var(--raise);border:1px solid var(--line);border-radius:999px;padding:8px 12px;cursor:pointer}
+.itchips button[aria-pressed="true"]{background:var(--sun);color:var(--night);border-color:var(--sun)}
+.itl{margin-top:14px}
+.itr{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:1fr 92px 46px;align-items:center;gap:8px;width:100%;padding:10px 0;border-top:1px solid var(--line)}
+.itr:first-child{border-top:0}.itr.on .bn{color:var(--sun)}
+.itr .isp svg{width:92px;height:24px;display:block}
+.itr .bv{text-align:right}
+.itr .itc{grid-column:1/-1;margin-top:-2px}
 details.more{background:none;padding:0}
 details.more>summary{background:var(--raise);border-radius:12px;padding:14px 18px;margin-bottom:12px}
 .tile .val .lvl{font-size:18px;padding:3px 10px}
@@ -397,7 +406,7 @@ details.more>summary{background:var(--raise);border-radius:12px;padding:14px 18p
     <h1>HV71-spelarna i siffror</h1>
     <p>Vem skjuter, vem skapar, vem driver spelet och vem släpper in – jämfört med resten av SHL.</p>
     <p class="stamp" id="stamp">Laddar…</p>
-    <nav class="secnav" aria-label="Delar på sidan"><a href="#fwd">Forwards</a><a href="#bak">Backar</a><a href="#tekningar">Tekningar</a><a href="#form">Form</a><a href="#mer">Mer</a></nav>
+    <nav class="secnav" aria-label="Delar på sidan"><a href="#istid">Istid</a><a href="#fwd">Forwards</a><a href="#bak">Backar</a><a href="#tekningar">Tekningar</a><a href="#form">Form</a><a href="#mer">Mer</a></nav>
   </div>
 
   <div class="filters" id="filters"></div>
@@ -734,7 +743,17 @@ function onShares(x) {
   const onP = (x.gf5 + PRI.goals / 2) / (x.gf5 + x.ga5 + PRI.goals);
   return {on, off, rel: off == null ? null : 100 * (onP - off)};
 }
+const MODE = {one: false, few: false};
+function metricOne(x, k) {   // en match: rena antal, ingen jämförelse med SHL
+  const a = x.a1 + x.a2, xg = x.xs.reduce((t, q) => t + q, 0);
+  if (k === 'c') return {v: x.c, f: v => `${v} skott`, extra: `${x.sog} på mål`};
+  if (k === 'x') return {v: xg, f: v => nf(v, 2), extra: `${plural(x.gx, 'mål', 'mål')} på ${nf(xg, 2)} förväntade`};
+  if (k === 'p') return {v: x.pts, f: () => `${x.g}+${a}`, extra: `${plural(x.pts, 'poäng', 'poäng')}`};
+  if (k === 'd' || k === 'lag') return {v: x.gf5 - x.ga5, div: true, show: `${x.gf5}–${x.ga5}`, extra: 'mål för–emot med honom på isen, 5 mot 5'};
+  if (k === 'ga') return {v: x.ga5, low: true, f: v => `${v}`, extra: `mål emot med honom på isen, 5 mot 5`};
+}
 function metric(x, k) {
+  if (MODE.one) return metricOne(x, k);
   const g = x.s.grp, R = REF[g], K = PRI.min / 60;
   if (k === 'c') { const sh = (x.c + MU[g].c * K) / (x.h + K); return {v: x.c / x.h, rk: x.ok ? rankHi(R.c60, sh) : null, f: v => nf(v, 1), u: 'skottförsök per 60', avg: MU[g].c}; }
   if (k === 'x') return {v: x.ixg / x.h, rk: x.ok ? x.rkXg : null, f: v => nf(v, 2), u: 'förväntade mål per 60', avg: TOP[g].xg60.avg, extra: `${x.gx} mål på ${nf(x.xs.reduce((a, q) => a + q, 0), 1)} förväntade`};
@@ -748,16 +767,17 @@ function metric(x, k) {
     extra: dv >= 0 ? `${nf(dv, 1)} färre insläppta än lagets takt i hans minuter` : `${nf(-dv, 1)} fler insläppta än lagets takt i hans minuter`}; }
 }
 function barList(rows, k) {
+  const shown = x => x.ok || MODE.few;
   const it = rows.map(x => ({x, m: metric(x, k)})).filter(o => o.m.v != null);
   const dir = it.length && it[0].m.low ? 1 : -1;
-  it.sort((a, b) => (b.x.ok - a.x.ok) || ((a.m.rk && b.m.rk) ? a.m.rk.r - b.m.rk.r : dir * (a.m.v - b.m.v)));
-  const vals = it.filter(o => o.x.ok).map(o => o.m.v), mx = Math.max(...vals.map(Math.abs), it[0] ? (it[0].m.avg || 0) : 0, 1e-9);
+  it.sort((a, b) => (shown(b.x) - shown(a.x)) || ((a.m.rk && b.m.rk) ? a.m.rk.r - b.m.rk.r : dir * (a.m.v - b.m.v)));
+  const vals = it.filter(o => shown(o.x)).map(o => o.m.v), mx = Math.max(...vals.map(Math.abs), it[0] ? (it[0].m.avg || 0) : 0, 1e-9), bar0 = MODE.few && !MODE.one;
   const li = o => { const m = o.m; let bar;
     if (m.div) { const w = 50 * Math.min(1, Math.abs(m.v) / mx); bar = `<i class="${m.v >= 0 ? 'pos' : 'neg'}" style="${m.v >= 0 ? 'left:50%' : `left:${50 - w}%`};width:${Math.max(1, w)}%"></i><b style="left:50%"></b>`; }
     else bar = `<i style="left:0;width:${Math.min(100, Math.max(2, 100 * m.v / mx))}%"></i>${m.avg ? `<b style="left:${100 * m.avg / mx}%" title="SHL-snitt"></b>` : ''}`;
-    return `<button type="button" class="bi${o.x.ok ? '' : ' low'}" data-p="${esc(o.x.pid)}"><span class="bt"><span class="bn">${nrOf(o.x.s)}${esc(o.x.name)}</span><span class="bv">${m.show || m.f(m.v)}</span></span>
-      <span class="bk">${bar}</span><span class="bs"><span>${m.extra || ''}</span><span class="pl">${m.rk ? `plats ${m.rk.r} av ${m.rk.n}` : (o.x.ok ? '' : 'för lite istid')}</span></span></button>`; };
-  const top = it.find(o => o.x.ok);
+    return `<button type="button" class="bi${shown(o.x) ? '' : ' low'}" data-p="${esc(o.x.pid)}"><span class="bt"><span class="bn">${nrOf(o.x.s)}${esc(o.x.name)}</span><span class="bv">${m.show || m.f(m.v)}</span></span>
+      <span class="bk">${bar}</span><span class="bs"><span>${m.extra || ''}</span><span class="pl">${m.rk ? `plats ${m.rk.r} av ${m.rk.n}` : (shown(o.x) ? '' : 'för lite istid')}</span></span></button>`; };
+  const top = it.find(o => shown(o.x));
   return {html: `<div class="blist">${it.map(li).join('')}</div>`, top};
 }
 const FWDEF = {c: ['Skjuter', 'Skottförsök per 60 minuter: alla skott, även de som går utanför eller blockeras. Strecket är SHL-snittet för forwards.'],
@@ -766,10 +786,15 @@ const FWDEF = {c: ['Skjuter', 'Skottförsök per 60 minuter: alla skott, även d
 const BKDEF = {ga: ['Släpper in', 'Mål emot med honom på isen i 5 mot 5, per 60 minuter. Kortare stapel är bättre. Strecket är SHL-snittet för backar.'],
   lag: ['Mot laget', 'Hur många färre (plus) eller fler (minus) mål som gått in med honom på isen än HV71:s takt i övrigt skulle ge på hans minuter.'],
   d: ['Driver spel', FWDEF.d[1]], p: ['Poäng', 'Mål och assist per 60 minuter. Strecket är SHL-snittet för backar.']};
+const ONEHINT = 'En match: siffrorna är antal i just den matchen, utan jämförelse med SHL.';
 const LIMIT = n => `<p class="limit">Bygger bara på mål: SHL anger vilka som är på isen när det blir mål, inte vid skott. Efter ${n} matcher påverkas det mycket av målvakten och flyt.</p>`;
 function sayFw(k, top) {
   if (!top) return '';
   const n = `<b>${esc(top.x.name)}</b>`, m = top.m;
+  if (MODE.one) return ({c: `${n} sköt mest i matchen: ${m.f(m.v)}.`, x: `${n} kom till farligast lägen i matchen: ${nf(m.v, 2)} förväntade mål.`,
+    d: `Bäst målskillnad med ${n} på isen i 5 mot 5: ${m.show}.`, lag: `Bäst målskillnad med ${n} på isen i 5 mot 5: ${m.show}.`,
+    ga: `Minst insläppt med ${n} på isen: ${m.v} mål i 5 mot 5.`, p: `${n} gjorde flest poäng av backarna: ${m.f(m.v)}.`})[k];
+  if (MODE.few && !m.rk && k !== 'd' && k !== 'lag' && k !== 'ga') return `${n} toppar HV71 i urvalet. För få matcher för en placering i SHL.`;
   if (k === 'c') return `${n} skjuter mest i HV71${m.rk ? `, plats ${m.rk.r} av ${m.rk.n} forwards i SHL` : ''}.`;
   if (k === 'x') return `${n} kommer till farligast lägen i HV71${m.rk ? `, plats ${m.rk.r} av ${m.rk.n} forwards i SHL` : ''}.`;
   if (k === 'd') return `Med ${n} på isen gör HV71 ${m.show.replace(/<[^>]+>/g, '').replace(' mot ', ' av målen i 5 mot 5, mot ')} när han sitter på bänken.`;
@@ -782,10 +807,10 @@ function secFwd(rows) {
   const r = rows.filter(x => x.s.grp === 'F'); if (!r.length) return '';
   const k = FW.k, b = barList(r, k);
   return `<section class="part" id="fwd"><h2>Forwards</h2>${segBtns(FWDEF, k, 'fw')}
-    <p class="say">${sayFw(k, b.top)}</p><p class="hint">${FWDEF[k][1]}</p>${b.html}${k === 'd' ? LIMIT(G.length) : ''}</section>`;
+    <p class="say">${sayFw(k, b.top)}</p><p class="hint">${MODE.one ? ONEHINT : FWDEF[k][1]}</p>${b.html}${k === 'd' && !MODE.one ? LIMIT(G.length) : ''}</section>`;
 }
 function quad(rows) {
-  const r = rows.filter(x => x.s.grp === 'D' && x.ok); if (r.length < 2) return '';
+  if (MODE.one) return ''; const r = rows.filter(x => x.s.grp === 'D' && (x.ok || MODE.few) && x.h > 0); if (r.length < 2) return '';
   const avg = TOP.D.ga60.avg, W = 360, H = 300, m = {l: 34, r: 10, t: 10, b: 34};
   const xs = r.map(x => x.gf5 / x.h), ys = r.map(x => x.ga5 / x.h);
   const pad = (lo, hi) => { const d = (hi - lo) * 0.18 + 0.1; return [lo - d, hi + d]; };
@@ -807,7 +832,38 @@ function secBack(rows) {
   const k = BK.k, b = barList(r, k);
   return `<section class="part" id="bak"><h2>Backar</h2>
     <p class="hint">För backar är försvaret i 5 mot 5 det viktigaste. Bilden visar båda hållen på en gång.</p>
-    ${quad(rows)}${segBtns(BKDEF, k, 'bk')}<p class="say">${sayFw(k, b.top)}</p><p class="hint">${BKDEF[k][1]}</p>${b.html}${k === 'p' ? '' : LIMIT(G.length)}</section>`;
+    ${quad(rows)}${segBtns(BKDEF, k, 'bk')}<p class="say">${sayFw(k, b.top)}</p><p class="hint">${MODE.one ? ONEHINT : BKDEF[k][1]}</p>${b.html}${k === 'p' || MODE.one ? '' : LIMIT(G.length)}</section>`;
+}
+/* ---------- Istid ---------- */
+const IT = {g: 'F', p: null};
+function secIstid(rows, idx) {
+  const g = F.pos === 'all' ? IT.g : F.pos;
+  const r = rows.filter(x => x.s.grp === g && x.gp > 0).sort((a, b) => b.toipg - a.toipg); if (!r.length) return '';
+  const sel = r.find(x => x.pid === IT.p) || r[0];
+  const seasonAvg = s => { const t = s.log.reduce((a, q) => a + q[L.toi], 0); return s.log.length ? t / s.log.length : 0; };
+  // graf: istid match för match hela säsongen + snitt senaste 5
+  const labels = G.map(x => dShort(x.date)), all = G.map((_, i) => i);
+  const byG = {}; sel.s.log.forEach(q => byG[q[L.gi]] = q[L.toi] / 60);
+  const pts = G.map((_, i) => byG[i] != null ? [i, byG[i]] : null);
+  const roll = G.map((_, i) => { const w = []; for (let j = i; j >= 0 && w.length < 5; j--) if (byG[j] != null) w.push(byG[j]); return byG[i] != null && w.length ? [i, w.reduce((a, q) => a + q, 0) / w.length] : null; });
+  const chart = lineSvg([{name: 'Match', col: css('--sun'), pts, dots: true}, {name: 'Snitt senaste 5', col: css('--cream'), pts: roll}], labels, 'minuter per match', v => mmss(v * 60), all, {step: 2, ref: Math.round(seasonAvg(sel.s) / 60)});
+  const f = formOf(sel.s, 5);
+  const ch = f && f.toiSig ? `${f.toiSig > 0 ? 'Mer' : 'Mindre'} istid de senaste 5 matcherna: ${mmss(f.mR)} per match, tidigare ${mmss(f.mE)}.` : 'Ingen tydlig förändring i istid de senaste 5 matcherna.';
+  const chips = r.map(x => `<button type="button" data-itp="${esc(x.pid)}" aria-pressed="${x.pid === sel.pid}">${x.s.nr || ''} ${esc(shortN(x.name))}</button>`).join('');
+  const rowsH = r.map(x => {
+    const fx = formOf(x.s, 5), sa = seasonAvg(x.s), d = x.toipg - sa;
+    const chip = MODE.one ? `<span class="chip ${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '+' : '−'}${mmss(Math.abs(d))} mot snittet</span>`
+      : (fx && fx.toiSig ? `<span class="chip ${fx.toiSig > 0 ? 'up' : 'down'}">${fx.toiSig > 0 ? '↑' : '↓'} ${mmss(fx.mR)} senaste 5</span>` : '');
+    const sp = spark(x.s.log.map(q => [q[L.gi], q[L.toi]]), 5);
+    return `<button type="button" class="itr${x.pid === sel.pid ? ' on' : ''}" data-itp="${esc(x.pid)}"><span class="bn">${nrOf(x.s)}${esc(x.name)}</span><span class="isp">${sp}</span><span class="bv">${mmss(x.toipg)}</span>${chip ? `<span class="itc">${chip}</span>` : ''}</button>`;
+  }).join('');
+  return `<section class="part" id="istid"><h2>Istid</h2>
+    ${F.pos === 'all' ? `<div class="seg tlseg" role="group"><button type="button" data-itg="F" aria-pressed="${g === 'F'}">Forwards</button><button type="button" data-itg="D" aria-pressed="${g === 'D'}">Backar</button></div>` : ''}
+    <p class="hint">Istiden är det tydligaste tecknet på hur mycket Niklas Eriksson litar på en spelare. Tryck på ett namn för att se hans istid match för match.</p>
+    <div class="itchips">${chips}</div>
+    <p class="say"><b>${esc(sel.name)}</b>: ${ch}</p>${chart}
+    <div class="blist itl">${rowsH}</div>
+    <p class="hint">${MODE.one ? 'Tiden är istiden i matchen. Plus/minus = mot hans snitt för säsongen.' : `Tiden är istid per match i urvalet. Den lilla linjen är hela säsongen, det gula fältet de senaste 5 matcherna. ↑/↓ = tydligt mer eller mindre än tidigare, inte slump.`}</p></section>`;
 }
 const fold = h => h.replace(/<h2>(?:<span class="secnum">\d+<\/span>)?(.*?)<\/h2>/, '<details class="more"><summary>$1</summary>').replace(/<\/section>\s*$/, '</details></section>');
 
@@ -827,10 +883,12 @@ function render() {
     r.pIxg = ebP(EB[g].off, r.xg60, r.xs2 / (r.h * r.h));
   }
   ROLES = rolesNow();
+  MODE.one = one; MODE.few = !rows.some(r => r.ok);
   $('fStatus').innerHTML = `Visar <b>${esc(selLabel(idx))}</b> · ${idx.length} ${idx.length === 1 ? 'match' : 'matcher'}` +
-    (idx.length < 5 ? `<span class="warn">Få matcher: nästan allt hamnar under gränsen för att bedömas.</span>` : '');
+    (idx.length < 5 ? `<span class="warn">${one ? 'En match: siffrorna visas som antal, utan placering i SHL.' : 'Få matcher: siffrorna visas, men ingen placering i SHL.'}</span>` : '');
 
   const html = [
+    secIstid(rows, idx),
     secFwd(rows),
     secBack(rows),
     secTekningar(rows, idx, one).replace('<h2><span class="secnum">3</span>Tekningar</h2>', '<h2>Tekningar</h2>').replace('<div class="howto"><h3>Så läser du tekningarna</h3>', '<details><summary>Så läser du tekningarna</summary><div class="howto" style="background:none;padding:0 0 10px">').replace('tekningarna tas.</p></div>', 'tekningarna tas.</p></div></details>'),
@@ -843,6 +901,8 @@ function render() {
     `</section>`
   ].join('');
   $('main').innerHTML = html;
+  $('main').querySelectorAll('[data-itp]').forEach(b => b.onclick = () => { IT.p = b.dataset.itp; render(); $('istid').scrollIntoView(); });
+  $('main').querySelectorAll('[data-itg]').forEach(b => b.onclick = () => { IT.g = b.dataset.itg; IT.p = null; render(); $('istid').scrollIntoView(); });
   $('main').querySelectorAll('[data-fw]').forEach(b => b.onclick = () => { FW.k = b.dataset.fw; render(); $('fwd').scrollIntoView(); });
   $('main').querySelectorAll('[data-bk]').forEach(b => b.onclick = () => { BK.k = b.dataset.bk; render(); $('bak').scrollIntoView(); });
   wireTables($('main'));
