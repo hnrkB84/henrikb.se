@@ -18,15 +18,15 @@ import datetime
 import json
 import os
 
-OFF = {
-    'TRIP': 'Fällning', 'ROUGH': 'Ruffighet', 'HOLD': 'Fasthållning', 'HOOK': 'Hakning',
-    'INTRF': 'Obstruktion', 'SLASH': 'Slashing', 'HI-ST': 'Hög klubba', 'CROSS': 'Crosscheck',
-    'TOO-M': 'För många spelare på isen', 'DELAY': 'Fördröjning av spelet', 'UN-SP': 'Osportsligt uppträdande',
-    'HO-ST': 'Fasthållning av klubba', 'ABUSE': 'Protest mot domare', 'BOARD': 'Boarding',
-    'GK-INTRF': 'Obstruktion mot målvakt', 'FIGHT': 'Slagsmål', 'DIV': 'Filmning', 'KNEE': 'Knätackling',
-    'IL-HEAD': 'Otillåten tackling mot huvudet', 'CHARG': 'Charging', 'ELBOW': 'Armbågstackling',
-    'IL-EQ': 'Otillåten utrustning', 'SLEW': 'Slew-footing', 'IL-HANDL': 'Otillåten hantering av pucken',
-    'CLOSE': 'Stänger handen om pucken', 'P-SHOT': 'Straffslag',
+OFF = {   # utvisningarnas riktiga (engelska) namn – Henrik 18 dec 2026: inga svenska översättningar
+    'TRIP': 'Tripping', 'ROUGH': 'Roughing', 'HOLD': 'Holding', 'HOOK': 'Hooking',
+    'INTRF': 'Interference', 'SLASH': 'Slashing', 'HI-ST': 'High-sticking', 'CROSS': 'Cross-checking',
+    'TOO-M': 'Too many men', 'DELAY': 'Delay of game', 'UN-SP': 'Unsportsmanlike conduct',
+    'HO-ST': 'Holding the stick', 'ABUSE': 'Abuse of officials', 'BOARD': 'Boarding',
+    'GK-INTRF': 'Goaltender interference', 'FIGHT': 'Fighting', 'DIV': 'Diving', 'KNEE': 'Kneeing',
+    'IL-HEAD': 'Illegal check to the head', 'CHARG': 'Charging', 'ELBOW': 'Elbowing',
+    'IL-EQ': 'Illegal equipment', 'SLEW': 'Slew-footing', 'IL-HANDL': 'Handling the puck',
+    'CLOSE': 'Closing hand on puck', 'P-SHOT': 'Penalty shot',
 }
 MIN_KEYS = ('minorTime', 'doubleMinorTime', 'majorTime', 'misconductTime', 'gMTime', 'mPTime', 'benchTime')
 

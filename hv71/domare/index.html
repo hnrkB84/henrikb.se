@@ -285,7 +285,7 @@ function render() {
   const shown = offs.slice(0, 12), rest = offs.slice(12).reduce((t, x) => t + x[1], 0);
   const typeItems = shown.map(([k, v]) => ({t: D.off[k], v})).concat(rest ? [{t: 'Övriga', v: rest}] : []);
   const typeSec = `<section id="typer"><h2>Vilka utvisningar?</h2>
-    <p class="hint">${team ? esc(tName(team)) + ':s' : 'Alla'} utvisningar i urvalet, vanligast först. Straffslag räknas inte som utvisning.</p>
+    <p class="hint">${team ? esc(tName(team)) + ':s' : 'Alla'} utvisningar i urvalet, vanligast först. Penalty shot räknas inte som utvisning.</p>
     ${bars(typeItems, cnt, x => `<b>${x.v}</b> · ${Math.round(100 * x.v / Math.max(1, cnt))} %`)}</section>`;
 
   // --- Dagar och perioder
