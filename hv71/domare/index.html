@@ -71,16 +71,17 @@ footer{border-top:1px solid var(--line);padding:24px 0 60px;color:var(--sage);fo
 
   <style>
   .filters{background:var(--raise);border-radius:14px;padding:14px 16px;margin:0 0 30px}
-  .frow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+  .frow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
   .frow label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--sage)}
   .frow select{font:500 15px/1.2 var(--sans);color:var(--cream);background:var(--raise2);border:1px solid var(--line);border-radius:10px;padding:10px 10px;color-scheme:dark;min-height:44px}
   .fstat{margin:10px 0 0;font-size:14px;color:var(--sage)}
   .fstat b{color:var(--orange);font-weight:600}
   .fstat button{all:unset;cursor:pointer;color:var(--orange);margin-left:8px;font-weight:600}
-  @media (max-width:720px){.frow{grid-template-columns:1fr 1fr}.frow label:first-child{grid-column:1/-1}}
+  @media (max-width:720px){.frow{grid-template-columns:1fr 1fr}}
   </style>
   <div class="filters" role="region" aria-label="Filter">
     <div class="frow">
+      <label>Säsong<select id="fSeason"></select></label>
       <label>Domare<select id="fRef"></select></label>
       <label>Lag<select id="fTeam"></select></label>
       <label>Plats<select id="fPlace"><option value="all">Hemma och borta</option><option value="h">Laget hemma</option><option value="b">Laget borta</option></select></label>
@@ -104,7 +105,7 @@ footer{border-top:1px solid var(--line);padding:24px 0 60px;color:var(--sage);fo
   th{font-weight:600;font-size:13px;color:var(--sage);white-space:normal;vertical-align:bottom;line-height:1.25;min-width:5.5em;max-width:9em}
   th.l{min-width:0}
   .lvl{display:block;font-size:12.5px;color:var(--sage)}
-  .lvl.mid{color:#C9A227}
+  .lvl.sig{color:var(--orange);font-weight:600}
   .read{background:var(--raise);border-radius:12px;padding:12px 14px;margin:0 0 12px;font-size:15.5px;line-height:1.5}
   .read b{color:var(--orange)}
   th.l,td.l{text-align:left}
@@ -160,11 +161,20 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '
 const nf = (v, d = 1) => (Number.isFinite(v) ? v : 0).toLocaleString('sv-SE', {minimumFractionDigits: d, maximumFractionDigits: d});
 const DAYS = ['söndag', 'måndag', 'tisdag', 'onsdag', 'torsdag', 'fredag', 'lördag'];
 const MON = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
-const MIN_M = 5;            // färre matcher: för lite underlag (grå rad)
-const OK_M = 15;            // så många matcher behövs för att en skillnad på 1 utvisning per match ska gå att skilja från slumpen
-const lvl = m => m < MIN_M ? '<span class="lvl">För lite underlag</span>' : m < OK_M ? '<span class="lvl mid">Osäkert</span>' : '';
-const LVL_NOTE = `<b>Underlag:</b> en match svänger ungefär ±2 utvisningar av ren slump. Under ${MIN_M} matcher (grått) = för lite underlag, kan vara ren slump. ${MIN_M}–${OK_M - 1} matcher = osäkert, ta med en nypa salt. ${OK_M} matcher eller fler = tillräckligt underlag.`;
-const F = {ref: 'all', team: 'all', place: 'all', day: 'all', per: 'all'};
+// Slumpkoll: kan skillnaden förklaras av slumpen? Utvisningar räknas som Poissonfördelade (en match svänger ungefär ±2
+// för ett lag). Vi jämför 20 domare samtidigt, så vi kräver p < 0,01 innan vi säger "troligen inte slump".
+const P_SIG = 0.01;
+const LF = [0]; const lfact = n => { while (LF.length <= n) LF.push(LF[LF.length - 1] + Math.log(LF.length)); return LF[n]; };
+const pmf = (i, mu) => Math.exp(-mu + i * Math.log(mu) - lfact(i));
+function pTwo(k, mu) {           // tvåsidigt p-värde för att få k när man väntar sig mu
+  if (!(mu > 0)) return 1;
+  let lo = 0; for (let i = 0; i <= k; i++) lo += pmf(i, mu);
+  const up = 1 - lo + pmf(k, mu);
+  return Math.min(1, 2 * Math.min(lo, up));
+}
+const slump = (k, mu) => pTwo(k, mu) < P_SIG ? '<span class="lvl sig">Troligen inte slump</span>' : '<span class="lvl">Kan vara slump</span>';
+const SLUMP_NOTE = `<b>Kan det vara slump?</b> Ett lag får 3–4 utvisningar per match, och det svänger ungefär ±2 från match till match helt av sig självt. För varje domare räknar sidan ut hur stor chansen är att skillnaden mot det vanliga snittet bara är slump, med hänsyn till hur många matcher det är. <b>Troligen inte slump</b> står bara där slumpen förklarar skillnaden i mindre än 1 fall av 100. Få matcher kräver en mycket stor skillnad, många matcher klarar sig med en mindre. Annars står det <b>Kan vara slump</b>.`;
+const F = {season: 'all', ref: 'all', team: 'all', place: 'all', day: 'all', per: 'all'};
 const SORT = {ref: ['upm', false], team: ['upm', false]};
 let D = null, G = [], P = [];
 
@@ -177,20 +187,25 @@ const pName = i => i < 0 ? 'Lagstraff' : D.players[i];
 function setup() {
   const opt = (v, t, sel) => `<option value="${esc(v)}"${sel ? ' selected' : ''}>${esc(t)}</option>`;
   const refsSorted = D.refs.map((r, i) => [r, i]).sort((a, b) => a[0].localeCompare(b[0], 'sv'));
+  const ss = D.seasons || [parseInt(D.season)];
+  const sName = y => `${y}/${String(y + 1).slice(2)}`;
+  $('fSeason').innerHTML = (ss.length > 1 ? opt('all', 'Alla säsonger') : '') + ss.map(y => opt(y, sName(y))).join('');
+  F.season = $('fSeason').value;
   $('fRef').innerHTML = opt('all', 'Alla domare') + refsSorted.map(([r, i]) => opt(i, r)).join('');
   $('fTeam').innerHTML = opt('all', 'Alla lag') + Object.entries(D.teams).sort((a, b) => a[1].localeCompare(b[1], 'sv')).map(([k, n]) => opt(k, n)).join('');
   const days = [...new Set(D.games.map(g => wd(g[0])))].sort((a, b) => (a || 7) - (b || 7));
   $('fDay').innerHTML = opt('all', 'Alla dagar') + days.map(d => opt(d, DAYS[d][0].toUpperCase() + DAYS[d].slice(1))).join('');
-  ['fRef', 'fTeam', 'fPlace', 'fDay', 'fPer'].forEach(id => $(id).onchange = () => {
-    F.ref = $('fRef').value; F.team = $('fTeam').value; F.place = $('fPlace').value; F.day = $('fDay').value; F.per = $('fPer').value;
+  ['fSeason', 'fRef', 'fTeam', 'fPlace', 'fDay', 'fPer'].forEach(id => $(id).onchange = () => {
+    F.season = $('fSeason').value; F.ref = $('fRef').value; F.team = $('fTeam').value; F.place = $('fPlace').value; F.day = $('fDay').value; F.per = $('fPer').value;
     render();
   });
 }
 
 // Matcher och utvisningar som filtret släpper igenom
 function filtered(f = F) {
-  const games = D.games.map((g, i) => ({i, date: g[0], time: g[1], h: g[2], b: g[3], refs: g[4], lines: g[5], att: g[6], gh: g[7], gb: g[8], uuid: g[9], d: wd(g[0])}))
-    .filter(g => (f.ref === 'all' || g.refs.includes(+f.ref))
+  const games = D.games.map((g, i) => ({i, date: g[0], time: g[1], h: g[2], b: g[3], refs: g[4], lines: g[5], att: g[6], gh: g[7], gb: g[8], uuid: g[9], s: g[10] ?? parseInt(D.season), d: wd(g[0])}))
+    .filter(g => (f.season === 'all' || g.s === +f.season)
+      && (f.ref === 'all' || g.refs.includes(+f.ref))
       && (f.day === 'all' || g.d === +f.day)
       && (f.team === 'all' || (f.place === 'h' ? g.h === f.team : f.place === 'b' ? g.b === f.team : (g.h === f.team || g.b === f.team))));
   const set = new Set(games.map(g => g.i));
@@ -218,10 +233,10 @@ const sign = v => `<span class="${v > 0.05 ? 'neg' : v < -0.05 ? 'pos' : ''}">${
 function render() {
   const {games, pens} = filtered();
   const n = games.length, team = F.team !== 'all' ? F.team : null;
-  const desc = [F.ref !== 'all' ? D.refs[+F.ref] : '', team ? tName(team) + (F.place === 'h' ? ' hemma' : F.place === 'b' ? ' borta' : '') : '',
+  const desc = [F.season !== 'all' && (D.seasons || []).length > 1 ? `säsong ${F.season}/${String(+F.season + 1).slice(2)}` : '', F.ref !== 'all' ? D.refs[+F.ref] : '', team ? tName(team) + (F.place === 'h' ? ' hemma' : F.place === 'b' ? ' borta' : '') : '',
     F.day !== 'all' ? DAYS[+F.day] + 'ar' : '', F.per !== 'all' ? (F.per === '4' ? 'övertid' : `period ${F.per}`) : ''].filter(Boolean);
-  $('fstat').innerHTML = `Visar <b>${n} matcher</b>${desc.length ? ' · ' + esc(desc.join(' · ')) + '<button type="button" id="fReset">Visa allt</button>' : ' · hela säsongen'}`;
-  if ($('fReset')) $('fReset').onclick = () => { Object.assign(F, {ref: 'all', team: 'all', place: 'all', day: 'all', per: 'all'}); ['fRef', 'fTeam', 'fPlace', 'fDay', 'fPer'].forEach(id => $(id).value = 'all'); render(); };
+  $('fstat').innerHTML = `Visar <b>${n} matcher</b>${desc.length ? ' · ' + esc(desc.join(' · ')) + '<button type="button" id="fReset">Visa allt</button>' : ''}`;
+  if ($('fReset')) $('fReset').onclick = () => { Object.assign(F, {season: $('fSeason').options[0].value, ref: 'all', team: 'all', place: 'all', day: 'all', per: 'all'}); ['fRef', 'fTeam', 'fPlace', 'fDay', 'fPer'].forEach(id => $(id).value = 'all'); $('fSeason').value = F.season; render(); };
   if (!n) { $('main').innerHTML = '<p class="hint">Inga matcher med det urvalet. Prova att ta bort ett filter.</p>'; return; }
 
   // Utvisningar "för laget" = lagets egna, när ett lag är valt
@@ -250,11 +265,12 @@ function render() {
     const mine = team ? ps.filter(p => p.team === team) : ps, opp = team ? ps.filter(p => p.team !== team) : [];
     const h = ps.filter(p => p.side === 0).length, b = ps.filter(p => p.side === 1).length;
     return {i, name: r, m: gs.length, upm: mine.length / gs.length, opm: opp.length / gs.length, h: h / gs.length, b: b / gs.length,
-      x: (mine.length - opp.length) / gs.length, d: mine.length / gs.length - (team ? cnt / n : leagueUpm)};
+      x: (mine.length - opp.length) / gs.length, d: mine.length / gs.length - (team ? cnt / n : leagueUpm),
+      k: mine.length, mu: (team ? cnt / n : leagueUpm) * gs.length};
   }).filter(Boolean);
   const base = team ? cnt / n : leagueUpm, T = team ? esc(tName(team)) : '';
   const rcols = [
-    {k: 'name', t: 'Domare', l: 1, f: r => `${esc(r.name)}${lvl(r.m)}`},
+    {k: 'name', t: 'Domare', l: 1, f: r => `${esc(r.name)}${slump(r.k, r.mu)}`},
     {k: 'm', t: 'Matcher'},
     ...(team ? [
       {k: 'upm', t: `${T} utvisas per match`, f: r => `<b>${nf(r.upm, 2)}</b>`},
@@ -270,8 +286,8 @@ function render() {
   const refSec = `<section id="ligan"><h2>Domarligan</h2>
     <p class="hint">${team ? `Hur ofta ${T} utvisas med varje domare, och hur ofta motståndarna utvisas i samma matcher.` : 'Hur många utvisningar varje huvuddomare delar ut per match. Två domare dömer varje match, så varje match räknas för båda.'} Tryck på en domare för allt om honom.</p>
     ${ex ? `<p class="read">Så läser du tabellen: med <b>${esc(ex.name)}</b> som domare har ${T} utvisats <b>${nf(ex.upm, 2)}</b> gånger per match och motståndarna <b>${nf(ex.opm, 2)}</b> (${ex.m} ${ex.m === 1 ? 'match' : 'matcher'}). ${T} utvisas i vanliga fall ${nf(base, 2)} gånger per match.</p>` : ''}
-    ${table('ref', rcols, rr, r => `data-r="${r.i}" tabindex="0" class="${r.m < MIN_M ? 'low' : ''}"`)}
-    <p class="note">${LVL_NOTE}</p></section>`;
+    ${table('ref', rcols, rr, r => `data-r="${r.i}" tabindex="0"`)}
+    <p class="note">${SLUMP_NOTE}</p></section>`;
 
   // --- Lagen
   const tr = Object.keys(D.teams).map(k => {
@@ -341,7 +357,7 @@ function openRef(i, push = true) {
   const tRows = Object.keys(D.teams).map(k => { const gs = games.filter(g => g.h === k || g.b === k); if (!gs.length) return null;
     const set = new Set(gs.map(g => g.i)), c = pens.filter(p => set.has(p.g) && p.team === k).length;
     const ga = all.games.filter(g => g.h === k || g.b === k), sa = new Set(ga.map(g => g.i)), ca = all.pens.filter(p => sa.has(p.g) && p.team === k).length;
-    return {k, m: gs.length, v: c / gs.length, a: ca / Math.max(1, ga.length)}; }).filter(Boolean).sort((a, b) => b.m - a.m || (b.v - b.a) - (a.v - a.a));
+    return {k, m: gs.length, c, v: c / gs.length, a: ca / Math.max(1, ga.length)}; }).filter(Boolean).sort((a, b) => b.m - a.m || (b.v - b.a) - (a.v - a.a));
   const mRows = [...games].reverse().map(g => { const ps = pens.filter(p => p.g === g.i), hh = ps.filter(p => p.side === 0).length, bb = ps.length - hh;
     const partner = g.refs.filter(x => x !== i).map(x => D.refs[x]).join(', ');
     const hv = g.h === 'HV71' || g.b === 'HV71';
@@ -355,7 +371,7 @@ function openRef(i, push = true) {
       ${team ? '' : `<div class="tile"><div class="lbl">Utvisningsminuter per match</div><div class="val">${nf(own.reduce((t, p) => t + p.min, 0) / n, 1)}</div><div class="sub">${own.reduce((t, p) => t + p.min, 0)} minuter totalt</div></div>`}
       <div class="tile"><div class="lbl">Vanligast</div><div class="val" style="font-size:22px">${offItems[0] ? esc(offItems[0].t) : '–'}</div><div class="sub">${offItems[0] ? `${offItems[0].s} % av ${team ? esc(tName(team)) + ':s utvisningar med honom' : 'hans utvisningar'} · ${team ? esc(tName(team)) + ' med alla domare' : 'ligan'} ${offItems[0].l} %` : ''}</div></div>
     </div>
-    <p class="note">${n < MIN_M ? `<b>För lite underlag:</b> bara ${n} matcher, kan vara ren slump.` : n < OK_M ? `<b>Osäkert:</b> ${n} matcher. Ta med en nypa salt, ${OK_M} matcher behövs för säkrare siffror.` : `<b>Tillräckligt underlag:</b> ${n} matcher.`}</p>
+    <p class="note">${pTwo(own.length, avg * n) < P_SIG ? `<b>Troligen inte slump:</b> med ${n} matcher är skillnaden mot det vanliga snittet för stor för att slumpen ska förklara den.` : `<b>Kan vara slump:</b> med ${n} matcher ryms skillnaden mot det vanliga snittet inom vad slumpen brukar ge.`}</p>
     <div class="cols" style="margin-top:8px">
       <div><h3>Hans vanligaste utvisningar</h3>${bars(offItems, 1, x => `<b>${x.v}</b> · ${x.s} % <span class="sub2">ligan ${x.l} %</span>`)}</div>
       <div><h3>Per period</h3>${bars(perItems, 1, x => `<b>${nf(x.v, 2)}</b> per match`)}</div>
@@ -363,9 +379,9 @@ function openRef(i, push = true) {
     <h3>Lagen med honom</h3>
     <p class="hint">Hur ofta varje lag utvisas när han dömer, jämfört med hur ofta laget utvisas med alla domare.</p>
     <div class="tablewrap"><table><thead><tr><th class="l">Lag</th><th>Matcher</th><th>Utvisas per match med honom</th><th>Lagets vanliga snitt</th><th>Skillnad</th></tr></thead><tbody>
-    ${tRows.map(r => `<tr class="${r.k === 'HV71' ? 'hv' : ''}${r.m < MIN_M ? ' low' : ''}"><td class="l">${esc(tName(r.k))}</td><td>${r.m}</td><td><b>${nf(r.v, 2)}</b></td><td>${nf(r.a, 2)}</td><td>${more(r.v - r.a, 'fler än vanligt', 'färre än vanligt', 'som vanligt')}</td></tr>`).join('')}
+    ${tRows.map(r => `<tr class="${r.k === 'HV71' ? 'hv' : ''}"><td class="l">${esc(tName(r.k))}</td><td>${r.m}</td><td><b>${nf(r.v, 2)}</b></td><td>${nf(r.a, 2)}</td><td>${more(r.v - r.a, 'fler än vanligt', 'färre än vanligt', 'som vanligt')}${slump(r.c, r.a * r.m)}</td></tr>`).join('')}
     </tbody></table></div>
-    <p class="note">Varje lag har bara möjlighet att få honom några gånger per säsong, så här är allt under ${MIN_M} matcher (grått) för lite underlag, kan vara ren slump.</p>
+    <p class="note">Varje lag får honom bara några gånger per säsong, så det krävs stora skillnader för att något här ska vara mer än slump.</p>
     <h3>Hans matcher</h3>
     <div class="tablewrap mlist"><table><thead><tr><th class="l">Match</th><th>Res.</th><th title="Utvisningar hemmalaget–bortalaget">Utvisningar hemma–borta</th><th>Dag</th></tr></thead><tbody>${mRows}</tbody></table></div>
     <p class="note">HV71:s matcher går att trycka på.</p>`;
@@ -381,7 +397,8 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('dView'
 
 fetch('../../data/hv71/domare.json', {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
   D = d;
-  $('stamp').textContent = `Säsong ${d.season} · ${d.games.length} matcher · ${d.refs.length} huvuddomare · uppdaterad ${new Date(d.updated).toLocaleString('sv-SE', {timeZone: 'Europe/Stockholm', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'})}`;
+  const ss = d.seasons || [parseInt(d.season)];
+  $('stamp').textContent = `${ss.length > 1 ? `Säsongerna ${ss[ss.length - 1]}/${String(ss[ss.length - 1] + 1).slice(2)}–${ss[0]}/${String(ss[0] + 1).slice(2)}` : `Säsong ${d.season}`} · ${d.games.length} matcher · ${d.refs.length} huvuddomare · uppdaterad ${new Date(d.updated).toLocaleString('sv-SE', {timeZone: 'Europe/Stockholm', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'})}`;
   setup(); render();
   const m = location.hash.match(/^#d=(\d+)/); if (m && D.refs[+m[1]]) openRef(+m[1], false);
 }).catch(() => { $('main').innerHTML = '<p class="hint">Domarna kunde inte hämtas just nu.</p>'; });

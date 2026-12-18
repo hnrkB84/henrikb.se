@@ -11,7 +11,8 @@ I GitHub Actions finns ingen databas – då görs inget och den gamla filen lig
 
 Fil (kompakt, siffror som index i listorna):
   refs, lines, players, teams {kod: namn}, off {kod: svenskt namn}
-  games: [datum, tid, hemma, borta, [domare], [linjedomare], publik, mål hemma, mål borta, SHL-uuid]
+  games: [datum, tid, hemma, borta, [domare], [linjedomare], publik, mål hemma, mål borta, SHL-uuid, säsong (startår), typ r/p/q]
+  seasons: [startår, ...] nyast först. Alla säsonger med SHL-utvisningar (från 2023/24) tas med.
   pens:  [match, sida 0=hemma 1=borta, spelare (index eller -1 = lagstraff), kod, minuter, period, sekund i perioden]
 """
 import datetime
@@ -31,21 +32,21 @@ OFF = {   # utvisningarnas riktiga (engelska) namn – Henrik 18 dec 2026: inga 
 MIN_KEYS = ('minorTime', 'doubleMinorTime', 'majorTime', 'misconductTime', 'gMTime', 'mPTime', 'benchTime')
 
 
-def build(cur, sasong):
+def build(cur, sasonger):
     cur.execute("""SELECT s.sw_id, s.datum, s.tid, s.hemma_kod, s.borta_kod, s.domare, s.linjedomare, s.publik,
-                          m.uuid, m.mal_hemma, m.mal_borta, lh.namn, lb.namn
+                          m.uuid, m.mal_hemma, m.mal_borta, lh.namn, lb.namn, s.sasong, m.speltyp
                    FROM sw_match s JOIN sw_shl x ON x.sw_id = s.sw_id JOIN match m ON m.uuid = x.match
                    JOIN lag lh ON lh.uuid = m.hemma JOIN lag lb ON lb.uuid = m.borta
-                   WHERE s.sasong = %s AND cardinality(s.domare) > 0 ORDER BY s.datum, s.tid, s.sw_id""", (sasong,))
+                   WHERE s.sasong = ANY(%s) AND cardinality(s.domare) > 0 ORDER BY s.datum, s.tid, s.sw_id""", (sasonger,))
     rows = cur.fetchall()
     refs, lines, players, teams = [], [], [], {}
     ix = lambda lst, v: lst.index(v) if v in lst else (lst.append(v) or len(lst) - 1)
     games, gi = [], {}
-    for sw, d, t, hk, bk, dom, lin, pub, uuid, gh, gb, hn, bn in rows:
-        teams[hk] = hn; teams[bk] = bn
+    for sw, d, t, hk, bk, dom, lin, pub, uuid, gh, gb, hn, bn, sa, typ in rows:
+        teams.setdefault(hk, hn); teams.setdefault(bk, bn)
         gi[uuid] = len(games)
         games.append([d.isoformat(), t or '', hk, bk, [ix(refs, r) for r in dom], [ix(lines, r) for r in (lin or [])],
-                      pub, gh, gb, uuid])
+                      pub, gh, gb, uuid, sa, {'playoff': 'p', 'qualdown': 'q'}.get(typ, 'r')])
     pens = []
     if gi:
         cur.execute("""SELECT h.match, h.sida, h.period, h.tid, h.radata FROM handelse h
@@ -65,7 +66,7 @@ def build(cur, sasong):
                          r.get('offence') or '?', mins, per, tid])
     return {
         'updated': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M+00:00'),
-        'season': f'{sasong}/{sasong + 1}', 'source': 'Domare: Swehockey. Utvisningar: SHL:s matchhändelser.',
+        'season': f'{max(sasonger)}/{max(sasonger) + 1}', 'seasons': sorted({g[10] for g in games}, reverse=True), 'source': 'Domare: Swehockey. Utvisningar: SHL:s matchhändelser.',
         'refs': refs, 'lines': lines, 'players': players, 'teams': teams,
         'off': {k: OFF.get(k, k) for k in sorted({p[3] for p in pens})},
         'games': games, 'pens': pens,
@@ -90,12 +91,13 @@ def run(root, log=print):
         if not cur.fetchone()[0]:
             log('Domare: tabellerna sw_match/sw_shl saknas, hoppar över')
             return False
-        cur.execute('SELECT max(sasong) FROM sw_match')
-        sasong = cur.fetchone()[0]
-        if sasong is None:
+        # Alla säsonger där SHL:s utvisningar finns (handelse börjar 2023/24)
+        cur.execute('SELECT array_agg(DISTINCT sasong) FROM sw_match WHERE sasong >= 2023')
+        sasonger = cur.fetchone()[0]
+        if not sasonger:
             log('Domare: inga matcher än')
             return False
-        data = build(cur, sasong)
+        data = build(cur, sasonger)
     finally:
         con.close()
     if not data['games']:
@@ -112,7 +114,7 @@ def run(root, log=print):
         pass
     with open(path, 'w', encoding='utf-8') as f:
         json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
-    log(f"Domare: {len(data['games'])} matcher, {len(data['refs'])} domare, {len(data['pens'])} utvisningar")
+    log(f"Domare: {len(data['games'])} matcher ({len(data['seasons'])} säsonger), {len(data['refs'])} domare, {len(data['pens'])} utvisningar")
     return True
 
 
