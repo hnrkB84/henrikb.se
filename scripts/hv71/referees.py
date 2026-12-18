@@ -28,6 +28,17 @@ OFF = {   # utvisningarnas riktiga (engelska) namn – Henrik 18 dec 2026: inga 
     'IL-HEAD': 'Illegal check to the head', 'CHARG': 'Charging', 'ELBOW': 'Elbowing',
     'IL-EQ': 'Illegal equipment', 'SLEW': 'Slew-footing', 'IL-HANDL': 'Handling the puck',
     'CLOSE': 'Closing hand on puck', 'P-SHOT': 'Penalty shot',
+    'CHE-B': 'Checking from behind',
+    'L-BENCH': 'Leaving the bench',
+    'H-BUT': 'Head-butting',
+    'KICK': 'Kicking',
+    'THR-E': 'Throwing equipment',
+    'AWD-G': 'Awarded goal',
+    'SPEAR': 'Spearing',
+    'IL-ST': 'Illegal stick',
+    'BUT-E': 'Butt-ending',
+    'PH-ABUSE': 'Physical abuse of officials',
+    'BR-ST': 'Broken stick',
 }
 MIN_KEYS = ('minorTime', 'doubleMinorTime', 'majorTime', 'misconductTime', 'gMTime', 'mPTime', 'benchTime')
 
