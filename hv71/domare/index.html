@@ -101,7 +101,12 @@ footer{border-top:1px solid var(--line);padding:24px 0 60px;color:var(--sage);fo
   .tablewrap{overflow-x:auto;background:var(--raise);border-radius:12px;-webkit-overflow-scrolling:touch}
   table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
   th,td{padding:10px 9px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
-  th{font-weight:600;font-size:13px;color:var(--sage)}
+  th{font-weight:600;font-size:13px;color:var(--sage);white-space:normal;vertical-align:bottom;line-height:1.25;min-width:5.5em;max-width:9em}
+  th.l{min-width:0}
+  .lvl{display:block;font-size:12.5px;color:var(--sage)}
+  .lvl.mid{color:#C9A227}
+  .read{background:var(--raise);border-radius:12px;padding:12px 14px;margin:0 0 12px;font-size:15.5px;line-height:1.5}
+  .read b{color:var(--orange)}
   th.l,td.l{text-align:left}
   td.l{position:sticky;left:0;background:var(--raise);z-index:1;box-shadow:inset -1px 0 0 var(--line)}
   th[data-s]{cursor:pointer;user-select:none}
@@ -155,7 +160,10 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '
 const nf = (v, d = 1) => (Number.isFinite(v) ? v : 0).toLocaleString('sv-SE', {minimumFractionDigits: d, maximumFractionDigits: d});
 const DAYS = ['söndag', 'måndag', 'tisdag', 'onsdag', 'torsdag', 'fredag', 'lördag'];
 const MON = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
-const MIN_M = 5;            // färre matcher än så: grå rad
+const MIN_M = 5;            // färre matcher: för lite underlag (grå rad)
+const OK_M = 15;            // så många matcher behövs för att en skillnad på 1 utvisning per match ska gå att skilja från slumpen
+const lvl = m => m < MIN_M ? '<span class="lvl">För lite underlag</span>' : m < OK_M ? '<span class="lvl mid">Osäkert</span>' : '';
+const LVL_NOTE = `<b>Underlag:</b> en match svänger ungefär ±2 utvisningar av ren slump. Under ${MIN_M} matcher (grått) = för lite underlag, kan vara ren slump. ${MIN_M}–${OK_M - 1} matcher = osäkert, ta med en nypa salt. ${OK_M} matcher eller fler = tillräckligt underlag.`;
 const F = {ref: 'all', team: 'all', place: 'all', day: 'all', per: 'all'};
 const SORT = {ref: ['upm', false], team: ['upm', false]};
 let D = null, G = [], P = [];
@@ -204,6 +212,7 @@ function table(key, cols, rows, rowAttr = () => '') {
 }
 const bars = (items, total, fmt) => { const max = Math.max(1, ...items.map(x => x.v));
   return `<div class="bars">${items.map(x => `<div class="br"><span>${esc(x.t)}</span><span class="t"><i style="width:${(100 * x.v / max).toFixed(1)}%"></i></span><span class="n">${fmt(x)}</span></div>`).join('')}</div>`; };
+const more = (v, fler, farre, lika = 'lika') => `${sign(v)}<span class="lvl">${v > 0.05 ? fler : v < -0.05 ? farre : lika}</span>`;
 const sign = v => `<span class="${v > 0.05 ? 'neg' : v < -0.05 ? 'pos' : ''}">${v > 0.05 ? '+' : v < -0.05 ? '−' : '±'}${nf(Math.abs(v), 2)}</span>`;
 
 function render() {
@@ -223,10 +232,14 @@ function render() {
   const top = offs[0];
   const leagueUpm = filtered({...F, ref: 'all', team: 'all', place: 'all'}).pens.length / Math.max(1, filtered({...F, ref: 'all', team: 'all', place: 'all'}).games.length);
 
+  const oppCnt = team ? pens.filter(p => p.team !== team).length : 0;
+  const hCnt = pens.filter(p => p.side === 0).length, bCnt = pens.length - hCnt;
   const tiles = `<section id="oversikt"><div class="tiles">
     <div class="tile"><div class="lbl">Matcher</div><div class="val">${n}</div><div class="sub">i urvalet</div></div>
-    <div class="tile"><div class="lbl">${team ? esc(tName(team)) + ':s utvisningar' : 'Utvisningar'} per match</div><div class="val">${nf(cnt / n, 2)}</div><div class="sub">${cnt} totalt${team ? '' : ` · ligan ${nf(leagueUpm, 2)}`}</div></div>
-    <div class="tile"><div class="lbl">Utvisningsminuter per match</div><div class="val">${nf(mins / n, 1)}</div><div class="sub">${mins} minuter totalt</div></div>
+    ${team ? `<div class="tile"><div class="lbl">${esc(tName(team))} utvisas</div><div class="val">${nf(cnt / n, 2)}</div><div class="sub">gånger per match · ${cnt} totalt</div></div>
+    <div class="tile"><div class="lbl">Motståndarna utvisas</div><div class="val">${nf(oppCnt / n, 2)}</div><div class="sub">gånger per match · ${oppCnt} totalt</div></div>`
+    : `<div class="tile"><div class="lbl">Hemmalaget utvisas</div><div class="val">${nf(hCnt / n, 2)}</div><div class="sub">gånger per match · ${hCnt} totalt</div></div>
+    <div class="tile"><div class="lbl">Bortalaget utvisas</div><div class="val">${nf(bCnt / n, 2)}</div><div class="sub">gånger per match · ${bCnt} totalt</div></div>`}
     <div class="tile"><div class="lbl">Vanligast</div><div class="val" style="font-size:22px">${top ? esc(D.off[top[0]]) : '–'}</div><div class="sub">${top ? `${top[1]} av ${cnt} (${Math.round(100 * top[1] / cnt)} %)` : ''}</div></div>
   </div></section>`;
 
@@ -237,21 +250,28 @@ function render() {
     const mine = team ? ps.filter(p => p.team === team) : ps, opp = team ? ps.filter(p => p.team !== team) : [];
     const h = ps.filter(p => p.side === 0).length, b = ps.filter(p => p.side === 1).length;
     return {i, name: r, m: gs.length, upm: mine.length / gs.length, opm: opp.length / gs.length, h: h / gs.length, b: b / gs.length,
-      mpm: mine.reduce((t, p) => t + p.min, 0) / gs.length, d: mine.length / gs.length - (team ? cnt / n : leagueUpm)};
+      x: (mine.length - opp.length) / gs.length, d: mine.length / gs.length - (team ? cnt / n : leagueUpm)};
   }).filter(Boolean);
+  const base = team ? cnt / n : leagueUpm, T = team ? esc(tName(team)) : '';
   const rcols = [
-    {k: 'name', t: 'Domare', l: 1, f: r => `${esc(r.name)}${r.m < MIN_M ? '<span class="sub2">få matcher</span>' : ''}`},
-    {k: 'm', t: 'M', title: 'Matcher i urvalet'},
-    {k: 'upm', t: team ? `${esc(tName(team))}` : 'Utv/match', title: team ? 'Lagets utvisningar per match med domaren' : 'Utvisningar per match', f: r => `<b>${nf(r.upm, 2)}</b>`},
-    ...(team ? [{k: 'opm', t: 'Motst.', title: 'Motståndarnas utvisningar per match', f: r => nf(r.opm, 2)}]
-      : [{k: 'h', t: 'Hemma', title: 'Hemmalagets utvisningar per match', f: r => nf(r.h, 2)}, {k: 'b', t: 'Borta', title: 'Bortalagets utvisningar per match', f: r => nf(r.b, 2)}]),
-    {k: 'mpm', t: 'Min/m', title: 'Utvisningsminuter per match', f: r => nf(r.mpm, 1)},
-    {k: 'd', t: team ? 'Mot lagets snitt' : 'Mot snittet', title: 'Skillnad mot snittet i urvalet', f: r => sign(r.d)},
+    {k: 'name', t: 'Domare', l: 1, f: r => `${esc(r.name)}${lvl(r.m)}`},
+    {k: 'm', t: 'Matcher'},
+    ...(team ? [
+      {k: 'upm', t: `${T} utvisas per match`, f: r => `<b>${nf(r.upm, 2)}</b>`},
+      {k: 'opm', t: 'Motståndarna utvisas per match', f: r => nf(r.opm, 2)},
+      {k: 'x', t: `Skillnad: ${T} mot motståndarna`, f: r => more(r.x, `fler än motst.`, `färre än motst.`)}]
+    : [
+      {k: 'upm', t: 'Utvisningar per match, båda lagen', f: r => `<b>${nf(r.upm, 2)}</b>`},
+      {k: 'h', t: 'Hemmalaget utvisas per match', f: r => nf(r.h, 2)},
+      {k: 'b', t: 'Bortalaget utvisas per match', f: r => nf(r.b, 2)}]),
+    {k: 'd', t: team ? `Jämfört med ${T}:s vanliga snitt (${nf(base, 2)})` : `Jämfört med ligans snitt (${nf(base, 2)})`, f: r => more(r.d, team ? 'fler än vanligt' : 'fler än snittet', team ? 'färre än vanligt' : 'färre än snittet', 'som vanligt')},
     {k: 'go', t: '', v: r => 0, f: () => '<span aria-hidden="true">›</span>'}];
+  const ex = team ? sortRows(rr, 'ref', rcols)[0] : null;
   const refSec = `<section id="ligan"><h2>Domarligan</h2>
-    <p class="hint">${team ? `Hur många utvisningar ${esc(tName(team))} får per match med varje domare, och hur många motståndarna får.` : 'Utvisningar per match med varje huvuddomare. Två domare dömer varje match, så varje match räknas för båda.'} Tryck på en domare för allt om honom.</p>
+    <p class="hint">${team ? `Hur ofta ${T} utvisas med varje domare, och hur ofta motståndarna utvisas i samma matcher.` : 'Hur många utvisningar varje huvuddomare delar ut per match. Två domare dömer varje match, så varje match räknas för båda.'} Tryck på en domare för allt om honom.</p>
+    ${ex ? `<p class="read">Så läser du tabellen: med <b>${esc(ex.name)}</b> som domare har ${T} utvisats <b>${nf(ex.upm, 2)}</b> gånger per match och motståndarna <b>${nf(ex.opm, 2)}</b> (${ex.m} ${ex.m === 1 ? 'match' : 'matcher'}). ${T} utvisas i vanliga fall ${nf(base, 2)} gånger per match.</p>` : ''}
     ${table('ref', rcols, rr, r => `data-r="${r.i}" tabindex="0" class="${r.m < MIN_M ? 'low' : ''}"`)}
-    <p class="note">Grå = färre än ${MIN_M} matcher i urvalet. Ett par utvisningar hit eller dit flyttar snittet mycket när matcherna är få.</p></section>`;
+    <p class="note">${LVL_NOTE}</p></section>`;
 
   // --- Lagen
   const tr = Object.keys(D.teams).map(k => {
@@ -262,13 +282,13 @@ function render() {
   }).filter(Boolean);
   const tcols = [
     {k: 'name', t: 'Lag', l: 1, f: r => esc(r.name)},
-    {k: 'm', t: 'M'},
-    {k: 'upm', t: 'Tar', title: 'Lagets egna utvisningar per match', f: r => `<b>${nf(r.upm, 2)}</b>`},
-    {k: 'opm', t: 'Får', title: 'Motståndarnas utvisningar per match (lagets powerplay-chanser)', f: r => nf(r.opm, 2)},
-    {k: 'net', t: 'Netto', title: 'Får minus tar: plus = fler powerplay än boxplay', f: r => `<span class="${r.net > 0.05 ? 'pos' : r.net < -0.05 ? 'neg' : ''}">${r.net > 0 ? '+' : r.net < 0 ? '−' : '±'}${nf(Math.abs(r.net), 2)}</span>`},
-    {k: 'mpm', t: 'Min/m', title: 'Egna utvisningsminuter per match', f: r => nf(r.mpm, 1)}];
+    {k: 'm', t: 'Matcher'},
+    {k: 'upm', t: 'Laget utvisas per match', f: r => `<b>${nf(r.upm, 2)}</b>`},
+    {k: 'opm', t: 'Motståndarna utvisas per match', f: r => nf(r.opm, 2)},
+    {k: 'net', t: 'Powerplay minus boxplay per match', f: r => `<span class="${r.net > 0.05 ? 'pos' : r.net < -0.05 ? 'neg' : ''}">${r.net > 0.05 ? '+' : r.net < -0.05 ? '−' : '±'}${nf(Math.abs(r.net), 2)}</span><span class="lvl">${r.net > 0.05 ? 'fler powerplay' : r.net < -0.05 ? 'fler boxplay' : 'jämnt'}</span>`},
+    {k: 'mpm', t: 'Utvisningsminuter per match', f: r => nf(r.mpm, 1)}];
   const teamSec = `<section id="lagen"><h2>Lagen</h2>
-    <p class="hint">Tar = lagets egna utvisningar per match. Får = motståndarnas, alltså lagets chanser i powerplay. Netto plus betyder fler powerplay än boxplay.</p>
+    <p class="hint">Hur ofta varje lag utvisas, och hur ofta motståndarna utvisas mot dem (det blir lagets powerplay). Plus i näst sista kolumnen betyder att laget får fler powerplay än boxplay.</p>
     ${table('team', tcols, tr, r => r.k === 'HV71' ? 'class="hv"' : '')}</section>`;
 
   // --- Vem tar mest
@@ -310,6 +330,7 @@ function openRef(i, push = true) {
   const n = games.length; if (!n) return;
   const team = F.team !== 'all' ? F.team : null;
   const own = team ? pens.filter(p => p.team === team) : pens, base = team ? all.pens.filter(p => p.team === team) : all.pens;
+  const oppN = team ? pens.filter(p => p.team !== team).length : 0;
   const upm = own.length / n, avg = base.length / Math.max(1, all.games.length);
   const offs = {}; own.forEach(p => offs[p.off] = (offs[p.off] || 0) + 1);
   const offsAll = {}; base.forEach(p => offsAll[p.off] = (offsAll[p.off] || 0) + 1);
@@ -328,24 +349,25 @@ function openRef(i, push = true) {
   $('dBox').innerHTML = `<button type="button" class="back" id="dBack">← Alla domare</button>
     <div class="dhero"><h2 id="dTitle">${esc(D.refs[i])}</h2><p>Huvuddomare · ${n} matcher i urvalet${team ? ' med ' + esc(tName(team)) : ''}</p></div>
     <div class="tiles">
-      <div class="tile"><div class="lbl">${team ? esc(tName(team)) + ':s utvisningar' : 'Utvisningar'} per match</div><div class="val">${nf(upm, 2)}</div><div class="sub">snittet ${nf(avg, 2)} · ${sign(upm - avg)}</div></div>
-      <div class="tile"><div class="lbl">Hemmalaget / bortalaget</div><div class="val">${nf(h, 1)}<small> / ${nf(b, 1)}</small></div><div class="sub">utvisningar per match</div></div>
-      <div class="tile"><div class="lbl">Minuter per match</div><div class="val">${nf(own.reduce((t, p) => t + p.min, 0) / n, 1)}</div><div class="sub">${own.reduce((t, p) => t + p.min, 0)} totalt</div></div>
+      <div class="tile"><div class="lbl">${team ? esc(tName(team)) + ' utvisas' : 'Han delar ut'}</div><div class="val">${nf(upm, 2)}</div><div class="sub">${team ? 'gånger per match' : 'utvisningar per match, båda lagen'} · ${team ? 'vanligt snitt' : 'ligans snitt'} ${nf(avg, 2)}<br>${sign(upm - avg)} ${upm - avg > 0.05 ? 'fler än vanligt' : upm - avg < -0.05 ? 'färre än vanligt' : 'som vanligt'}</div></div>
+      ${team ? `<div class="tile"><div class="lbl">Motståndarna utvisas</div><div class="val">${nf(oppN / n, 2)}</div><div class="sub">gånger per match med honom</div></div>` : ''}
+      <div class="tile"><div class="lbl">Hemmalaget / bortalaget utvisas</div><div class="val">${nf(h, 1)}<small> / ${nf(b, 1)}</small></div><div class="sub">gånger per match</div></div>
+      ${team ? '' : `<div class="tile"><div class="lbl">Utvisningsminuter per match</div><div class="val">${nf(own.reduce((t, p) => t + p.min, 0) / n, 1)}</div><div class="sub">${own.reduce((t, p) => t + p.min, 0)} minuter totalt</div></div>`}
       <div class="tile"><div class="lbl">Vanligast</div><div class="val" style="font-size:22px">${offItems[0] ? esc(offItems[0].t) : '–'}</div><div class="sub">${offItems[0] ? `${offItems[0].s} % av hans · ligan ${offItems[0].l} %` : ''}</div></div>
     </div>
-    ${n < MIN_M ? `<p class="note">Bara ${n} matcher – ett par utvisningar hit eller dit flyttar snittet mycket.</p>` : ''}
+    <p class="note">${n < MIN_M ? `<b>För lite underlag:</b> bara ${n} matcher, kan vara ren slump.` : n < OK_M ? `<b>Osäkert:</b> ${n} matcher. Ta med en nypa salt, ${OK_M} matcher behövs för säkrare siffror.` : `<b>Tillräckligt underlag:</b> ${n} matcher.`}</p>
     <div class="cols" style="margin-top:8px">
       <div><h3>Hans vanligaste utvisningar</h3>${bars(offItems, 1, x => `<b>${x.v}</b> · ${x.s} % <span class="sub2">ligan ${x.l} %</span>`)}</div>
       <div><h3>Per period</h3>${bars(perItems, 1, x => `<b>${nf(x.v, 2)}</b> per match`)}</div>
     </div>
     <h3>Lagen med honom</h3>
-    <p class="hint">Lagets utvisningar per match när han dömt, mot lagets snitt med alla domare.</p>
-    <div class="tablewrap"><table><thead><tr><th class="l">Lag</th><th>M</th><th>Med honom</th><th>Lagets snitt</th><th>Skillnad</th></tr></thead><tbody>
-    ${tRows.map(r => `<tr class="${r.k === 'HV71' ? 'hv' : ''}${r.m < 3 ? ' low' : ''}"><td class="l">${esc(tName(r.k))}</td><td>${r.m}</td><td><b>${nf(r.v, 2)}</b></td><td>${nf(r.a, 2)}</td><td>${sign(r.v - r.a)}</td></tr>`).join('')}
+    <p class="hint">Hur ofta varje lag utvisas när han dömer, jämfört med hur ofta laget utvisas med alla domare.</p>
+    <div class="tablewrap"><table><thead><tr><th class="l">Lag</th><th>Matcher</th><th>Utvisas per match med honom</th><th>Lagets vanliga snitt</th><th>Skillnad</th></tr></thead><tbody>
+    ${tRows.map(r => `<tr class="${r.k === 'HV71' ? 'hv' : ''}${r.m < MIN_M ? ' low' : ''}"><td class="l">${esc(tName(r.k))}</td><td>${r.m}</td><td><b>${nf(r.v, 2)}</b></td><td>${nf(r.a, 2)}</td><td>${more(r.v - r.a, 'fler än vanligt', 'färre än vanligt', 'som vanligt')}</td></tr>`).join('')}
     </tbody></table></div>
-    <p class="note">Med 1–3 matcher per lag är skillnaderna mest slump. Grå = färre än 3 matcher.</p>
+    <p class="note">Varje lag har bara möjlighet att få honom några gånger per säsong, så här är allt under ${MIN_M} matcher (grått) för lite underlag, kan vara ren slump.</p>
     <h3>Hans matcher</h3>
-    <div class="tablewrap mlist"><table><thead><tr><th class="l">Match</th><th>Res.</th><th title="Utvisningar hemmalaget–bortalaget">Utv.</th><th>Dag</th></tr></thead><tbody>${mRows}</tbody></table></div>
+    <div class="tablewrap mlist"><table><thead><tr><th class="l">Match</th><th>Res.</th><th title="Utvisningar hemmalaget–bortalaget">Utvisningar hemma–borta</th><th>Dag</th></tr></thead><tbody>${mRows}</tbody></table></div>
     <p class="note">HV71:s matcher går att trycka på.</p>`;
   $('dView').hidden = false; document.body.classList.add('noscroll'); $('dView').scrollTop = 0;
   $('dBack').onclick = closeRef;
