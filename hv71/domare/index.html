@@ -131,8 +131,9 @@ footer{border-top:1px solid var(--line);padding:24px 0 60px;color:var(--sage);fo
   .sortbar button{cursor:pointer;white-space:nowrap}
   .cards{display:none;flex-direction:column;background:var(--raise);border-radius:12px;border-top:4px solid transparent;border-image:repeating-linear-gradient(90deg,#F5F5F5 0 10px,#111 10px 20px) 4}
   .lcap{padding:9px 12px 0;font-size:12.5px;color:var(--sage)}
-  .lhead,.lrow{display:grid;gap:10px;align-items:center;padding:9px 12px}
-  .lhead{font-size:12px;color:var(--sage);font-weight:600;border-bottom:1px solid var(--line);align-items:end;line-height:1.2}
+  .lhead,.lrow{display:grid;gap:8px;align-items:center;padding:9px 12px}
+  .lhead{font-size:15px;color:var(--sage);font-weight:600;border-bottom:1px solid var(--line);align-items:end;line-height:1.2}
+  .lhead span{min-width:0;font-size:11.5px}   /* kolumnbredden räknas i radernas textstorlek, så rubrik och rader står i linje */
   .lhead span:not(:first-child){text-align:right}
   .lhead .on{color:var(--orange)}
   .lrow{border-bottom:1px solid var(--line)}
@@ -212,7 +213,7 @@ const tag = i => SHL_TRUPP.includes(D.refs[i]) ? ''
   : UTLAND[D.refs[i]] ? `<span class="tag ha">Utländsk domare, ${UTLAND[D.refs[i]]}</span>`
   : HA_TRUPP.includes(D.refs[i]) ? '<span class="tag ha">Inte i SHL:s domartrupp · dömer i Hockeyallsvenskan</span>'
   : `<span class="tag">Inte i SHL:s domartrupp 2026/27 · senast i SHL ${sName(LAST[i])}</span>`;
-const tagS = i => SHL_TRUPP.includes(D.refs[i]) ? '' : UTLAND[D.refs[i]] ? `Utländsk · ${UTLAND[D.refs[i]]}` : HA_TRUPP.includes(D.refs[i]) ? 'Hockeyallsvenskan' : `Senast i SHL ${sName(LAST[i])}`;
+const tagS = i => SHL_TRUPP.includes(D.refs[i]) ? '' : UTLAND[D.refs[i]] ? `Utländsk · ${UTLAND[D.refs[i]]}` : HA_TRUPP.includes(D.refs[i]) ? 'Hockeyallsvenskan' : `Senast i SHL ${String(LAST[i]).slice(2)}/${String(LAST[i] + 1).slice(2)}`;
 const sName = y => `${y}/${String(y + 1).slice(2)}`;
 const F = {season: 'all', ref: 'all', team: 'all', place: 'all', day: 'all', per: 'all', off: 'all'};
 let VIEW = 'ligan';   // vilken lista som visas: ligan (domarna), lagen, spelarna, typer, dagar
@@ -284,9 +285,9 @@ function table(key, cols, rows, attr = () => '', cls = () => '', limit = 0, cap 
   let vc = cols.filter(c => !c.l && c.k !== 'go' && c !== mCol && c.mob !== false).slice(0, 3);
   if (sc !== mCol && sc !== nameCol && !vc.includes(sc)) vc = [...vc.slice(0, 2), sc];
   const sh = c => esc(c.sh || lbl(c)), cell = (c, r) => (c.fs || c.f) ? (c.fs || c.f)(r) : r[c.k];
-  const em = c => parseFloat(c.w || '3.6em');
-  while (vc.reduce((t, c) => t + em(c), 0) > 13.5 && vc.length > 1) vc.splice(vc.findLastIndex(c => c !== sc), 1);   // lämna plats åt namnet
-  const gcols = `minmax(0,1fr) ${vc.map(c => c.w || '3.6em').join(' ')}`;   // samma bredd på alla rader
+  const em = c => parseFloat(c.w || '3.4em');
+  while (vc.reduce((t, c) => t + em(c), 0) > 14 && vc.length > 1) vc.splice(vc.findLastIndex(c => c !== sc), 1);   // lämna plats åt namnet
+  const gcols = `minmax(0,1fr) ${vc.map(c => c.w || '3.4em').join(' ')}`;   // samma bredd på alla rader
   const cards = (cap ? `<div class="lcap">${esc(cap)}</div>` : '') + `<div class="lhead" style="grid-template-columns:${gcols}"><span${sc === nameCol || sc === mCol ? ' class="on"' : ''}>${esc(lbl(nameCol))}</span>${vc.map(c => `<span${c === sc ? ' class="on"' : ''}>${sh(c)}</span>`).join('')}</div>`
     + sorted.map(r => `<div ${attr(r)} class="lrow ${cls(r)}" style="grid-template-columns:${gcols}">
     <span class="nm">${cell(nameCol, r)}${mCol ? `<span class="meta${sc === mCol ? ' on' : ''}">${r.m} ${r.m === 1 ? 'match' : 'matcher'}</span>` : ''}</span>
@@ -356,20 +357,20 @@ function render() {
     {k: 'm', t: 'Matcher'},
     ...(team ? [
       {k: 'upm', t: `${T} utvisas per match`, sh: T, f: r => `<b>${nf(r.upm, 2)}</b>`},
-      {k: 'opm', t: 'Motståndarna utvisas per match', sh: 'Motståndarna', f: r => nf(r.opm, 2)},
-      {k: 'x', t: `Skillnad: ${T} mot motståndarna`, sh: 'Skillnad', f: r => more(r.x, `fler än motst.`, `färre än motst.`), fs: r => sign(r.x)}]
+      {k: 'opm', t: 'Motståndarna utvisas per match', sh: 'Motståndare', w: '4.5em', f: r => nf(r.opm, 2)},
+      {k: 'x', t: `Skillnad: ${T} mot motståndarna`, sh: 'Skillnad', w: '4em', f: r => more(r.x, `fler än motst.`, `färre än motst.`), fs: r => sign(r.x)}]
     : [
       {k: 'upm', t: 'Utvisningar per match, båda lagen', sh: 'Båda lagen', f: r => `<b>${nf(r.upm, 2)}</b>`},
       {k: 'h', t: 'Hemmalaget utvisas per match', sh: 'Hemma', f: r => nf(r.h, 2)},
       {k: 'b', t: 'Bortalaget utvisas per match', sh: 'Borta', f: r => nf(r.b, 2)}]),
     {k: 'd', t: team ? `Jämfört med ${T}:s vanliga snitt (${nf(base, 2)})` : `Jämfört med ligans snitt (${nf(base, 2)})`, sh: `Mot snittet ${nf(base, 2)}`, f: r => more(r.d, team ? 'fler än vanligt' : 'fler än snittet', team ? 'färre än vanligt' : 'färre än snittet', 'som vanligt'), fs: r => sign(r.d)},
-    {k: 'ps', t: 'Straffar (penalty shot) i hans matcher', sh: 'Straffar'},
+    {k: 'ps', t: 'Straffar (penalty shot) i hans matcher', sh: 'Straffar', w: '4.4em'},
     {k: 'go', t: '', v: r => 0, f: () => '<span aria-hidden="true">›</span>'}];
   const ex = team ? [...rr].sort((a, b) => b.m - a.m)[0] : null;   // exemplet: domaren med flest matcher
   const refSec = `<section id="ligan"><h2>Domarligan</h2>
     <p class="hint">${team ? `Hur ofta ${T} utvisas med varje domare, och hur ofta motståndarna utvisas i samma matcher.` : 'Hur många utvisningar varje huvuddomare delar ut per match. Två domare dömer varje match, så varje match räknas för båda.'} Tryck på en domare för allt om honom.</p>
     ${ex ? `<p class="read">Så läser du tabellen: med <b>${esc(ex.name)}</b> som domare har ${T} utvisats <b>${nf(ex.upm, 2)}</b> gånger per match och motståndarna <b>${nf(ex.opm, 2)}</b> (${ex.m} ${ex.m === 1 ? 'match' : 'matcher'}). ${T} utvisas i vanliga fall ${nf(base, 2)} gånger per match.</p>` : ''}
-    ${table('ref', rcols, rr, r => `data-r="${r.i}" tabindex="0"`, () => '', 0, team ? `${T}:s och motståndarnas utvisningar per match · straffar i antal` : 'Utvisningar per match · straffar i antal')}
+    ${table('ref', rcols, rr, r => `data-r="${r.i}" tabindex="0"`, () => '', 0, team ? `Utvisningar per match för ${T} och motståndarna` : 'Utvisningar per match')}
     <p class="note">Ett lag får 3–4 utvisningar per match, och siffran svänger ungefär ±2 från match till match. Titta därför på kolumnen <b>Matcher</b>: med få matcher räcker några utvisningar hit eller dit för att flytta snittet mycket. Domare utan märkning ingår i SHL:s domartrupp 2026/27 (shl.se/domartruppen). Märkningen för övriga bygger på SHL:s och Hockeyallsvenskans domarlistor, kollade 18 december 2026. Utländska domare som lånats in till enstaka SHL-matcher står med sitt land.</p></section>`;
 
   // --- Lagen
@@ -386,11 +387,11 @@ function render() {
     {k: 'name', t: 'Lag', l: 1, f: r => esc(r.name)},
     {k: 'm', t: 'Matcher'},
     {k: 'upm', t: 'Laget utvisas per match', sh: 'Laget', f: r => `<b>${nf(r.upm, 2)}</b>`},
-    {k: 'opm', t: 'Motståndarna utvisas per match', sh: 'Motståndarna', f: r => nf(r.opm, 2)},
+    {k: 'opm', t: 'Motståndarna utvisas per match', sh: 'Motståndare', w: '4.5em', f: r => nf(r.opm, 2)},
     {k: 'net', t: 'Powerplay minus boxplay per match', sh: 'PP minus BP', fs: r => `<span class="${r.net > 0.05 ? 'pos' : r.net < -0.05 ? 'neg' : ''}">${r.net > 0.05 ? '+' : r.net < -0.05 ? '−' : '±'}${nf(Math.abs(r.net), 2)}</span>`, f: r => `<span class="${r.net > 0.05 ? 'pos' : r.net < -0.05 ? 'neg' : ''}">${r.net > 0.05 ? '+' : r.net < -0.05 ? '−' : '±'}${nf(Math.abs(r.net), 2)}</span><span class="lvl">${r.net > 0.05 ? 'fler powerplay' : r.net < -0.05 ? 'fler boxplay' : 'jämnt'}</span>`},
     {k: 'mpm', t: 'Utvisningsminuter per match', sh: 'Minuter', f: r => nf(r.mpm, 1)},
-    {k: 'psF', t: 'Straffar laget fått', sh: 'Fått straffar'},
-    {k: 'psO', t: 'Straffar laget orsakat', sh: 'Orsakat straffar'},
+    {k: 'psF', t: 'Straffar laget fått', sh: 'Fått straffar', w: '4.6em'},
+    {k: 'psO', t: 'Straffar laget orsakat', sh: 'Orsakat straffar', w: '4.6em'},
     {k: 'top', t: 'Lagets vanligaste utvisning', sh: 'Vanligast', nosort: 1, w: '8.6em', fs: r => esc(kort(r.top)), f: r => `${esc(r.top)}<span class="lvl">${r.topp} % av lagets</span>`}];
   const teamSec = `<section id="lagen"><h2>Lagen</h2>
     <p class="hint">Hur ofta varje lag utvisas, och hur ofta motståndarna utvisas mot dem (det blir lagets powerplay). Plus i näst sista kolumnen betyder att laget får fler powerplay än boxplay.</p>
@@ -402,7 +403,7 @@ function render() {
     return {...o, name: pName(o.pl), top: D.off[t[0]] || t[0], topn: t[1]}; });
   const pcols = [
     {k: 'name', t: 'Spelare', l: 1, f: o => `${esc(o.name)}<span class="sub2">${esc(tName(o.team))}</span>`},
-    {k: 'n', t: 'Utvisningar', f: o => `<b>${o.n}</b>`},
+    {k: 'n', t: 'Utvisningar', w: '5.4em', f: o => `<b>${o.n}</b>`},
     {k: 'min', t: 'Utvisningsminuter', sh: 'Minuter', mob: false},
     {k: 'top', t: 'Hans vanligaste', sh: 'Vanligast', nosort: 1, w: '8.6em', fs: o => esc(kort(o.top)), f: o => `${esc(o.top)}${o.n > 1 ? `<span class="lvl">${o.topn} av ${o.n}</span>` : ''}`}];
   const plSec = `<section id="spelarna"><h2>Vem tar mest${team ? ` i ${esc(tName(team))}` : ''}?</h2>
