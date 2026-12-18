@@ -139,6 +139,45 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px;display:flex;justify
 .plist .kind{font:700 11.5px/1 var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--night);background:var(--k);border-radius:999px;padding:4px 8px}
 .plist h3{font:600 19px/1.3 var(--serif);margin:0}
 .pempty{color:var(--sage)}
+
+/* Lugnare start (18 dec 2026) */
+.intro{padding:18px 0 22px}
+.intro h1{font:600 clamp(34px,6vw,48px)/1.05 var(--serif);margin:0 0 8px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.intro .beta{margin:0;font-size:11px;padding:4px 9px;position:relative;top:2px}
+.intro .tag{font:400 18px/1.45 var(--sans)!important;color:var(--sage)!important;margin:0!important}
+.mcards{gap:14px;margin:0 0 46px}
+.mc{padding:18px 20px 16px;border-left:0!important;box-shadow:inset 0 3px 0 var(--k)}
+.mc .k{color:var(--k)}
+.mc .t{font-size:24px;margin:10px 0 2px}
+.mc .when{color:var(--sage);font-size:15px;margin-bottom:14px}
+.mc .lbl{font-size:13px;color:var(--sage);margin:10px 0 5px}
+.bar .bl{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--sage);margin-bottom:5px}
+.bar .bl b{color:var(--cream);font-weight:600}
+.bar .bt{display:flex;gap:3px;height:8px}
+.bar .bt i{display:block;border-radius:4px;background:var(--c-hv);min-width:4px}
+.bar .bt i+i{background:var(--c-opp)}
+.mc .go{margin-top:16px}
+.mc .rd{margin:14px 0 0;font-size:15px;line-height:1.5;color:var(--cream)}
+.fin{max-width:46ch;line-height:1.55}
+.fin a{color:var(--sun);font-weight:600;text-decoration:none}
+#stamp{display:inline-block;margin-top:6px;font-size:13.5px}
+
+/* Utforska: block, två per rad i mobilen, fyra på dator */
+.cards{grid-template-columns:repeat(4,minmax(0,1fr))}
+.card{position:relative}
+@media (max-width:640px){.card{padding:13px 13px 12px}.card svg{width:30px;height:30px;margin-bottom:6px}.card h3{font-size:17px}.card .what{font-size:13px}}
+.card .soon{position:absolute;top:12px;right:12px;font:700 10.5px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--night);background:var(--sage);border-radius:999px;padding:4px 7px}
+div.card{cursor:default}div.card:hover{border-color:transparent;background:var(--raise)}
+@media (max-width:640px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Smala matchrader */
+.mcards{display:grid;grid-template-columns:1fr;gap:8px;margin:0 0 40px}
+.mrow{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 14px;background:var(--raise);border-radius:12px;padding:12px 16px;text-decoration:none;box-shadow:inset 4px 0 0 var(--k);border:1px solid transparent}
+.mrow:hover{border-color:var(--k)}
+.mrow .k{font:700 11.5px/1 var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--k);grid-row:1;grid-column:1/3}
+.mrow .t{font:600 18px/1.25 var(--serif);grid-column:1/3}
+.mrow .t b{color:var(--sun);font-weight:600}
+.mrow .t span{font:400 14px/1 var(--sans);color:var(--sage);margin-left:6px}
+.mrow .go{grid-row:1/3;grid-column:3;color:var(--sun);font-weight:600;font-size:14.5px;white-space:nowrap}
 </style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="cd0d06e6-f0ce-4983-b0c0-fe91c9c150b5"></script>
 <script src="meny.js" defer></script>
@@ -150,38 +189,17 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px;display:flex;justify
     <nav><a href="../?t=HV71">HV71-inlägg</a></nav>
   </header>
 
-  <div class="hero">
-    <span class="beta">Beta</span>
-    <h1>Håve-data</h1>
-    <p class="tag">HV71:s matcher i siffror: före, under och efter.</p>
-    <div class="phases">
-      <a class="ph" href="infor/"><b>Före matchen</b><span>Lagen sida vid sida, formen och målvakterna.</span></a>
-      <a class="ph" href="live/"><b>Under matchen</b><span>Skottkartan och siffrorna efter varje period.</span></a>
-      <a class="ph" href="live/"><b>Efter matchen</b><span>Vad som hände och vad det betydde.</span></a>
-    </div>
-    <p class="testline">Ett testprojekt. All data kommer från SHL:s egen matchstatistik. <a href="om/">Om projektet →</a></p>
-    <p class="stamp" id="stamp"></p>
+  <div class="intro">
+    <h1>Håve-data <span class="beta">Beta</span></h1>
+    <p class="tag">HV71:s matcher i siffror – före, under och efter.</p>
   </div>
 
   <a class="live" id="live" href="live/" hidden></a>
   <div class="mcards" id="mcards"></div>
 
-  <section id="inlagg">
-    <h2>Inläggen</h2>
-    <p class="lead">Till varje match skrivs inlägg automatiskt. Färgen visar vilken sort det är.</p>
-    <div class="kfilter" id="kfilter">
-      <button type="button" aria-pressed="true" data-k="">Alla</button>
-      <button type="button" aria-pressed="false" data-k="infor" style="--k:#5FD3F3">Inför</button>
-      <button type="button" aria-pressed="false" data-k="efter" style="--k:#FCD213">Efter</button>
-      <button type="button" aria-pressed="false" data-k="analys" style="--k:#4CC38A">Analys</button>
-    </div>
-    <ul class="plist" id="plist"><li class="pempty">Hämtar inläggen…</li></ul>
-    <button type="button" class="btn" id="pmore" hidden>Visa fler</button>
-  </section>
-
   <section>
     <h2>Utforska</h2>
-    <p class="lead">Allt gäller hela säsongen om du inte själv väljer färre matcher.</p>
+    
     <div class="cards">
       <a class="card" href="laget/">
         <svg viewBox="0 0 54 54" aria-hidden="true"><rect x="1" y="1" width="52" height="52" rx="13" fill="#1A3563"/><polyline points="10,38 19,30 27,33 35,20 44,15" fill="none" stroke="#FCD213" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><line x1="10" y1="43" x2="44" y2="43" stroke="#A9B6CC" stroke-width="1.5" opacity=".5"/></svg>
@@ -232,12 +250,32 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px;display:flex;justify
         <ul><li>Chansen för kvartsfinal, play in och Play Out</li><li>Alla lag sorterade på prognosen</li></ul>
         <span class="go">Till prognosen →</span>
       </a>
+      <div class="card" aria-disabled="true">
+        <span class="soon">Snart</span>
+        <svg viewBox="0 0 54 54" aria-hidden="true"><rect x="1" y="1" width="52" height="52" rx="13" fill="#1A3563"/><path d="M14 18h10l3 4h-13z" fill="none" stroke="#A9B6CC" stroke-width="2" stroke-linejoin="round"/><circle cx="30" cy="31" r="10" fill="none" stroke="#FCD213" stroke-width="3"/><path d="M20 26l-6-6" stroke="#FCD213" stroke-width="3" stroke-linecap="round"/><circle cx="30" cy="31" r="3" fill="#FCD213"/></svg>
+        <h3>Domare</h3>
+        <p class="what">Vem tar vad, och hur mycket?</p>
+      </div>
     </div>
   </section>
 
+  <section id="inlagg">
+    <h2>Inläggen</h2>
+    <p class="lead">Till varje match skrivs inlägg automatiskt. Färgen visar vilken sort det är.</p>
+    <div class="kfilter" id="kfilter">
+      <button type="button" aria-pressed="true" data-k="">Alla</button>
+      <button type="button" aria-pressed="false" data-k="infor" style="--k:#5FD3F3">Inför</button>
+      <button type="button" aria-pressed="false" data-k="efter" style="--k:#FCD213">Efter</button>
+      <button type="button" aria-pressed="false" data-k="analys" style="--k:#4CC38A">Analys</button>
+    </div>
+    <ul class="plist" id="plist"><li class="pempty">Hämtar inläggen…</li></ul>
+    <button type="button" class="btn" id="pmore" hidden>Visa fler</button>
+  </section>
+
+
   <footer>
     <div class="motto">Simplex et Constans</div>
-    <div>Data: SHL. Analys: egen. Inte officiell statistik.</div>
+    <div class="fin">Ett testprojekt. All data kommer från SHL:s egen matchstatistik, analysen är min egen. <a href="om/">Om projektet →</a><br><span id="stamp"></span></div>
   </footer>
 </div>
 <script>
@@ -257,22 +295,20 @@ let LIVE_ON = false;
 Promise.all([get('../data/hv71/stats.json'), get('../data/hv71/infor.json')]).then(([d, I]) => {
   if (!d || LIVE_ON) return;
   const cards = [];
+  const kort = iso => { const t = new Date(iso), q = t.toLocaleDateString('sv-SE', {timeZone: 'Europe/Stockholm'}).split('-');
+    return `${DAYS[new Date(+q[0], q[1] - 1, +q[2]).getDay()].slice(0, 3)} ${+q[2]} ${MONTHS[q[1] - 1].slice(0, 3)} ${hhmm(t)}`; };
+  if (I && Date.now() < new Date(I.iso).getTime()) {
+    const head = I.home ? `HV71–${esc(I.opp)}` : `${esc(I.opp)}–HV71`;
+    cards.push(`<a class="mrow" style="--k:${KINDS.infor[1]}" href="infor/"><span class="k">Nästa · ${kort(I.iso)}</span>
+      <span class="t">${head}</span><span class="go">Läs match-up ›</span></a>`);
+  }
   const g = d.hv.games[d.hv.games.length - 1];
   if (g) {
     const head = g.home ? `HV71–${esc(g.opp)}` : `${esc(g.opp)}–HV71`, sc = g.home ? `${g.gf}–${g.ga}` : `${g.ga}–${g.gf}`;
     const ot = /SL/.test(g.res) ? ' e. straffar' : /ÖT/.test(g.res) ? ' e. övertid' : '';
     const p = g.date.split('-');
-    cards.push(`<a class="mc" style="--k:${KINDS.efter[1]}" href="live/?match=${encodeURIComponent(g.uuid)}"><div class="k">Senaste matchen · ${+p[2]} ${MONTHS[p[1] - 1]}</div>
-      <div class="t">${head} <b>${sc}</b>${ot}</div>
-      <div class="s">Förväntade mål <b>${g.home ? nf(g.xgf) + '–' + nf(g.xga) : nf(g.xga) + '–' + nf(g.xgf)}</b> · skott på mål ${g.home ? g.sf + '–' + g.sa : g.sa + '–' + g.sf}</div>
-      <span class="go">Skottkartan och perioderna →</span></a>`);
-  }
-  if (I && Date.now() < new Date(I.iso).getTime()) {
-    const head = I.home ? `HV71–${esc(I.opp)}` : `${esc(I.opp)}–HV71`;
-    cards.unshift(`<a class="mc" style="--k:${KINDS.infor[1]}" href="infor/"><div class="k">Nästa match · ${dayTxt(I.iso)}</div>
-      <div class="t">${head}</div>
-      <div class="s">HV71 vinner i <b>${Math.round(I.p_win * 100)}\u00a0%</b> av fallen · förväntade mål ${I.home ? nf(I.xg[0]) + '–' + nf(I.xg[1]) : nf(I.xg[1]) + '–' + nf(I.xg[0])}</div>
-      <span class="go">Inför matchen →</span></a>`);
+    cards.push(`<a class="mrow" style="--k:${KINDS.efter[1]}" href="live/?match=${encodeURIComponent(g.uuid)}"><span class="k">Senaste · ${+p[2]} ${MONTHS[p[1] - 1].slice(0, 3)}</span>
+      <span class="t">${head} <b>${sc}</b>${ot ? `<span>${ot.trim()}</span>` : ''}</span><span class="go">Hela matchen ›</span></a>`);
   }
   $('mcards').innerHTML = cards.join('');
 });
