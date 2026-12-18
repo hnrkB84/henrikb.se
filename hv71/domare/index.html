@@ -353,7 +353,7 @@ function openRef(i, push = true) {
       ${team ? `<div class="tile"><div class="lbl">Motståndarna utvisas</div><div class="val">${nf(oppN / n, 2)}</div><div class="sub">gånger per match med honom</div></div>` : ''}
       <div class="tile"><div class="lbl">Hemmalaget / bortalaget utvisas</div><div class="val">${nf(h, 1)}<small> / ${nf(b, 1)}</small></div><div class="sub">gånger per match</div></div>
       ${team ? '' : `<div class="tile"><div class="lbl">Utvisningsminuter per match</div><div class="val">${nf(own.reduce((t, p) => t + p.min, 0) / n, 1)}</div><div class="sub">${own.reduce((t, p) => t + p.min, 0)} minuter totalt</div></div>`}
-      <div class="tile"><div class="lbl">Vanligast</div><div class="val" style="font-size:22px">${offItems[0] ? esc(offItems[0].t) : '–'}</div><div class="sub">${offItems[0] ? `${offItems[0].s} % av hans · ligan ${offItems[0].l} %` : ''}</div></div>
+      <div class="tile"><div class="lbl">Vanligast</div><div class="val" style="font-size:22px">${offItems[0] ? esc(offItems[0].t) : '–'}</div><div class="sub">${offItems[0] ? `${offItems[0].s} % av ${team ? esc(tName(team)) + ':s utvisningar med honom' : 'hans utvisningar'} · ${team ? esc(tName(team)) + ' med alla domare' : 'ligan'} ${offItems[0].l} %` : ''}</div></div>
     </div>
     <p class="note">${n < MIN_M ? `<b>För lite underlag:</b> bara ${n} matcher, kan vara ren slump.` : n < OK_M ? `<b>Osäkert:</b> ${n} matcher. Ta med en nypa salt, ${OK_M} matcher behövs för säkrare siffror.` : `<b>Tillräckligt underlag:</b> ${n} matcher.`}</p>
     <div class="cols" style="margin-top:8px">
