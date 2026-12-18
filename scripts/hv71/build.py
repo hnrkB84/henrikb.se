@@ -1388,6 +1388,13 @@ def main():
     except Exception as e:  # noqa: BLE001  (statistiken ska uppdateras även om inlägget strular)
         log('Inför-inlägget kunde inte skapas:', type(e).__name__, e)
 
+    # --- Domarsidan: data/hv71/domare.json ur hockeydata (bara i morgonkörningen hemma, där databasen finns)
+    try:
+        import referees
+        referees.run(ROOT, log)
+    except Exception as e:  # noqa: BLE001  (statistiken ska uppdateras även om domarsidan strular)
+        log('Domarsidan kunde inte byggas:', type(e).__name__, e)
+
     # skriv bara om något faktiskt ändrats (annars blir det en commit per körning i onödan)
     path = os.path.join(ROOT, CONFIG['out_file'])
     try:

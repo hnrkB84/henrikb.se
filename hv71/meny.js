@@ -13,6 +13,7 @@
     ['malvakter/', 'Målvakter', 'Räddningar och var i kassen'],
     ['skott/', 'Skotten', 'Skottkartan och zonerna'],
     ['prognos/', 'Prognos', 'Hur säsongen kan sluta'],
+    ['domare/', 'Domarna', 'Domarligan och utvisningarna'],
     ['xg/', 'xG-modellen', 'Så räknas chanserna'],
     ['om/', 'Om projektet', 'Källor och metoder']
   ];
