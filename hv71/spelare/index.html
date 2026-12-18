@@ -964,8 +964,7 @@ function secList(rows, idx) {
   const one = idx.length === 1;
   const cols = [
     {k: 'name', t: 'Spelare', l: 1, v: x => x.name, f: x => {
-      const ro = ROLES[x.pid];
-      return `<span class="lsn">${x.s.nr ? `<span class="nr">${x.s.nr}</span>` : ''}<b>${esc(x.name)}</b></span><span class="lsr">${esc((POSNAME[x.s.pos] || GRPNAME[x.s.grp]).replace(/^./, c => c.toUpperCase()))}${ro ? ' · ' + shortRole(ro) : ''}</span>`; }},
+      return `<span class="lsn">${x.s.nr ? `<span class="nr">${x.s.nr}</span>` : ''}<b>${esc(x.name)}</b></span><span class="lsr">${esc((POSNAME[x.s.pos] || GRPNAME[x.s.grp]).replace(/^./, c => c.toUpperCase()))}</span>`; }},
     {k: 'gp', t: 'M', title: 'Matcher', f: x => x.gp},
     {k: 'toipg', t: 'Istid', title: one ? 'Istid i matchen' : 'Istid per match', f: x => mmss(x.toipg)},
     {k: 'pts', t: 'P', title: 'Poäng', f: x => `<b>${x.pts}</b>`},
@@ -978,14 +977,11 @@ function secList(rows, idx) {
   const r = [...rows].sort((a, b) => { const A = val(a), B = val(b); const c = typeof A === 'string' ? A.localeCompare(B, 'sv') : A - B; return (LS.asc ? c : -c) || b.toipg - a.toipg; });
   const th = cols.map(c => `<th data-ls="${c.k}" class="${c.l ? 'l ' : ''}${c.k === LS.k ? 'on' + (LS.asc ? ' asc' : '') : ''}"${c.title ? ` title="${esc(c.title)}"` : ''}>${c.t}</th>`).join('');
   const tr = r.map(x => `<tr data-p="${esc(x.pid)}" tabindex="0" class="${x.ok ? '' : 'low'}">${cols.map(c => `<td class="${c.l ? 'l' : ''}">${c.f(x)}</td>`).join('')}<td class="go" aria-hidden="true">›</td></tr>`).join('');
-  const gk = GK.map(k => ({k, ...aggGk(k, new Set(idx))})).filter(a => a.gp > 0).sort((a, b) => b.toi - a.toi);
-  const gkRows = gk.map(a => `<tr data-gk="1"><td class="l"><span class="lsn">${a.k.nr ? `<span class="nr">${a.k.nr}</span>` : ''}<b>${esc(a.k.name)}</b></span><span class="lsr">Målvakt</span></td><td>${a.gp}</td><td>${a.sa}</td><td>${a.ga}</td><td>${a.sa ? nf(100 - 100 * a.ga / a.sa, 1) : '–'}</td><td><span class="${a.gsax > 0.5 ? 'pos' : a.gsax < -0.5 ? 'neg' : ''}">${a.gsax >= 0 ? '+' : '−'}${nf(Math.abs(a.gsax), 1)}</span></td></tr>`).join('');
   return `<section class="part" id="lista"><h2>Alla spelare</h2>
     <p class="hint">Tryck på en spelare för att se allt om honom: roll, istid och form över säsongen, chanser, tekningar och match för match. Tryck på en rubrik för att sortera.</p>
     <div class="tablewrap ltab"><table><thead><tr>${th}<th aria-hidden="true"></th></tr></thead><tbody>${tr}</tbody></table></div>
     <p class="note">Istid = ${one ? 'i matchen' : 'per match'}. Chanser = förväntade mål på hans egna skott. ± = mål för minus mål emot med honom på isen, 5 mot 5. Gråa: under ${CONFIG.minToi} minuters istid i urvalet.</p>
-    ${gkRows ? `<h3>Målvakterna</h3><div class="tablewrap ltab"><table><thead><tr><th class="l">Målvakt</th><th>M</th><th title="Skott på mål emot">Skott</th><th title="Insläppta">Mål</th><th>Rädd. %</th><th title="Räddade mål över förväntan (xG emot minus insläppta)">GSAx</th></tr></thead><tbody>${gkRows}</tbody></table></div>
-    <p class="note">GSAx = hur många fler mål än väntat målvakten räddat, utifrån skottens chans att bli mål. <a href="../malvakter/" style="color:var(--sun)">Allt om målvakterna →</a></p>` : ''}
+    <p class="note"><a href="../malvakter/" style="color:var(--sun)">Målvakterna har en egen sida →</a></p>
   </section>`;
 }
 
@@ -1403,18 +1399,18 @@ function openPlayer(pid, push = true) {
   const special = [se && se.pp >= 60 ? `powerplay ${mmss(se.pp)}` : '', se && se.sh >= 60 ? `boxplay ${mmss(se.sh)}` : ''].filter(Boolean);
   // Sammanfattning i ord
   const say = [];
-  if (ro) say.push(`Roll just nu: <b>${ro.label.toLowerCase()}</b>, räknat på istiden ${mmss(ro.toi)} per match de senaste ${ro.n} matcherna.${special.length ? ` Per match spelar han ${special.join(' och ')}.` : ''}`);
+  if (ro) say.push(`Istid de senaste ${ro.n} matcherna: <b>${mmss(ro.toi)}</b> per match.${special.length ? ` Per match spelar han ${special.join(' och ')}.` : ''}`);
   if (f && f.toiSig) say.push(`Istiden har ${f.toiSig > 0 ? 'ökat' : 'minskat'} tydligt: ${mmss(f.mR)} per match de senaste 5, mot ${mmss(f.mE)} innan.`);
   if (f) say.push(`Senaste 5 matcherna: ${f.recPts} ${f.recPts === 1 ? 'poäng' : 'poäng'} och skott värda ${nf(f.recIxg, 1)} mål.`);
   const gx = a.gx - cx;
-  if (a.ok && Math.abs(gx) >= 1.5) say.push(gx > 0 ? `Har gjort ${nf(gx, 1)} mål fler än chanserna säger. Det brukar jämna ut sig något.` : `Har gjort ${nf(-gx, 1)} mål färre än chanserna säger. Det brukar vända.`);
+  if (a.ok && Math.abs(gx) >= 1.5) say.push(`Har gjort ${nf(Math.abs(gx), 1)} mål ${gx > 0 ? 'fler' : 'färre'} än chanserna säger. Det kan vara avsluten, men också ${gx > 0 ? 'flyt' : 'otur'}.`);
   const logRows = [...s.log].reverse().map(r => { const gm = G[r[L.gi]], n = r[L.fow] + r[L.fol];
     return `<tr><td class="l"><a href="../live/?match=${encodeURIComponent(gm.uuid)}">${dShort(gm.date)} ${gm.home ? 'mot' : 'i'} ${esc(gm.opp)}</a><span class="lsr">${gm.home ? gm.gf : gm.ga}–${gm.home ? gm.ga : gm.gf} ${gm.res && gm.res[0] === 'V' ? 'vinst' : 'förlust'}</span></td><td>${mmss(r[L.toi])}</td><td>${r[L.g]}+${r[L.a1] + r[L.a2]}</td><td>${r[L.sog]}</td><td>${nf(r[L.ixg], 2)}</td><td>${r[L.gf5]}–${r[L.ga5]}</td>${a.fow + a.fol >= 30 ? `<td>${n ? `${r[L.fow]}/${n}` : '–'}</td>` : ''}</tr>`; }).join('');
   const tile = (lbl, val, sub, rk) => `<div class="tile"><div class="lbl">${lbl}</div><div class="val">${val}</div><div class="sub">${sub}</div>${rk ? `<span class="rank">plats ${rk.r} av ${rk.n} i SHL</span>` : ''}</div>`;
 
   $('pBox').innerHTML = `<button type="button" class="pback" id="pClose">← Alla spelare</button>
     <div class="phero"><div class="pnum">${s.nr || ''}</div><div><h2 id="pTitle">${esc(s.name)}</h2>
-      <div class="psub">${esc(pos)} · ${a.gp} matcher${ro ? ' · ' + esc(ro.label) : ''}</div></div></div>
+      <div class="psub">${esc(pos)} · ${a.gp} matcher</div></div></div>
     ${say.length ? `<p class="readit">${say.join(' ')}</p>` : ''}
     <div class="tiles small">
       ${tile('Istid per match', mmss(a.toi / a.gp), `SHL-snitt ${mmss(tp.toi.avg)}${special.length ? ' · ' + special.join(' · ') : ''}`)}
