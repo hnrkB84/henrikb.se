@@ -227,6 +227,7 @@ body.noscroll{overflow:hidden}
 .sortnote b{color:var(--cream)}
 </style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="cd0d06e6-f0ce-4983-b0c0-fe91c9c150b5"></script>
+<script src="../meny.js" defer></script>
 </head>
 <body>
 <div class="wrap">
@@ -781,6 +782,8 @@ const GK_COLS = [
 
 /* ---------- matchvy ---------- */
 function openMatch(i) {
+  // Matcherna har en egen sida sedan 18 dec 2026: allt om matchen samlat där
+  if (G[i]) { location.href = '../live/?match=' + encodeURIComponent(G[i].uuid); return; }
   const m = G[i], ev = EVG[i];
   const all = agg([i], 'all'), five = agg([i], '5v5');
   const lastT = Math.max(3600, ...ev.map(e => e[1]));
@@ -1052,7 +1055,7 @@ async function start() {
 
   $('matchView').addEventListener('click', e => { if (e.target.id === 'matchView') closeMatch(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('matchView').hidden) closeMatch(); });
-  if (openM) { const i = G.findIndex(g => g.uuid === openM); if (i >= 0) openMatch(i); }
+  if (openM) { const i = G.findIndex(g => g.uuid === openM); if (i >= 0) { location.replace('../live/?match=' + encodeURIComponent(openM)); return; } }
   let lw = window.innerWidth;
   window.addEventListener('resize', () => { if (Math.abs(window.innerWidth - lw) < 40) return; lw = window.innerWidth; drawTrend(selected()); });
 }
