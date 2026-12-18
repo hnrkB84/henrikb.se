@@ -119,10 +119,9 @@ footer{border-top:1px solid var(--line);padding:24px 0 60px;color:var(--sage);fo
   th.l,td.l{text-align:left}
   td.l{position:sticky;left:0;background:var(--raise);z-index:1;box-shadow:inset -1px 0 0 var(--line)}
   th[data-s]{cursor:pointer;user-select:none}
-  .views{position:sticky;top:0;z-index:5;background:var(--night);padding:10px 0;margin:0 0 18px;display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
-  .views::-webkit-scrollbar{display:none}
-  .views button{all:unset;cursor:pointer;flex:0 0 auto;padding:9px 14px;border-radius:999px;background:var(--raise);color:var(--sage);font-size:15px;font-weight:500}
-  .views button[aria-pressed="true"]{background:var(--orange);color:#111;font-weight:600}
+  .views{position:sticky;top:0;z-index:5;background:var(--night);padding:10px 0;margin:0 0 18px}
+  .views label{display:flex;align-items:center;gap:10px;font:600 15px/1 var(--sans);color:var(--sage)}
+  .views select{flex:1;max-width:420px;font:600 17px/1.2 var(--sans);color:var(--cream);background:var(--raise);border:1px solid var(--line);border-left:4px solid var(--orange);border-radius:10px;padding:11px 12px;min-height:46px;color-scheme:dark}
   .tiles.t5{grid-template-columns:repeat(5,minmax(0,1fr))}
   @media (max-width:720px){.tiles.t5{grid-template-columns:1fr 1fr}}
   .sortbar{display:flex;align-items:end;gap:8px;margin:0 0 10px;max-width:520px}
@@ -276,18 +275,18 @@ function table(key, cols, rows, attr = () => '', cls = () => '', limit = 0, cap 
   const [k, asc] = SORT[key], sc = cols.find(x => x.k === k) || cols[1];
   let sorted = sortRows(rows, key, cols); if (limit) sorted = sorted.slice(0, limit);
   const lbl = c => strip(c.s || c.t), txt = typeof (sc.v ? sc.v(rows[0] || {}) : (rows[0] || {})[sc.k]) === 'string';
-  const bar = `<div class="sortbar"><label>Sortera efter<select data-sort="${key}">${cols.filter(c => c.k !== 'go').map(c => `<option value="${c.k}"${c.k === sc.k ? ' selected' : ''}>${esc(lbl(c))}</option>`).join('')}</select></label>
+  const bar = `<div class="sortbar"><label>Sortera efter<select data-sort="${key}">${cols.filter(c => c.k !== 'go' && !c.nosort).map(c => `<option value="${c.k}"${c.k === sc.k ? ' selected' : ''}>${esc(lbl(c))}</option>`).join('')}</select></label>
     <button type="button" data-dir="${key}">${txt ? (asc ? 'A–Ö' : 'Ö–A') : (asc ? 'Minst först' : 'Flest först')}</button></div>`;
-  const th = cols.map(c => `<th data-s="${c.k}" data-t="${key}" class="${c.l ? 'l ' : ''}${c.k === sc.k ? 'on' : ''}">${c.t}${c.k === sc.k ? (asc ? ' ▴' : ' ▾') : ''}</th>`).join('');
+  const th = cols.map(c => `<th ${c.nosort ? '' : `data-s="${c.k}"`} data-t="${key}" class="${c.l ? 'l ' : ''}${c.k === sc.k ? 'on' : ''}">${c.t}${c.k === sc.k ? (asc ? ' ▴' : ' ▾') : ''}</th>`).join('');
   const tr = sorted.map(r => `<tr ${attr(r)} class="${cls(r)}">${cols.map(c => `<td class="${c.l ? 'l' : ''}">${c.f ? c.f(r) : r[c.k]}</td>`).join('')}</tr>`).join('');
   const nameCol = cols.find(c => c.l), mCol = cols.find(c => c.k === 'm');
   // Mobilen: namn + tre siffror. Matcher står under namnet. Den sorterade kolumnen syns alltid.
   let vc = cols.filter(c => !c.l && c.k !== 'go' && c !== mCol && c.mob !== false).slice(0, 3);
   if (sc !== mCol && sc !== nameCol && !vc.includes(sc)) vc = [...vc.slice(0, 2), sc];
   const sh = c => esc(c.sh || lbl(c)), cell = (c, r) => (c.fs || c.f) ? (c.fs || c.f)(r) : r[c.k];
-  const em = c => parseFloat(c.w || '4.4em');
+  const em = c => parseFloat(c.w || '3.6em');
   while (vc.reduce((t, c) => t + em(c), 0) > 13.5 && vc.length > 1) vc.splice(vc.findLastIndex(c => c !== sc), 1);   // lämna plats åt namnet
-  const gcols = `minmax(0,1fr) ${vc.map(c => c.w || '4.4em').join(' ')}`;   // samma bredd på alla rader
+  const gcols = `minmax(0,1fr) ${vc.map(c => c.w || '3.6em').join(' ')}`;   // samma bredd på alla rader
   const cards = (cap ? `<div class="lcap">${esc(cap)}</div>` : '') + `<div class="lhead" style="grid-template-columns:${gcols}"><span${sc === nameCol || sc === mCol ? ' class="on"' : ''}>${esc(lbl(nameCol))}</span>${vc.map(c => `<span${c === sc ? ' class="on"' : ''}>${sh(c)}</span>`).join('')}</div>`
     + sorted.map(r => `<div ${attr(r)} class="lrow ${cls(r)}" style="grid-template-columns:${gcols}">
     <span class="nm">${cell(nameCol, r)}${mCol ? `<span class="meta${sc === mCol ? ' on' : ''}">${r.m} ${r.m === 1 ? 'match' : 'matcher'}</span>` : ''}</span>
@@ -331,7 +330,7 @@ function render() {
 
   const oppCnt = team ? pens.filter(p => p.team !== team).length : 0;
   const hCnt = pens.filter(p => p.side === 0).length, bCnt = pens.length - hCnt;
-  const viewNav = `<nav class="views" aria-label="Välj lista">${VIEWS.map(([k, t]) => `<button type="button" data-view="${k}" aria-pressed="${k === VIEW}">${t}</button>`).join('')}</nav>`;
+  const viewNav = `<div class="views"><label>Visa<select id="vSel">${VIEWS.map(([k, t]) => `<option value="${k}"${k === VIEW ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>`;
   const tiles = `<section id="oversikt"><div class="tiles">
     ${team ? `<div class="tile"><div class="lbl">${esc(tName(team))} utvisas</div><div class="val">${nf(cnt / n, 2)}</div><div class="sub">gånger per match · ${cnt} totalt</div></div>
     <div class="tile"><div class="lbl">Motståndarna utvisas</div><div class="val">${nf(oppCnt / n, 2)}</div><div class="sub">gånger per match · ${oppCnt} totalt</div></div>`
@@ -392,7 +391,7 @@ function render() {
     {k: 'mpm', t: 'Utvisningsminuter per match', sh: 'Minuter', f: r => nf(r.mpm, 1)},
     {k: 'psF', t: 'Straffar laget fått', sh: 'Fått straffar'},
     {k: 'psO', t: 'Straffar laget orsakat', sh: 'Orsakat straffar'},
-    {k: 'top', t: 'Lagets vanligaste utvisning', sh: 'Vanligast', w: '8.6em', fs: r => esc(kort(r.top)), f: r => `${esc(r.top)}<span class="lvl">${r.topp} % av lagets</span>`}];
+    {k: 'top', t: 'Lagets vanligaste utvisning', sh: 'Vanligast', nosort: 1, w: '8.6em', fs: r => esc(kort(r.top)), f: r => `${esc(r.top)}<span class="lvl">${r.topp} % av lagets</span>`}];
   const teamSec = `<section id="lagen"><h2>Lagen</h2>
     <p class="hint">Hur ofta varje lag utvisas, och hur ofta motståndarna utvisas mot dem (det blir lagets powerplay). Plus i näst sista kolumnen betyder att laget får fler powerplay än boxplay.</p>
     ${table('team', tcols, tr, () => '', r => r.k === 'HV71' ? 'hv' : '', 0, 'Utvisningar per match · straffar räknas i antal')}</section>`;
@@ -405,7 +404,7 @@ function render() {
     {k: 'name', t: 'Spelare', l: 1, f: o => `${esc(o.name)}<span class="sub2">${esc(tName(o.team))}</span>`},
     {k: 'n', t: 'Utvisningar', f: o => `<b>${o.n}</b>`},
     {k: 'min', t: 'Utvisningsminuter', sh: 'Minuter', mob: false},
-    {k: 'top', t: 'Hans vanligaste', sh: 'Vanligast', w: '8.6em', fs: o => esc(kort(o.top)), f: o => `${esc(o.top)}${o.n > 1 ? `<span class="lvl">${o.topn} av ${o.n}</span>` : ''}`}];
+    {k: 'top', t: 'Hans vanligaste', sh: 'Vanligast', nosort: 1, w: '8.6em', fs: o => esc(kort(o.top)), f: o => `${esc(o.top)}${o.n > 1 ? `<span class="lvl">${o.topn} av ${o.n}</span>` : ''}`}];
   const plSec = `<section id="spelarna"><h2>Vem tar mest${team ? ` i ${esc(tName(team))}` : ''}?</h2>
     <p class="hint">${team ? 'Lagets' : 'Ligans'} 15 spelare som ligger överst med vald sortering. Välj ett lag i filtret för att se bara det laget.</p>
     ${table('pl', pcols, pl, () => '', o => o.team === 'HV71' && !team ? 'hv' : '', 15)}</section>`;
@@ -428,9 +427,9 @@ function render() {
     </div></section>`;
 
   const y = window.scrollY;
-  $('main').innerHTML = viewNav + tiles + refSec + teamSec + plSec + typeSec + daySec;
+  $('main').innerHTML = viewNav + (VIEW === 'ligan' ? tiles : '') + refSec + teamSec + plSec + typeSec + daySec;
   $('main').querySelectorAll('main > section[id]').forEach(sec => { if (sec.id !== 'oversikt') sec.hidden = sec.id !== VIEW; });
-  $('main').querySelectorAll('[data-view]').forEach(b => b.onclick = () => { VIEW = b.dataset.view; render(); });
+  $('vSel').onchange = () => { VIEW = $('vSel').value; render(); };
   wireSort($('main'), render);
   window.scrollTo(0, y);   // behåll platsen på sidan när man sorterar eller byter lista
 }
