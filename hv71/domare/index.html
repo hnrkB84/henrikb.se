@@ -77,7 +77,7 @@ footer{border-top:1px solid var(--line);padding:24px 0 60px;color:var(--sage);fo
   .showing b{color:var(--orange);font-weight:600}
   .tag{display:block;font-size:12.5px;color:var(--sage)}
   .tag.ha{color:#C9C9C9}
-  .frow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+  .frow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
   .frow label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--sage)}
   .frow select{font:500 15px/1.2 var(--sans);color:var(--cream);background:var(--raise2);border:1px solid var(--line);border-radius:10px;padding:10px 10px;color-scheme:dark;min-height:44px}
   .fstat{margin:10px 0 0;font-size:14px;color:var(--sage)}
@@ -92,6 +92,7 @@ footer{border-top:1px solid var(--line);padding:24px 0 60px;color:var(--sage);fo
       <label>Lag<select id="fTeam"></select></label>
       <label>Plats<select id="fPlace"><option value="all">Hemma och borta</option><option value="h">Laget hemma</option><option value="b">Laget borta</option></select></label>
       <label>Veckodag<select id="fDay"></select></label>
+      <label>Utvisning<select id="fOff"></select></label>
       <label>Period<select id="fPer"><option value="all">Alla perioder</option><option value="1">Period 1</option><option value="2">Period 2</option><option value="3">Period 3</option><option value="4">Övertid</option></select></label>
     </div>
     <p class="showing" id="showing"></p>
@@ -118,6 +119,28 @@ footer{border-top:1px solid var(--line);padding:24px 0 60px;color:var(--sage);fo
   th.l,td.l{text-align:left}
   td.l{position:sticky;left:0;background:var(--raise);z-index:1;box-shadow:inset -1px 0 0 var(--line)}
   th[data-s]{cursor:pointer;user-select:none}
+  .sortbar{display:flex;align-items:end;gap:8px;margin:0 0 10px;max-width:520px}
+  .sortbar label{display:flex;flex:1;flex-direction:column;gap:3px;font-size:13px;color:var(--sage)}
+  .sortbar select{width:100%}
+  .sortbar select,.sortbar button{font:500 15px/1.2 var(--sans);color:var(--cream);background:var(--raise2);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:42px;color-scheme:dark}
+  .sortbar button{cursor:pointer;white-space:nowrap}
+  .cards{display:none;flex-direction:column;background:var(--raise);border-radius:12px;border-top:4px solid transparent;border-image:repeating-linear-gradient(90deg,#F5F5F5 0 10px,#111 10px 20px) 4}
+  .lcap{padding:9px 12px 0;font-size:12.5px;color:var(--sage)}
+  .lhead,.lrow{display:grid;gap:10px;align-items:center;padding:9px 12px}
+  .lhead{font-size:12px;color:var(--sage);font-weight:600;border-bottom:1px solid var(--line);align-items:end;line-height:1.2}
+  .lhead span:not(:first-child){text-align:right}
+  .lhead .on{color:var(--orange)}
+  .lrow{border-bottom:1px solid var(--line)}
+  .lrow:last-child{border-bottom:0}
+  .lrow.hv{background:#2A2414}
+  .lrow[data-r]{cursor:pointer}
+  .lrow .nm{font-weight:500;font-size:15px;line-height:1.25;overflow:hidden;text-overflow:ellipsis}
+  .lrow .nm .sub2,.lrow .meta{display:block;font-size:12px;color:var(--sage);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lrow .meta.on{color:var(--orange)}
+  .lrow .v{text-align:right;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .lrow .v.on{font-weight:700;color:var(--cream)}
+  .lrow .v .lvl{display:none}
+  @media (max-width:720px){.tablewrap.sortable{display:none}.cards{display:flex}}
   th.on{color:var(--orange)}
   tr:last-child td{border-bottom:0}
   tr[data-r]{cursor:pointer}
@@ -184,9 +207,11 @@ const tag = i => SHL_TRUPP.includes(D.refs[i]) ? ''
   : UTLAND[D.refs[i]] ? `<span class="tag ha">Utländsk domare, ${UTLAND[D.refs[i]]}</span>`
   : HA_TRUPP.includes(D.refs[i]) ? '<span class="tag ha">Inte i SHL:s domartrupp · dömer i Hockeyallsvenskan</span>'
   : `<span class="tag">Inte i SHL:s domartrupp 2026/27 · senast i SHL ${sName(LAST[i])}</span>`;
+const tagS = i => SHL_TRUPP.includes(D.refs[i]) ? '' : UTLAND[D.refs[i]] ? `Utländsk · ${UTLAND[D.refs[i]]}` : HA_TRUPP.includes(D.refs[i]) ? 'Hockeyallsvenskan' : `Senast i SHL ${sName(LAST[i])}`;
 const sName = y => `${y}/${String(y + 1).slice(2)}`;
-const F = {season: 'all', ref: 'all', team: 'all', place: 'all', day: 'all', per: 'all'};
-const SORT = {ref: ['upm', false], team: ['upm', false]};
+const F = {season: 'all', ref: 'all', team: 'all', place: 'all', day: 'all', per: 'all', off: 'all'};
+const SORT = {ref: ['upm', false], team: ['upm', false], pl: ['n', false], rt: ['m', false]};
+const strip = h => String(h).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
 let D = null, G = [], P = [];
 
 // SHL-matchens dag: datum som i spelschemat
@@ -207,8 +232,10 @@ function setup() {
   $('fTeam').innerHTML = opt('all', 'Alla lag') + Object.entries(D.teams).sort((a, b) => a[1].localeCompare(b[1], 'sv')).map(([k, n]) => opt(k, n)).join('');
   const days = [...new Set(D.games.map(g => wd(g[0])))].sort((a, b) => (a || 7) - (b || 7));
   $('fDay').innerHTML = opt('all', 'Alla dagar') + days.map(d => opt(d, DAYS[d][0].toUpperCase() + DAYS[d].slice(1))).join('');
-  ['fSeason', 'fRef', 'fTeam', 'fPlace', 'fDay', 'fPer'].forEach(id => $(id).onchange = () => {
-    F.season = $('fSeason').value; F.ref = $('fRef').value; F.team = $('fTeam').value; F.place = $('fPlace').value; F.day = $('fDay').value; F.per = $('fPer').value;
+  const cnt = {}; D.pens.forEach(p => { if (p[3] !== 'P-SHOT') cnt[p[3]] = (cnt[p[3]] || 0) + 1; });
+  $('fOff').innerHTML = opt('all', 'Alla utvisningar') + Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(([k]) => opt(k, D.off[k] || k)).join('');
+  ['fSeason', 'fRef', 'fTeam', 'fPlace', 'fDay', 'fPer', 'fOff'].forEach(id => $(id).onchange = () => {
+    F.off = $('fOff').value; F.season = $('fSeason').value; F.ref = $('fRef').value; F.team = $('fTeam').value; F.place = $('fPlace').value; F.day = $('fDay').value; F.per = $('fPer').value;
     render();
   });
 }
@@ -221,7 +248,7 @@ function filtered(f = F) {
       && (f.day === 'all' || g.d === +f.day)
       && (f.team === 'all' || (f.place === 'h' ? g.h === f.team : f.place === 'b' ? g.b === f.team : (g.h === f.team || g.b === f.team))));
   const set = new Set(games.map(g => g.i));
-  const pens = D.pens.filter(p => set.has(p[0]) && p[3] !== 'P-SHOT' && (f.per === 'all' || (+f.per === 4 ? p[5] >= 4 : p[5] === +f.per)))
+  const pens = D.pens.filter(p => set.has(p[0]) && p[3] !== 'P-SHOT' && (f.off === 'all' || p[3] === f.off) && (f.per === 'all' || (+f.per === 4 ? p[5] >= 4 : p[5] === +f.per)))
     .map(p => { const g = D.games[p[0]]; return {g: p[0], side: p[1], team: p[1] ? g[3] : g[2], pl: p[2], off: p[3], min: p[4], per: p[5], t: p[6]}; });
   return {games, pens};
 }
@@ -231,11 +258,32 @@ function sortRows(rows, key, cols) {
   const v = r => c.v ? c.v(r) : r[c.k];
   return [...rows].sort((a, b) => { const A = v(a), B = v(b); const d = typeof A === 'string' ? A.localeCompare(B, 'sv') : A - B; return asc ? d : -d; });
 }
-function table(key, cols, rows, rowAttr = () => '') {
-  const [k, asc] = SORT[key];
-  const th = cols.map(c => `<th data-s="${c.k}" data-t="${key}" class="${c.l ? 'l ' : ''}${c.k === k ? 'on' : ''}"${c.title ? ` title="${esc(c.title)}"` : ''}>${c.t}${c.k === k ? (asc ? ' ▴' : ' ▾') : ''}</th>`).join('');
-  const tr = sortRows(rows, key, cols).map(r => `<tr ${rowAttr(r)}>${cols.map(c => `<td class="${c.l ? 'l' : ''}">${c.f ? c.f(r) : r[c.k]}</td>`).join('')}</tr>`).join('');
-  return `<div class="tablewrap"><table><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table></div>`;
+function table(key, cols, rows, attr = () => '', cls = () => '', limit = 0, cap = '') {
+  const [k, asc] = SORT[key], sc = cols.find(x => x.k === k) || cols[1];
+  let sorted = sortRows(rows, key, cols); if (limit) sorted = sorted.slice(0, limit);
+  const lbl = c => strip(c.s || c.t), txt = typeof (sc.v ? sc.v(rows[0] || {}) : (rows[0] || {})[sc.k]) === 'string';
+  const bar = `<div class="sortbar"><label>Sortera efter<select data-sort="${key}">${cols.filter(c => c.k !== 'go').map(c => `<option value="${c.k}"${c.k === sc.k ? ' selected' : ''}>${esc(lbl(c))}</option>`).join('')}</select></label>
+    <button type="button" data-dir="${key}">${txt ? (asc ? 'A–Ö' : 'Ö–A') : (asc ? 'Minst först' : 'Flest först')}</button></div>`;
+  const th = cols.map(c => `<th data-s="${c.k}" data-t="${key}" class="${c.l ? 'l ' : ''}${c.k === sc.k ? 'on' : ''}">${c.t}${c.k === sc.k ? (asc ? ' ▴' : ' ▾') : ''}</th>`).join('');
+  const tr = sorted.map(r => `<tr ${attr(r)} class="${cls(r)}">${cols.map(c => `<td class="${c.l ? 'l' : ''}">${c.f ? c.f(r) : r[c.k]}</td>`).join('')}</tr>`).join('');
+  const nameCol = cols.find(c => c.l), mCol = cols.find(c => c.k === 'm');
+  // Mobilen: namn + tre siffror. Matcher står under namnet. Den sorterade kolumnen syns alltid.
+  let vc = cols.filter(c => !c.l && c.k !== 'go' && c !== mCol).slice(0, 3);
+  if (sc !== mCol && sc !== nameCol && !vc.includes(sc)) vc = [...vc.slice(0, 2), sc];
+  const sh = c => esc(c.sh || lbl(c)), cell = (c, r) => (c.fs || c.f) ? (c.fs || c.f)(r) : r[c.k];
+  const gcols = `minmax(0,1fr) repeat(${vc.length},minmax(3.4em,auto))`;
+  const cards = (cap ? `<div class="lcap">${esc(cap)}</div>` : '') + `<div class="lhead" style="grid-template-columns:${gcols}"><span${sc === nameCol || sc === mCol ? ' class="on"' : ''}>${esc(lbl(nameCol))}</span>${vc.map(c => `<span${c === sc ? ' class="on"' : ''}>${sh(c)}</span>`).join('')}</div>`
+    + sorted.map(r => `<div ${attr(r)} class="lrow ${cls(r)}" style="grid-template-columns:${gcols}">
+    <span class="nm">${cell(nameCol, r)}${mCol ? `<span class="meta${sc === mCol ? ' on' : ''}">${r.m} ${r.m === 1 ? 'match' : 'matcher'}</span>` : ''}</span>
+    ${vc.map(c => `<span class="v${c === sc ? ' on' : ''}">${cell(c, r)}</span>`).join('')}</div>`).join('');
+  return `${bar}<div class="tablewrap sortable"><table><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table></div><div class="cards">${cards}</div>`;
+}
+function wireSort(root, redraw) {
+  root.querySelectorAll('th[data-s]').forEach(th => th.onclick = () => { const k = th.dataset.s, t = th.dataset.t; if (k === 'go') return;
+    SORT[t] = [k, SORT[t][0] === k ? !SORT[t][1] : k === 'name']; redraw(); });
+  root.querySelectorAll('select[data-sort]').forEach(sel => sel.onchange = () => { SORT[sel.dataset.sort] = [sel.value, sel.value === 'name']; redraw(); });
+  root.querySelectorAll('button[data-dir]').forEach(b => b.onclick = () => { const t = b.dataset.dir; SORT[t] = [SORT[t][0], !SORT[t][1]]; redraw(); });
+  root.querySelectorAll('[data-r]').forEach(el => { el.onclick = () => openRef(+el.dataset.r); el.onkeydown = e => { if (e.key === 'Enter') openRef(+el.dataset.r); }; });
 }
 const bars = (items, total, fmt) => { const max = Math.max(1, ...items.map(x => x.v));
   return `<div class="bars">${items.map(x => `<div class="br"><span>${esc(x.t)}</span><span class="t"><i style="width:${(100 * x.v / max).toFixed(1)}%"></i></span><span class="n">${fmt(x)}</span></div>`).join('')}</div>`; };
@@ -251,9 +299,10 @@ function render() {
   $('showing').innerHTML = F.season === 'all' && ss.length > 1
     ? `Visar: <b>alla ${ss.length} säsonger</b>, ${sName(ss[ss.length - 1])}–${sName(ss[0])}`
     : `Visar: <b>säsong ${sName(+F.season || ss[0])}</b>`;
+  if (F.off !== 'all') $('showing').innerHTML += ` · bara <b>${esc(D.off[F.off] || F.off)}</b>`;
   $('fstat').innerHTML = `<b>${n} matcher</b> i urvalet${desc.length ? ' · ' + esc(desc.join(' · ')) + '<button type="button" id="fReset">Visa allt</button>' : ''}`;
   $('fstat').innerHTML += `<span class="sub2">Varje säsong räknar grundserie, SM-slutspel och kval (Play Out). ${F.season === 'all' ? 'Alla säsonger visas från början, det ger mest data. Välj en säsong i filtret Säsong för att se bara den.' : `Välj “Alla ${ss.length} säsonger” i filtret Säsong för att se allt.`}</span>`;
-  if ($('fReset')) $('fReset').onclick = () => { Object.assign(F, {season: $('fSeason').options[0].value, ref: 'all', team: 'all', place: 'all', day: 'all', per: 'all'}); ['fRef', 'fTeam', 'fPlace', 'fDay', 'fPer'].forEach(id => $(id).value = 'all'); $('fSeason').value = F.season; render(); };
+  if ($('fReset')) $('fReset').onclick = () => { Object.assign(F, {season: $('fSeason').options[0].value, ref: 'all', team: 'all', place: 'all', day: 'all', per: 'all', off: 'all'}); ['fRef', 'fTeam', 'fPlace', 'fDay', 'fPer', 'fOff'].forEach(id => $(id).value = 'all'); $('fSeason').value = F.season; render(); };
   if (!n) { $('main').innerHTML = '<p class="hint">Inga matcher med det urvalet. Prova att ta bort ett filter.</p>'; return; }
 
   // Utvisningar "för laget" = lagets egna, när ett lag är valt
@@ -286,23 +335,23 @@ function render() {
   }).filter(r => r && (F.ref === 'all' || F.ref === 'shl' || F.ref === 'other' ? (F.ref === 'all' || grp(r.i) === F.ref) : true));
   const base = team ? cnt / n : leagueUpm, T = team ? esc(tName(team)) : '';
   const rcols = [
-    {k: 'name', t: 'Domare', l: 1, f: r => `${esc(r.name)}${tag(r.i)}`},
+    {k: 'name', t: 'Domare', l: 1, f: r => `${esc(r.name)}${tag(r.i)}`, fs: r => esc(r.name) + (tagS(r.i) ? `<span class="meta">${esc(tagS(r.i))}</span>` : '')},
     {k: 'm', t: 'Matcher'},
     ...(team ? [
-      {k: 'upm', t: `${T} utvisas per match`, f: r => `<b>${nf(r.upm, 2)}</b>`},
-      {k: 'opm', t: 'Motståndarna utvisas per match', f: r => nf(r.opm, 2)},
-      {k: 'x', t: `Skillnad: ${T} mot motståndarna`, f: r => more(r.x, `fler än motst.`, `färre än motst.`)}]
+      {k: 'upm', t: `${T} utvisas per match`, sh: T, f: r => `<b>${nf(r.upm, 2)}</b>`},
+      {k: 'opm', t: 'Motståndarna utvisas per match', sh: 'Motståndarna', f: r => nf(r.opm, 2)},
+      {k: 'x', t: `Skillnad: ${T} mot motståndarna`, sh: 'Skillnad', f: r => more(r.x, `fler än motst.`, `färre än motst.`), fs: r => sign(r.x)}]
     : [
-      {k: 'upm', t: 'Utvisningar per match, båda lagen', f: r => `<b>${nf(r.upm, 2)}</b>`},
-      {k: 'h', t: 'Hemmalaget utvisas per match', f: r => nf(r.h, 2)},
-      {k: 'b', t: 'Bortalaget utvisas per match', f: r => nf(r.b, 2)}]),
-    {k: 'd', t: team ? `Jämfört med ${T}:s vanliga snitt (${nf(base, 2)})` : `Jämfört med ligans snitt (${nf(base, 2)})`, f: r => more(r.d, team ? 'fler än vanligt' : 'fler än snittet', team ? 'färre än vanligt' : 'färre än snittet', 'som vanligt')},
+      {k: 'upm', t: 'Utvisningar per match, båda lagen', sh: 'Båda lagen', f: r => `<b>${nf(r.upm, 2)}</b>`},
+      {k: 'h', t: 'Hemmalaget utvisas per match', sh: 'Hemma', f: r => nf(r.h, 2)},
+      {k: 'b', t: 'Bortalaget utvisas per match', sh: 'Borta', f: r => nf(r.b, 2)}]),
+    {k: 'd', t: team ? `Jämfört med ${T}:s vanliga snitt (${nf(base, 2)})` : `Jämfört med ligans snitt (${nf(base, 2)})`, sh: `Mot snittet ${nf(base, 2)}`, f: r => more(r.d, team ? 'fler än vanligt' : 'fler än snittet', team ? 'färre än vanligt' : 'färre än snittet', 'som vanligt'), fs: r => sign(r.d)},
     {k: 'go', t: '', v: r => 0, f: () => '<span aria-hidden="true">›</span>'}];
   const ex = team ? [...rr].sort((a, b) => b.m - a.m)[0] : null;   // exemplet: domaren med flest matcher
   const refSec = `<section id="ligan"><h2>Domarligan</h2>
     <p class="hint">${team ? `Hur ofta ${T} utvisas med varje domare, och hur ofta motståndarna utvisas i samma matcher.` : 'Hur många utvisningar varje huvuddomare delar ut per match. Två domare dömer varje match, så varje match räknas för båda.'} Tryck på en domare för allt om honom.</p>
     ${ex ? `<p class="read">Så läser du tabellen: med <b>${esc(ex.name)}</b> som domare har ${T} utvisats <b>${nf(ex.upm, 2)}</b> gånger per match och motståndarna <b>${nf(ex.opm, 2)}</b> (${ex.m} ${ex.m === 1 ? 'match' : 'matcher'}). ${T} utvisas i vanliga fall ${nf(base, 2)} gånger per match.</p>` : ''}
-    ${table('ref', rcols, rr, r => `data-r="${r.i}" tabindex="0"`)}
+    ${table('ref', rcols, rr, r => `data-r="${r.i}" tabindex="0"`, () => '', 0, team ? `${T}:s och motståndarnas utvisningar per match` : 'Utvisningar per match')}
     <p class="note">Ett lag får 3–4 utvisningar per match, och siffran svänger ungefär ±2 från match till match. Titta därför på kolumnen <b>Matcher</b>: med få matcher räcker några utvisningar hit eller dit för att flytta snittet mycket. Domare utan märkning ingår i SHL:s domartrupp 2026/27 (shl.se/domartruppen). Märkningen för övriga bygger på SHL:s och Hockeyallsvenskans domarlistor, kollade 18 december 2026. Utländska domare som lånats in till enstaka SHL-matcher står med sitt land.</p></section>`;
 
   // --- Lagen
@@ -310,28 +359,34 @@ function render() {
     const gs = games.filter(g => g.h === k || g.b === k); if (!gs.length) return null;
     const set = new Set(gs.map(g => g.i)), ps = pens.filter(p => set.has(p.g));
     const mine = ps.filter(p => p.team === k), opp = ps.filter(p => p.team !== k);
-    return {k, name: tName(k), m: gs.length, upm: mine.length / gs.length, opm: opp.length / gs.length, mpm: mine.reduce((t, p) => t + p.min, 0) / gs.length, net: (opp.length - mine.length) / gs.length};
+    const oc = {}; mine.forEach(p => oc[p.off] = (oc[p.off] || 0) + 1); const top = Object.entries(oc).sort((a, b) => b[1] - a[1])[0];
+    return {k, name: tName(k), m: gs.length, upm: mine.length / gs.length, opm: opp.length / gs.length, mpm: mine.reduce((t, p) => t + p.min, 0) / gs.length, net: (opp.length - mine.length) / gs.length,
+      top: top ? D.off[top[0]] || top[0] : '–', topp: top ? Math.round(100 * top[1] / mine.length) : 0};
   }).filter(Boolean);
   const tcols = [
     {k: 'name', t: 'Lag', l: 1, f: r => esc(r.name)},
     {k: 'm', t: 'Matcher'},
-    {k: 'upm', t: 'Laget utvisas per match', f: r => `<b>${nf(r.upm, 2)}</b>`},
-    {k: 'opm', t: 'Motståndarna utvisas per match', f: r => nf(r.opm, 2)},
-    {k: 'net', t: 'Powerplay minus boxplay per match', f: r => `<span class="${r.net > 0.05 ? 'pos' : r.net < -0.05 ? 'neg' : ''}">${r.net > 0.05 ? '+' : r.net < -0.05 ? '−' : '±'}${nf(Math.abs(r.net), 2)}</span><span class="lvl">${r.net > 0.05 ? 'fler powerplay' : r.net < -0.05 ? 'fler boxplay' : 'jämnt'}</span>`},
-    {k: 'mpm', t: 'Utvisningsminuter per match', f: r => nf(r.mpm, 1)}];
+    {k: 'upm', t: 'Laget utvisas per match', sh: 'Laget', f: r => `<b>${nf(r.upm, 2)}</b>`},
+    {k: 'opm', t: 'Motståndarna utvisas per match', sh: 'Motståndarna', f: r => nf(r.opm, 2)},
+    {k: 'net', t: 'Powerplay minus boxplay per match', sh: 'PP minus BP', fs: r => `<span class="${r.net > 0.05 ? 'pos' : r.net < -0.05 ? 'neg' : ''}">${r.net > 0.05 ? '+' : r.net < -0.05 ? '−' : '±'}${nf(Math.abs(r.net), 2)}</span>`, f: r => `<span class="${r.net > 0.05 ? 'pos' : r.net < -0.05 ? 'neg' : ''}">${r.net > 0.05 ? '+' : r.net < -0.05 ? '−' : '±'}${nf(Math.abs(r.net), 2)}</span><span class="lvl">${r.net > 0.05 ? 'fler powerplay' : r.net < -0.05 ? 'fler boxplay' : 'jämnt'}</span>`},
+    {k: 'mpm', t: 'Utvisningsminuter per match', sh: 'Minuter', f: r => nf(r.mpm, 1)},
+    {k: 'top', t: 'Lagets vanligaste utvisning', sh: 'Vanligast', fs: r => esc(r.top), f: r => `${esc(r.top)}<span class="lvl">${r.topp} % av lagets</span>`}];
   const teamSec = `<section id="lagen"><h2>Lagen</h2>
     <p class="hint">Hur ofta varje lag utvisas, och hur ofta motståndarna utvisas mot dem (det blir lagets powerplay). Plus i näst sista kolumnen betyder att laget får fler powerplay än boxplay.</p>
-    ${table('team', tcols, tr, r => r.k === 'HV71' ? 'class="hv"' : '')}</section>`;
+    ${table('team', tcols, tr, () => '', r => r.k === 'HV71' ? 'hv' : '', 0, 'Utvisningar per match')}</section>`;
 
   // --- Vem tar mest
   const byP = {}; own.forEach(p => { const k = p.pl + '|' + p.team; const o = byP[k] || (byP[k] = {pl: p.pl, team: p.team, n: 0, min: 0, offs: {}}); o.n++; o.min += p.min; o.offs[p.off] = (o.offs[p.off] || 0) + 1; });
-  const pl = Object.values(byP).sort((a, b) => b.n - a.n || b.min - a.min).slice(0, 15);
+  const pl = Object.values(byP).map(o => { const t = Object.entries(o.offs).sort((a, b) => b[1] - a[1])[0];
+    return {...o, name: pName(o.pl), top: D.off[t[0]] || t[0], topn: t[1]}; });
+  const pcols = [
+    {k: 'name', t: 'Spelare', l: 1, f: o => `${esc(o.name)}<span class="sub2">${esc(tName(o.team))}</span>`},
+    {k: 'n', t: 'Utvisningar', f: o => `<b>${o.n}</b>`},
+    {k: 'min', t: 'Utvisningsminuter', sh: 'Minuter'},
+    {k: 'top', t: 'Hans vanligaste', fs: o => esc(o.top), f: o => `${esc(o.top)}${o.n > 1 ? `<span class="lvl">${o.topn} av ${o.n}</span>` : ''}`}];
   const plSec = `<section id="spelarna"><h2>Vem tar mest${team ? ` i ${esc(tName(team))}` : ''}?</h2>
-    <p class="hint">${team ? 'Lagets' : 'Ligans'} spelare med flest utvisningar i urvalet. Välj ett lag i filtret för att se bara det laget.</p>
-    <div class="tablewrap"><table><thead><tr><th class="l">Spelare</th><th>Utv.</th><th>Min</th><th class="l">Vanligast</th></tr></thead><tbody>
-    ${pl.map(o => { const t = Object.entries(o.offs).sort((a, b) => b[1] - a[1])[0];
-      return `<tr${o.team === 'HV71' && !team ? ' class="hv"' : ''}><td class="l">${esc(pName(o.pl))}<span class="sub2">${esc(tName(o.team))}</span></td><td><b>${o.n}</b></td><td>${o.min}</td><td class="l wrap">${esc(D.off[t[0]])}${o.n > 1 ? ` <span class="sub2">${t[1]} av ${o.n}</span>` : ''}</td></tr>`; }).join('')}
-    </tbody></table></div></section>`;
+    <p class="hint">${team ? 'Lagets' : 'Ligans'} 15 spelare som ligger överst med vald sortering. Välj ett lag i filtret för att se bara det laget.</p>
+    ${table('pl', pcols, pl, () => '', o => o.team === 'HV71' && !team ? 'hv' : '', 15)}</section>`;
 
   // --- Utvisningstyper
   const shown = offs.slice(0, 12), rest = offs.slice(12).reduce((t, x) => t + x[1], 0);
@@ -351,9 +406,7 @@ function render() {
     </div></section>`;
 
   $('main').innerHTML = tiles + refSec + teamSec + plSec + typeSec + daySec;
-  $('main').querySelectorAll('th[data-s]').forEach(th => th.onclick = () => { const k = th.dataset.s, t = th.dataset.t; if (k === 'go') return;
-    SORT[t] = [k, SORT[t][0] === k ? !SORT[t][1] : k === 'name']; render(); });
-  $('main').querySelectorAll('tr[data-r]').forEach(tr => { tr.onclick = () => openRef(+tr.dataset.r); tr.onkeydown = e => { if (e.key === 'Enter') openRef(+tr.dataset.r); }; });
+  wireSort($('main'), render);
 }
 
 /* ---------- En domares egen sida ---------- */
@@ -374,6 +427,13 @@ function openRef(i, push = true) {
     const set = new Set(gs.map(g => g.i)), c = pens.filter(p => set.has(p.g) && p.team === k).length;
     const ga = all.games.filter(g => g.h === k || g.b === k), sa = new Set(ga.map(g => g.i)), ca = all.pens.filter(p => sa.has(p.g) && p.team === k).length;
     return {k, m: gs.length, c, v: c / gs.length, a: ca / Math.max(1, ga.length)}; }).filter(Boolean).sort((a, b) => b.m - a.m || (b.v - b.a) - (a.v - a.a));
+  tRows.forEach(r => { r.name = tName(r.k); r.d = r.v - r.a; });
+  const rtcols = [
+    {k: 'name', t: 'Lag', l: 1, f: r => esc(r.name)},
+    {k: 'm', t: 'Matcher'},
+    {k: 'v', t: 'Utvisas per match med honom', sh: 'Med honom', f: r => `<b>${nf(r.v, 2)}</b>`},
+    {k: 'a', t: 'Lagets vanliga snitt', sh: 'Vanligt', f: r => nf(r.a, 2)},
+    {k: 'd', t: 'Skillnad', f: r => more(r.d, 'fler än vanligt', 'färre än vanligt', 'som vanligt'), fs: r => sign(r.d)}];
   const mRows = [...games].reverse().map(g => { const ps = pens.filter(p => p.g === g.i), hh = ps.filter(p => p.side === 0).length, bb = ps.length - hh;
     const partner = g.refs.filter(x => x !== i).map(x => D.refs[x]).join(', ');
     const hv = g.h === 'HV71' || g.b === 'HV71';
@@ -394,15 +454,14 @@ function openRef(i, push = true) {
     </div>
     <h3>Lagen med honom</h3>
     <p class="hint">Hur ofta varje lag utvisas när han dömer, jämfört med hur ofta laget utvisas med alla domare.</p>
-    <div class="tablewrap"><table><thead><tr><th class="l">Lag</th><th>Matcher</th><th>Utvisas per match med honom</th><th>Lagets vanliga snitt</th><th>Skillnad</th></tr></thead><tbody>
-    ${tRows.map(r => `<tr class="${r.k === 'HV71' ? 'hv' : ''}"><td class="l">${esc(tName(r.k))}</td><td>${r.m}</td><td><b>${nf(r.v, 2)}</b></td><td>${nf(r.a, 2)}</td><td>${more(r.v - r.a, 'fler än vanligt', 'färre än vanligt', 'som vanligt')}</td></tr>`).join('')}
-    </tbody></table></div>
+    ${table('rt', rtcols, tRows, () => '', r => r.k === 'HV71' ? 'hv' : '', 0, 'Lagets utvisningar per match')}
     <p class="note">Varje lag får honom bara några gånger per säsong. Titta på kolumnen Matcher innan du drar slutsatser.</p>
     <h3>Hans matcher</h3>
     <div class="tablewrap mlist"><table><thead><tr><th class="l">Match</th><th>Res.</th><th title="Utvisningar hemmalaget–bortalaget">Utvisningar hemma–borta</th><th>Dag</th></tr></thead><tbody>${mRows}</tbody></table></div>
     <p class="note">HV71:s matcher går att trycka på.</p>`;
   $('dView').hidden = false; document.body.classList.add('noscroll'); $('dView').scrollTop = 0;
   $('dBack').onclick = closeRef;
+  wireSort($('dBox'), () => { const y = $('dView').scrollTop; openRef(i, false); $('dView').scrollTop = y; });
   if (push) history.pushState({d: i}, '', '#d=' + i);
   document.title = `${D.refs[i]} – Domarna – Håve-data`;
 }
