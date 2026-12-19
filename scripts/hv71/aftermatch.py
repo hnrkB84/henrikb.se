@@ -67,16 +67,17 @@ def build(out, old, gi):
     pre = next((u for u in (old or {}).get('hv', {}).get('upcoming', []) if u.get('uuid') == g['uuid']), None)
     if pre:
         p0 = pre['p_win']
-        if won and p0 < .4:
-            f = 'Det blev alltså en skräll.'
-        elif not won and p0 > .6:
-            f = 'Det blev alltså en tung förlust mot oddsen.'
-        elif won == (p0 >= .5):
-            f = 'Det gick ungefär som siffrorna sa.'
+        if p0 < .4:
+            before = f'{opp} var alltså favorit'
+            after = 'HV71 vann ändå.' if won else 'Det blev förlust.'
+        elif p0 > .6:
+            before = 'HV71 var alltså favorit'
+            after = 'Det blev seger.' if won else 'Det blev ändå förlust.'
         else:
-            f = 'Det gick åt andra hållet, men det var aldrig långt ifrån.'
-        L.append('## Facit mot förhandssnacket')
-        L.append(f'Inför matchen gav modellen HV71 {P.pct(p0)} att vinna. {f}')
+            before = 'Matchen var alltså jämn på förhand'
+            after = 'HV71 vann.' if won else 'HV71 förlorade.'
+        L.append('## Före matchen')
+        L.append(f'Modellen gav HV71 {P.pct(p0)} chans att vinna. {before}. {after}')
         L.append('')
 
     L.append('## Perioderna')
@@ -161,8 +162,10 @@ def build(out, old, gi):
         def slut(r):
             return r['zones'][0] + r['zones'][1]
         L.append('## Vad matchen betydde')
-        L.append(f'- **Chansen att nå slutspel:** från {P.pct(slut(me_old))} till {P.pct(slut(me_new))}')
-        L.append(f'- **Risken för Play Out:** från {P.pct(me_old["zones"][-1])} till {P.pct(me_new["zones"][-1])}')
+        def change(a, b):
+            return f'{P.pct(b)}, oförändrad' if P.pct(a) == P.pct(b) else f'från {P.pct(a)} till {P.pct(b)}'
+        L.append(f'- **Chansen att nå slutspel:** {change(slut(me_old), slut(me_new))}')
+        L.append(f'- **Risken för Play Out:** {change(me_old["zones"][-1], me_new["zones"][-1])}')
         L.append(f'- **Tabellen:** HV71 är {me_new["pos"]}:{"a" if me_new["pos"] in (1, 2) else "e"} med {me_new["pts"]} poäng.')
         L.append('')
 
