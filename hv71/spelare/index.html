@@ -629,17 +629,13 @@ function sparkV(vals) {
   const last = vals.length - 1 - [...vals].reverse().findIndex(x => x != null);
   return `<svg class="spk" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${d}" fill="none" stroke="${css('--cream')}" stroke-width="1.5" stroke-linejoin="round"/><circle cx="${X(last)}" cy="${Y(vals[last])}" r="2.5" fill="${css('--sun')}"/></svg>`;
 }
-function roleLabel(grp, k) {
-  if (grp === 'D') return k <= 2 ? 'Förstapar' : k <= 4 ? 'Andrapar' : k <= 6 ? 'Tredjepar' : k === 7 ? 'Sjunde back' : 'Reservback';
-  return k <= 3 ? 'Förstakedja' : k <= 6 ? 'Andrakedja' : k <= 9 ? 'Tredjekedja' : k <= 12 ? 'Fjärdekedja' : 'Extraforward';
-}
 // Roll nu: rangordning efter istid per match de senaste 5 matcherna (minst 2 av dem spelade)
 function rolesNow() {
   const rec = new Set(G.map((g, i) => i).slice(-5)), out = {};
   for (const grp of ['F', 'D']) {
     SK.filter(s => s.grp === grp).map(s => { const r = s.log.filter(q => rec.has(q[L.gi])); return {s, n: r.length, toi: r.length ? r.reduce((a, q) => a + q[L.toi], 0) / r.length : 0}; })
       .filter(x => x.n >= 2).sort((a, b) => b.toi - a.toi)
-      .forEach((x, i) => { out[x.s.pid] = {rank: i + 1, toi: x.toi, n: x.n, label: roleLabel(grp, i + 1)}; });
+      .forEach((x, i) => { out[x.s.pid] = {rank: i + 1, toi: x.toi, n: x.n}; });
   }
   return out;
 }
@@ -650,7 +646,7 @@ const names = list => list.map(r => `<b>${esc(r.name)}</b>`).join(', ');
 
 /* ===================== DATA OCH FILTER ===================== */
 let P, G, SK, GK, REF, MU, PRI, EB, TOP;
-// matchlogg utespelare: [match, istid s, femma, mål, a1, a2, skottförsök, sog, ixG, ixG5, mål5, MF, ME, MF5, ME5, tackl, block, FOW, FOL, utv, xs, gx]
+// matchlogg utespelare: [match, istid s, (SHL:s radnummer, används inte), mål, a1, a2, skottförsök, sog, ixG, ixG5, mål5, MF, ME, MF5, ME5, tackl, block, FOW, FOL, utv, xs, gx]
 const L = {gi: 0, toi: 1, line: 2, g: 3, a1: 4, a2: 5, c: 6, sog: 7, ixg: 8, ixg5: 9, g5: 10, gf: 11, ga: 12, gf5: 13, ga5: 14, hits: 15, bks: 16, fow: 17, fol: 18, pim: 19, xs: 20, gx: 21};
 const F = {u: 'all', pl: 'all', pos: 'all', form: 5};
 const SORT = {};
@@ -690,7 +686,7 @@ function selLabel(idx) {
 }
 
 function aggSk(s, set) {
-  const a = {gp: 0, toi: 0, g: 0, a1: 0, a2: 0, c: 0, sog: 0, ixg: 0, gf5: 0, ga5: 0, tgf5: 0, tga5: 0, xga5: 0, hits: 0, bks: 0, fow: 0, fol: 0, pim: 0, xs: [], gx: 0, rows: [], lines: {}};
+  const a = {gp: 0, toi: 0, g: 0, a1: 0, a2: 0, c: 0, sog: 0, ixg: 0, gf5: 0, ga5: 0, tgf5: 0, tga5: 0, xga5: 0, hits: 0, bks: 0, fow: 0, fol: 0, pim: 0, xs: [], gx: 0, rows: []};
   for (const r of s.log) {
     if (!set.has(r[L.gi])) continue;
     a.gp++; a.toi += r[L.toi]; a.g += r[L.g]; a.a1 += r[L.a1]; a.a2 += r[L.a2]; a.c += r[L.c]; a.sog += r[L.sog]; a.ixg += r[L.ixg];
@@ -698,10 +694,8 @@ function aggSk(s, set) {
     a.xga5 += G[r[L.gi]].ga5 * r[L.toi] / 3600;
     a.hits += r[L.hits]; a.bks += r[L.bks]; a.fow += r[L.fow]; a.fol += r[L.fol]; a.pim += r[L.pim];
     a.xs.push(...r[L.xs]); a.gx += r[L.gx] || 0; a.rows.push(r);
-    a.lines[r[L.line]] = (a.lines[r[L.line]] || 0) + 1;
   }
   a.h = a.toi / 3600; a.min = a.toi / 60; a.ok = a.min >= CONFIG.minToi;
-  a.line = Object.keys(a.lines).sort((x, y) => a.lines[y] - a.lines[x])[0];
   a.pts = a.g + a.a1 + a.a2; a.p1 = a.g + a.a1;
   a.xs2 = a.xs.reduce((t, x) => t + x * x, 0);
 
@@ -750,7 +744,6 @@ function update() { renderFilters(); render(); writeHash(); }
 function tagOf(s) { return `<span class="tag ${s.grp}" title="${s.grp === 'F' ? 'Forward' : 'Back'}">${s.grp === 'F' ? 'F' : 'B'}</span>`; }
 function nrOf(s) { return s.nr ? `<span class="nr" title="Tröjnummer">${s.nr}</span>` : ''; }
 function nameBtn(s) { return `${nrOf(s)}<button class="namebtn" data-p="${esc(s.pid)}">${esc(s.name)}</button>`; }
-function lineTxt(s, a) { if (!a.line || a.line === '0') return ''; return s.grp === 'D' ? `backpar ${a.line}` : `femma ${a.line}`; }
 
 // Sorterbar tabell på dator, kort på mobil. cols: {k, t, f(row), v(row) för sortering, l (vänster), hs (dölj i tabell på mobil),
 // card (visas på kortet), ct (rubrik på kortet), cf (värde på kortet), title}
@@ -980,7 +973,6 @@ function render() {
 
 /* ---------- Alla spelare: en ren lista, tryck för detaljer ---------- */
 const LS = {k: 'toipg', asc: false};
-const shortRole = ro => { const m = ro.label.match(/^(Första|Andra|Tredje|Fjärde)(kedja|par)$/); return m ? `${m[2] === 'par' ? 'par' : 'kedja'} ${['Första', 'Andra', 'Tredje', 'Fjärde'].indexOf(m[1]) + 1}` : ro.label.toLowerCase(); };
 const POSSHORT = {CE: 'C', LW: 'VF', RW: 'HF', LD: 'B', RD: 'B', D: 'B', F: 'F'};
 function secList(rows, idx) {
   const one = idx.length === 1;
@@ -1012,31 +1004,6 @@ const OS = {k: 'toi'};
 const badge = (p, ok) => ok && p != null ? `<span class="lvl ${lvlKey(p)}">${LVL[lvlKey(p)]}</span>` : '<span class="lvl na">–</span>';
 const defReady = g => EB[g] && EB[g].def && EB[g].def.rel >= 0.1;   // går det att skilja spelare åt defensivt än?
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-function roleTxt(x, one) {
-  const bits = [`${mmss(x.toipg)}${one ? '' : ' per match'}`];
-  const lt = lineTxt(x.s, x); if (lt) bits.push(lt);
-  const se = x.s.season;
-  if (se && se.pp >= 60) bits.push('PP');
-  if (se && se.sh >= 60) bits.push('BP');
-  return bits.join(' · ');
-}
-function pcard(x, one) {
-  const ro = ROLES[x.pid], f = formOf(x.s, 5), tp = TOP[x.s.grp], se = x.s.season;
-  const pp = [se && se.pp >= 60 ? 'PP' : '', se && se.sh >= 60 ? 'BP' : ''].filter(Boolean).join(' · ');
-  const role = ro ? `<b>${ro.label}</b><span class="dim"> · ${mmss(ro.toi)} per match senaste 5${pp ? ' · ' + pp : ''}</span>`
-    : `<span class="dim">Har inte spelat de senaste matcherna</span>`;
-  const chip = f && f.toiSig ? `<span class="chip ${f.toiSig > 0 ? 'up' : 'down'}">${f.toiSig > 0 ? '↑ mer' : '↓ mindre'} istid än tidigare (${mmss(f.mE)})</span>` : '';
-  const ga = `<span class="rb"><span class="rbh"><span>Bakåt</span></span><span class="rbs">${nf(x.ga60, 1)} insläppta per 60 min · SHL-snitt ${nf(tp.ga60.avg, 1)}</span></span>`;
-  return `<button type="button" class="pcard${x.ok ? '' : ' low'}" data-p="${esc(x.pid)}">
-    <span class="phd">${nrOf(x.s)}<span class="pnm">${esc(x.name)}</span><span class="ppos">${esc(POSNAME[x.s.pos] || GRPNAME[x.s.grp])}</span></span>
-    <span class="prole">${role}${chip}</span>
-    ${rankBar('Poäng', x.rkPts, `${x.g}+${x.a1 + x.a2} · ${nf(x.pts60, 1)} per 60 min · SHL-snitt ${nf(tp.pts60.avg, 1)}`)}
-    ${rankBar('Målchanser', x.rkXg, `skotten borde ge ${everyN(x.ixg / x.gp)} · SHL-snitt: ${everyN(tp.xg60.avg * tp.toi.avg / 3600)}`)}
-    ${ga}
-    ${x.fow + x.fol >= P.league.fo.min ? rankBar('Tekningar', foRank(x.fow, x.fow + x.fol), `${nf(100 * x.fow / (x.fow + x.fol), 1)} % vunna · ${nf((x.fow + x.fol) / x.gp, 1)} per match`) : ''}
-    ${x.ok ? '' : `<span class="lownote">${one ? 'En match räcker inte för en placering' : `Under ${CONFIG.minToi} minuter i urvalet – ingen placering`}</span>`}
-  </button>`;
-}
 const MS = {g: 'F'};
 function measuringStick(rows) {
   const g = MS.g, tp = TOP[g], name = GRPNAME[g];
@@ -1057,24 +1024,6 @@ function measuringStick(rows) {
     ${row('Insläppta per 60', tp.ga60.avg, tp.ga60.best, hvBest(a => a.ga5 / a.h, true), v => nf(v, 1))}
     <p class="msnote">Hela säsongen, ${name}s med minst 300 minuter (snitt: minst 100). Målchanser = förväntade mål av hans skott. Insläppta = mål emot med honom på isen, 5 mot 5. Bäst = flest, utom insläppta där färst är bäst.</p></div>`;
 }
-function secOverview(rows, one) {
-  OS.n = gameSet().length;
-  const rk = (x, k) => x[k] ? x[k].r : 1e9;
-  const key = {toi: x => ROLES[x.pid] ? ROLES[x.pid].toi : -1, pts: x => -rk(x, 'rkPts'), xg: x => -rk(x, 'rkXg')}[OS.k] || (x => x.toipg);
-  const r = [...rows].sort((a, b) => key(b) - key(a));
-  const seg = [['toi', 'Roll'], ['pts', 'Poäng'], ['xg', 'Målchanser']].map(([k, l]) => `<button type="button" data-osort="${k}" aria-pressed="${OS.k === k}">${l}</button>`).join('');
-  const gaReady = ready(EB.F.ga) || ready(EB.D.ga);
-  return `<section class="part" id="oversikt"><h2><span class="secnum">2</span>Spelarna</h2>
-    <div class="howto"><h3>Så läser du korten</h3>
-      <p><b>Roll</b> räknas ur istiden de senaste 5 matcherna. De två backar som spelat mest är förstaparet, de tre forwards som spelat mest förstakedjan, och så vidare. SHL:s laguppställning används inte – den säger inte vem som spelar mest. <span class="chip up">↑ mer istid</span> betyder att istiden har ökat mer än vad som kan vara slump.</p>
-      <p><b>Plats 3 av 183</b> är var spelaren hamnar bland SHL:s forwards (eller backar) med minst ${CONFIG.minToi} minuter i år. Plats 1 är bäst. Ju längre stapel, desto högre upp. Den som spelat lite dras mot mitten, så att några bra matcher inte räcker till toppen.</p>
-      <p><b>Poäng</b> = mål och assist per 60 minuter på isen. <b>Målchanser</b> = hur många mål hans skott borde ge. Varje skott får en chans att bli mål utifrån var och hur han skjuter – ett skott från blå linje går in ungefär 3 gånger av 100, en retur framför mål 30 av 100. Summan visar hur farlig han är, oavsett om pucken gick in.</p>
-      <p><b>Bakåt</b> = mål emot med honom på isen i 5 mot 5, per 60 minuter. ${gaReady ? 'Rankas som de andra.' : `Det rankas inte än. Efter ${G.length} matcher är skillnaderna mellan SHL:s spelare inte större än vad studsar, målvaktens dagsform och lagkamrater ger av sig själva, så en placering skulle mest visa tur. Siffran står med, och placeringen kommer när datan räcker.`}</p>
-    </div>
-    <div class="seg" role="group" aria-label="Sortera spelarna">${seg}</div>
-    <div class="pgrid">${r.map(x => pcard(x, one)).join('')}</div>
-    ${one ? readit('En enda match räcker inte för placeringar. Korten visar vad som hände och spelarnas roll just nu.') : ''}</section>`;
-}
 function secMore(rows, idx, one) {
   return `<section class="part" id="mer"><details class="more"><summary>Fler siffror: istid match för match och chanser</summary>
     ${one ? '' : `<h3>Istid match för match</h3>${heatmap(rows, idx)}`}
@@ -1091,7 +1040,7 @@ function heatmap(rows, idx) {
       const q = by[i];
       if (!q) return `<td title="Spelade inte"></td>`;
       const m = q[L.toi] / 60, a = Math.min(1, Math.max(0.08, (m - 4) / 22));
-      return `<td class="${a > 0.55 ? 'x' : 'dim'}" style="background:rgba(252,210,19,${a.toFixed(2)})" data-ht="${esc(`${x.name} · ${dShort(G[i].date)} ${G[i].home ? 'mot' : 'i'} ${G[i].opp}<br>Istid <b>${mmss(q[L.toi])}</b>${q[L.line] ? ` · ${x.s.grp === 'D' ? 'backpar' : 'femma'} ${q[L.line]}` : ''}`)}">${Math.round(m)}</td>`;
+      return `<td class="${a > 0.55 ? 'x' : 'dim'}" style="background:rgba(252,210,19,${a.toFixed(2)})" data-ht="${esc(`${x.name} · ${dShort(G[i].date)} ${G[i].home ? 'mot' : 'i'} ${G[i].opp}<br>Istid <b>${mmss(q[L.toi])}</b>`)}">${Math.round(m)}</td>`;
     }).join('')}</tr>`;
   }).join('');
   return `<div class="tablewrap"><table class="heat">${head}${body}</table></div>

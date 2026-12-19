@@ -460,6 +460,7 @@ function render() {
   const g = [cnt(mine, e => e[FL] & GOAL), cnt(them, e => e[FL] & GOAL)];
   const sog = [cnt(mine, e => e[FL] & ONG), cnt(them, e => e[FL] & ONG)];
   const xg = [mine.reduce((t, e) => t + e[XG], 0), them.reduce((t, e) => t + e[XG], 0)];
+  const cf = [mine.length, them.length];   // Corsi: alla skottförsök
   const pps = M.pps ? sel(M.pps) : null;
   const ppo = pps ? [pps.filter(p => p[1]).length, pps.filter(p => !p[1]).length] : null;
   const ppg = [cnt(mine, e => e[FL] & GOAL && e[ST] === 1), cnt(them, e => e[FL] & GOAL && e[ST] === 1)];
@@ -497,6 +498,7 @@ function render() {
       ${row('Mål', g[0], g[1])}
       ${row('Skott på mål', sog[0], sog[1])}
       ${row('Chanser (xG)', xg[0], xg[1], v => nf(v, 1), 'förväntade mål')}
+      ${row('Skottförsök', cf[0], cf[1], v => v, 'Corsi')}
       ${ppRow}
     </div>
     <div class="facts">${facts.join('')}</div>
@@ -561,11 +563,11 @@ function playersHtml() {
   if (gi < 0) return M.status === 'live' ? '' : `<h2 class="msec" id="spelarna">Spelarna i matchen</h2><p class="note">Spelarnas siffror kommer med morgonens uppdatering dagen efter matchen.</p>`;
   const mm = v => `${Math.floor(v / 60)}:${String(Math.round(v % 60)).padStart(2, '0')}`;
   const POS = {CE: 'C', LW: 'VF', RW: 'HF', LD: 'B', RD: 'B'};
-  // [match, istid, femma, mål, a1, a2, skottförsök, sog, ixG, -, -, MF, ME, MF5, ME5, tackl, block, FOW, FOL, utv, xs, gx]
+  // [match, istid, (SHL:s radnummer, visas inte), mål, a1, a2, skottförsök, sog, ixG, -, -, MF, ME, MF5, ME5, tackl, block, FOW, FOL, utv, xs, gx]
   const rows = PL.skaters.map(p => ({p, r: p.log.find(q => q[0] === gi)})).filter(x => x.r).sort((a, b) => (a.p.grp === b.p.grp ? 0 : a.p.grp === 'F' ? -1 : 1) || b.r[1] - a.r[1]);
   if (!rows.length) return '';
   const tr = rows.map(({p, r}) => { const pts = r[3] + r[4] + r[5], n = r[17] + r[18], pm = r[13] - r[14];
-    return `<tr data-href="../spelare/#p=${encodeURIComponent(p.pid)}"><td class="l"><a href="../spelare/#p=${encodeURIComponent(p.pid)}"><span class="nr">${p.nr || ''}</span>${esc(p.name)}</a><span class="lsr">${POS[p.pos] || (p.grp === 'D' ? 'B' : 'F')}${r[2] ? ` · ${p.grp === 'D' ? 'par' : 'femma'} ${r[2]}` : ''}</span></td>
+    return `<tr data-href="../spelare/#p=${encodeURIComponent(p.pid)}"><td class="l"><a href="../spelare/#p=${encodeURIComponent(p.pid)}"><span class="nr">${p.nr || ''}</span>${esc(p.name)}</a><span class="lsr">${POS[p.pos] || (p.grp === 'D' ? 'B' : 'F')}</span></td>
       <td>${mm(r[1])}</td><td>${pts ? `<b>${r[3]}+${r[4] + r[5]}</b>` : '–'}</td><td>${r[7]}</td><td>${nf(r[8], 2)}</td><td><span class="${pm > 0 ? 'pos' : pm < 0 ? 'neg' : ''}">${r[13]}–${r[14]}</span></td><td>${n ? `${r[17]}/${n}` : '–'}</td><td>${r[15]}</td><td>${r[19] || '–'}</td></tr>`; }).join('');
   const gks = PL.goalies.map(k => ({k, r: k.log.find(q => q[0] === gi)})).filter(x => x.r && x.r[1] > 0);
   const gkTr = gks.map(({k, r}) => {
@@ -639,18 +641,18 @@ function moreHtml(ev, mine, them, label) {
   h += `<div class="h4">Farligaste chanserna</div>` + (best.length ? `<ul class="evl">${best.map(e => `<li><span class="t">${clock(e[T])} ${perOf(e[T]) === 4 ? 'ÖT' : perOf(e[T]) + ':' + (perOf(e[T]) === 3 ? 'e' : 'a')}</span>${tm(e[HV])}<b>${esc(shooter(e))}</b>
       <br><span class="x">${Math.round(e[XG] * 100)} % chans att bli mål${stTxt(e[ST])}. Det blev ${res(e)}.</span></li>`).join('')}</ul>` : '<p class="note">Inga chanser än.</p>');
 
-  const att = [mine.length, them.length], blk = [mine.filter(e => e[FL] & BLK).length, them.filter(e => e[FL] & BLK).length];
+  const c5 = [mine.filter(e => e[ST] === 0 && !(e[FL] & EN)).length, them.filter(e => e[ST] === 0 && !(e[FL] & EN)).length], blk = [mine.filter(e => e[FL] & BLK).length, them.filter(e => e[FL] & BLK).length];
   const x5 = [mine.filter(e => e[ST] === 0).reduce((t, e) => t + e[XG], 0), them.filter(e => e[ST] === 0).reduce((t, e) => t + e[XG], 0)];
   const reb = [mine.filter(e => e[FL] & REB).length, them.filter(e => e[FL] & REB).length];
   const line = (l, a, b, x = '') => `<li><b>${l}:</b> HV71 ${a}, ${esc(M.opp)} ${b}${x ? `<br><span class="x">${x}</span>` : ''}</li>`;
   h += `<div class="h4">Fler siffror ${esc(label)}</div><ul class="evl">
-    ${line('Skottförsök', att[0], att[1], 'Alla skott: på mål, utanför och blockerade.')}
+    ${c5[0] + c5[1] > 0 ? line('Skottförsök 5 mot 5', c5[0], c5[1], `Corsi när lagen var fulltaliga. HV71 hade ${pc(c5[0] / (c5[0] + c5[1]))} av skottförsöken. 50 % är jämnt.`) : ''}
     ${line('Blockerade skott', blk[0], blk[1], 'Skott som stoppades av en utespelare innan de nådde målet.')}
     ${line('Returer', reb[0], reb[1], 'Skott inom 3 sekunder efter lagets förra skott.')}
     ${x5[0] + x5[1] > 0 ? `<li><b>Fem mot fem:</b> HV71 har haft ${pc(x5[0] / (x5[0] + x5[1]))} av chanserna när lagen var fulltaliga.<br><span class="x">50 % är jämnt. Visar vem som styr spelet utan utvisningar.</span></li>` : ''}
     ${M.fo && SEL === 'all' ? line('Vunna tekningar', M.fo[0], M.fo[1], `HV71 vann ${pc(M.fo[0] / (M.fo[0] + M.fo[1]))}. Enligt SHL:s spelarstatistik, hela matchen.`) : ''}
   </ul>`;
-  h += `<div class="h4">Så räknas det</div><p class="note" style="margin:0 0 14px">Skott på mål = skott som målvakten fick ta eller som gick in. Chanser (xG) = hur många mål skotten brukar bli i snitt, utifrån avstånd, vinkel, retur och spelläge. <a href="../xg/" style="color:var(--sun)">Så fungerar xG-modellen →</a> Om samma chanser spelas om = vad som händer om exakt samma chanser spelas om många gånger. Det säger något om chanserna, inte om avslut och målvaktsspel. Powerplay = när motståndaren har en utvisad och laget är fler på isen. Straffar och skott i straffläggning räknas inte. Allt är framräknat ur SHL:s matchdata.</p>`;
+  h += `<div class="h4">Så räknas det</div><p class="note" style="margin:0 0 14px">Skott på mål = skott som målvakten fick ta eller som gick in. Skottförsök (Corsi) = alla skott mot mål: på mål, utanför och blockerade. Det visar vem som haft pucken och anfallit mest, men räknar ett skott från blå linjen lika mycket som ett från mitt framför mål. Chanser (xG) = hur många mål skotten brukar bli i snitt, utifrån avstånd, vinkel, retur och spelläge. <a href="../xg/" style="color:var(--sun)">Så fungerar xG-modellen →</a> Om samma chanser spelas om = vad som händer om exakt samma chanser spelas om många gånger. Det säger något om chanserna, inte om avslut och målvaktsspel. Powerplay = när motståndaren har en utvisad och laget är fler på isen. Straffar och skott i straffläggning räknas inte. Allt är framräknat ur SHL:s matchdata.</p>`;
   return h + '</details>';
 }
 
