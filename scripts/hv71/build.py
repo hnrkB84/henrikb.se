@@ -32,6 +32,8 @@ import time
 import urllib.parse
 import urllib.request
 
+from referees import OFF as OFFENCE   # utvisningarnas riktiga (engelska) namn, samma lista som domarsidan
+
 # ===================== CONFIG =====================
 CONFIG = {
     'team_code': 'HV71',
@@ -808,13 +810,6 @@ def wilson(k, n, z=1.645):
 
 
 # SHL:s förkortningar för utvisningar. Bara de vi är säkra på översätts; okända visas som SHL skriver dem.
-OFFENCE = {
-    'CROSS': 'crosscheck', 'HOOK': 'hakning', 'TRIP': 'fällning', 'SLASH': 'slashing',
-    'HOLD': 'hållning', 'ROUGH': 'ruffighet', 'BOARD': 'boarding', 'CHARG': 'charging',
-    'ELBOW': 'armbåge', 'KNEE': 'knä', 'FIGHT': 'slagsmål', 'INTRF': 'interference',
-    'INTEF': 'interference', 'HI-ST': 'hög klubba', 'HIGHS': 'hög klubba', 'DELAY': 'fördröjning av spelet',
-    'TOO-M': 'för många spelare på isen', 'UNSPO': 'osportsligt uppträdande', 'EMBEL': 'filmning',
-}
 EV_ST = {'5v5': 0, 'PP': 1, 'SH': 2, 'EV': 3}
 
 
