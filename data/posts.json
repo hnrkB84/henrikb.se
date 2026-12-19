@@ -1,5 +1,20 @@
 [
   {
+    "id": "hv71-match-ppvigsrjw8",
+    "kind": "inlagg",
+    "tags": [
+      "HV71"
+    ],
+    "title": "Efter HV71–Frölunda 1–0",
+    "date": "2026-12-19",
+    "text": "HV71 vann 1–0 efter övertid hemma mot Frölunda. En jämn match som HV71 vann.\n\n## Matchen i siffror\n- **Om samma chanser spelas om:** HV71 vinner i 56 % av fallen.\n- **Förväntade mål (xG):** HV71 2,5 – Frölunda 2,1\n- **Skott på mål:** 18–21. Skottförsök 48–54.\n- **Andel av chanserna 5 mot 5:** 60,4 %\n- **Powerplay:** 0 mål på 2 lägen. Boxplay: 0 insläppta på 2.\n\n## Facit mot förhandssnacket\nInför matchen gav modellen HV71 49 % att vinna. Det gick åt andra hållet, men det var aldrig långt ifrån.\n\n## Perioderna\n- **1:a perioden:** mål 0–0, chanser (xG) 0,7–0,5, skott 5–2\n- **2:a perioden:** mål 0–0, chanser (xG) 1,3–0,5, skott 7–8\n- **3:e perioden:** mål 0–0, chanser (xG) 0,4–1,1, skott 4–11\n- **Övertid:** mål 1–0, chanser (xG) 0,1–0,0, skott 2–0\n\n## Målen\n- 02:34 i övertid **HV71:** Jonathan Ang (Andreas Borgman, Pavol Regenda). xG 0,00, tom kasse\n\n## HV71:s bästa\n- **Pavol Regenda:** 1 assist, 1 skott på mål, 0,27 förväntade mål\n- **Andreas Borgman:** 1 assist, 3 skott på mål, 0,15 förväntade mål\n- **Jonathan Ang:** 1 mål, 2 skott på mål, 0,07 förväntade mål\n\n## Målvakten\n- **Herman Liv:** 21 räddningar på 21 skott, 2,1 mål bättre än förväntat.\n\n## Vad matchen betydde\n- **Chansen att nå slutspel:** från 29 % till 29 %\n- **Risken för Play Out:** från 38 % till 38 %\n- **Tabellen:** HV71 är 13:e med 23 poäng.\n\n## Så läser du det\nEn seger på marginalerna. Sådana matcher kan gå åt båda hållen.\n\n**[Hela matchen: chanserna minut för minut, skottkartan och spelarnas siffror →](https://henrikb.se/hv71/live/?match=ppvigsrjw8)**\n\n*Siffrorna är automatiskt framräknade ur SHL:s matchdata.*",
+    "auto": {
+      "game": "ppvigsrjw8",
+      "stage": "final",
+      "hash": "5ad5f694eeb8"
+    }
+  },
+  {
     "id": "hv71-infor-ppvigsrjw8",
     "kind": "inlagg",
     "tags": [

@@ -413,12 +413,15 @@ def run(B, ctx, out, log):
             k['log'].append([gi, t, x['fa'], x['sa'], x['ga'], round(x['xga'], 3), round(x['var'], 3)])
 
     season_toi = fetch_season_toi(B, len(games), log)
+    cx, cx_ref = corsi(B, len(games), log)
     sk_out = []
     for s in skaters.values():
         pos, grp = grp_of(s['pos'])
         row = {'pid': s['pid'], 'name': s['name'], 'nr': s['nr'], 'pos': pos, 'grp': grp, 'log': s['log']}
         if s['name'] in season_toi:
             row['season'] = season_toi[s['name']]
+        if s['name'] in cx:
+            row['cx'] = cx[s['name']]
         sk_out.append(row)
     sk_out.sort(key=lambda s: -sum(x[1] for x in s['log']))
     gk_out = sorted(goalies.values(), key=lambda k: -sum(x[1] for x in k['log']))
@@ -433,7 +436,7 @@ def run(B, ctx, out, log):
         'games': games, 'skaters': sk_out, 'goalies': gk_out, 'missing_games': missing,
         'net_league': NET.get('league'),
         'league': {'games': len(pdata), 'eb': ebo, 'top': top, 'fo': fo, 'mu': {k: {kk: round(vv, 4) for kk, vv in v.items()} for k, v in mu.items()},
-                   'ref': ref, 'prior': {'min': PRIOR_MIN, 'shots': PRIOR_SHOTS, 'goals': PRIOR_GOALS},
+                   'ref': ref, 'cx': cx_ref, 'prior': {'min': PRIOR_MIN, 'shots': PRIOR_SHOTS, 'goals': PRIOR_GOALS},
                    'min_toi': MIN_TOI // 60, 'min_sog_gk': MIN_SOG_GK},
         'xg_model': {'mode': out['model']['mode'], 'auc': (out['model'].get('test') or {}).get('auc')},
     }
@@ -452,6 +455,74 @@ def run(B, ctx, out, log):
     B.save_json(path, res)
     log(f'Spelarsidan: {len(sk_out)} utespelare, {len(gk_out)} målvakter, {len(games)} matcher; '
         f'ligajämförelse {ref["F"]["n"]} forwards, {ref["D"]["n"]} backar, {ref["G"]["n"]} målvakter')
+
+
+def fnum(v):
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def corsi(B, n_games, log):
+    """Corsi/Fenwick/PDO per spelare ur SHL:s egen statistik (players_extendedMetrics, hela säsongen).
+
+    Kontrollerat 19 dec 2026: siffrorna gäller 5 mot 5 (spelarnas CF/5 = lagets CF), men TOI_GP är total istid.
+    Per 60 räknas därför på istid i lika styrka (total − PP − BP, inkl. 4 mot 4) – en uppskattning.
+    "Utan honom" = lagets skottförsök (teams_extendedMetrics) minus hans.
+    Lag där SHL har nollor i Fenwick/PDO (Luleå, Timrå i dec 2026) får ingen PDO.
+    Returnerar (per HV71-spelare efter namn, ligajämförelse) eller ({}, None).
+    """
+    try:
+        ssgt = B.get('/sports-v2/season-series-game-types-filter').get('ssgtUuid')
+        rows = lambda k: ((B.get(f'/statistics-v2/stats-info/{k}', {'ssgtUuid': ssgt, 'count': 1000}) or [{}])[0].get('stats') or [])  # noqa: E731
+        em, tm, toi = rows('players_extendedMetrics'), rows('teams_extendedMetrics'), rows('players_timeOnIce')
+    except Exception as e:  # noqa: BLE001
+        log('  corsi saknas:', e)
+        return {}, None
+    team = {(r.get('info') or {}).get('teamCode'): r for r in tm}
+    hv = team.get(B.CONFIG['team_code'])
+    if not em or not hv or num(hv.get('GP')) > n_games or num(hv.get('CF')) <= 0:
+        log('  corsi: inga eller orimliga siffror från SHL, används inte')
+        return {}, None
+    es = {}
+    for r in toi:
+        i = r.get('info') or {}
+        es[(i.get('uuid'), i.get('teamCode'))] = (toi_sec(r.get('TOI_GP')) - toi_sec(r.get('PPTOI_GP')) - toi_sec(r.get('SHTOI_GP')),
+                                                 'D' if i.get('position') == 'D' else ('G' if i.get('position') == 'GK' else 'F'))
+    out, lg = {}, {'F': [], 'D': []}
+    for r in em:
+        i = r.get('info') or {}
+        tc = i.get('teamCode')
+        t = team.get(tc)
+        e = es.get((i.get('uuid'), tc))
+        gp, cf, ca = num(r.get('GP')), num(r.get('CF')), num(r.get('CA'))
+        if not t or not e or e[1] == 'G' or gp <= 0 or cf + ca <= 0:
+            continue
+        ocf, oca = num(t.get('CF')) - cf, num(t.get('CA')) - ca
+        on = cf / (cf + ca)
+        off = ocf / (ocf + oca) if ocf + oca > 0 and ocf >= 0 and oca >= 0 else None
+        h = gp * max(e[0], 0) / 3600
+        fen = num(r.get('FF')) + num(r.get('FA')) > 0
+        x = {'gp': gp, 'cf': cf, 'ca': ca, 'on': round(100 * on, 2), 'off': round(100 * off, 2) if off is not None else None,
+             'rel': round(100 * (on - off), 2) if off is not None else None, 'cfc': round(fnum(r.get('CloseCF_Perc')), 2),
+             'es': max(e[0], 0), 'cf60': round(cf / h, 2) if h else None, 'ca60': round(ca / h, 2) if h else None,
+             'pdo': round(fnum(r.get('PDO')), 2) if fen else None, 'oig': round(fnum(r.get('OnIceGoal_Perc')), 2) if fen else None,
+             'sv': round(fnum(r.get('OnIceSvs_Perc')), 2) if fen else None}
+        if h * 60 >= MIN_TOI / 60:
+            lg[e[1]].append((x, h))
+        if tc == B.CONFIG['team_code']:
+            out[(i.get('fullName') or '').strip()] = x
+    ref = {'min': MIN_TOI // 60, 'nofen': sorted(tc for tc, t in team.items() if num(t.get('FF')) + num(t.get('FA')) <= 0)}
+    for grp, L in lg.items():
+        H = sum(h for _, h in L)
+        ref[grp] = {'n': len(L), 'rel': pctile_list(x['rel'] for x, _ in L if x['rel'] is not None),
+                    'ca60': pctile_list(x['ca60'] for x, _ in L), 'cf60': pctile_list(x['cf60'] for x, _ in L),
+                    'ca60avg': round(sum(x['ca'] for x, _ in L) / H, 2) if H else None,
+                    'cf60avg': round(sum(x['cf'] for x, _ in L) / H, 2) if H else None}
+    log(f'  corsi: {len(out)} HV71-spelare, ligajämförelse {ref["F"]["n"]} forwards, {ref["D"]["n"]} backar'
+        + (f' (utan Fenwick/PDO: {", ".join(ref["nofen"])})' if ref['nofen'] else ''))
+    return out, ref
 
 
 def fetch_season_toi(B, n_games, log):
