@@ -283,8 +283,8 @@ body.noscroll{overflow:hidden}
 .mpick{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--sage);margin:0 0 18px}
 .mpick select{font:500 15px/1.2 var(--sans);color:var(--cream);background:var(--raise);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color-scheme:dark;width:100%;max-width:460px}
 h2.msec{font:600 22px/1.2 var(--serif);margin:38px 0 12px}
-.ltab table{font-size:14.5px}
-.ltab th,.ltab td{padding:9px 7px}
+.ltab table{font-size:14px}
+.ltab th,.ltab td{padding:6px 6px;line-height:1.25}
 .ltab td.l,.ltab th.l{position:sticky;left:0;background:var(--raise);z-index:1;box-shadow:inset -1px 0 0 var(--line);white-space:nowrap}
 .ltab td.l a{color:var(--cream);text-decoration:none;font-weight:600}
 .ltab tr[data-href]{cursor:pointer}
@@ -292,10 +292,13 @@ h2.msec{font:600 22px/1.2 var(--serif);margin:38px 0 12px}
 .ltab .lsr{display:block;font-size:12px;color:var(--sage);font-weight:400}
 .ltab .nr{display:inline-block;min-width:24px;text-align:center;font-size:12px;font-weight:600;color:var(--sun);margin-right:6px}
 .pos{color:#8FD19E}.neg{color:#F0A0A0}
-.cxn{display:block;font-size:11px;color:var(--sage);margin-top:2px}
+.cxn{display:block;font-size:10.5px;color:var(--sage);line-height:1.1}
 .ltab th.srt{cursor:pointer;user-select:none;white-space:nowrap}
 .ltab th.srt:hover{color:var(--cream)}
 .ltab th .ar{font-style:normal;font-size:9px;margin-left:3px;color:var(--sun)}
+.ltab th .ar.off{color:var(--sage);opacity:.55}
+.srthint{font-size:13px;color:var(--sage);margin:0 0 6px}
+.srthint b{color:var(--sun);font-weight:600}
 .ltab .nr{font-size:15px;font-weight:700;min-width:26px}
 .ltab .ps{font-size:11px;color:var(--sage);font-weight:400;margin-left:6px}
 </style>
@@ -613,13 +616,14 @@ function playersHtml() {
   const most = (f, fmt) => { const b = rows.reduce((a, c) => f(c.r) > f(a.r) ? c : a); return f(b.r) > 0 ? `<b>${esc(b.p.name)}</b> (${fmt(f(b.r))})` : null; };
   const say = [`Mest istid: ${most(r => r[1], mm)}.`];
   const ch = most(r => r[8], v => nf(v, 2) + ' i förväntade mål'); if (ch) say.push(`Farligaste skytt: ${ch}.`);
-  const sc = rows.filter(x => x.r[3] + x.r[4] + x.r[5] > 0).map(x => `${esc(x.p.name.split(' ').slice(-1)[0])} ${x.r[3]}+${x.r[4] + x.r[5]}`);
+  const sc = rows.filter(x => x.r[3] + x.r[4] + x.r[5] > 0).sort((a, b) => (b.r[3] + b.r[4] + b.r[5]) - (a.r[3] + a.r[4] + a.r[5]) || b.r[3] - a.r[3] || b.r[1] - a.r[1]).map(x => `${esc(x.p.name.split(' ').slice(-1)[0])} ${x.r[3]}+${x.r[4] + x.r[5]}`);
   if (sc.length) say.push(`Poäng: ${sc.join(', ')}.`);
   return `<h2 class="msec" id="spelarna">Spelarna i matchen</h2>
     <p class="readit">${say.join(' ')}</p>
-    <div class="tablewrap ltab" id="plTab"><table><thead><tr>${PHEAD.map(([c, k, l, t]) => `<th class="${c} srt" data-ps="${k}"${t ? ` title="${t}"` : ''} aria-sort="${PSORT.k === k ? (PSORT.dir > 0 ? 'ascending' : 'descending') : 'none'}">${l}<i class="ar">${PSORT.k === k ? (PSORT.dir > 0 ? '▲' : '▼') : ''}</i></th>`).join('')}</tr></thead><tbody>${tr}</tbody></table></div>
+    <p class="srthint"><b>⇅</b> Tryck på en rubrik för att sortera tabellen. Tryck igen för att vända ordningen.</p>
+    <div class="tablewrap ltab" id="plTab"><table><thead><tr>${PHEAD.map(([c, k, l, t]) => `<th class="${c} srt" data-ps="${k}"${t ? ` title="${t}"` : ''} aria-sort="${PSORT.k === k ? (PSORT.dir > 0 ? 'ascending' : 'descending') : 'none'}">${l}<i class="ar${PSORT.k === k ? '' : ' off'}">${PSORT.k === k ? (PSORT.dir > 0 ? '▲' : '▼') : '⇅'}</i></th>`).join('')}</tr></thead><tbody>${tr}</tbody></table></div>
     ${gkTr ? `<div class="tablewrap ltab" style="margin-top:12px"><table><thead><tr><th class="l">Målvakt · istid</th><th>Räddade</th><th>Rädd. %</th></tr></thead><tbody>${gkTr}</tbody></table></div>` : ''}
-    <p class="note">Tryck på en rubrik för att sortera, en gång till för att vända ordningen. Tryck på en spelare för allt om honom under säsongen. På isen = mål för–emot med honom på isen, 5 mot 5. Corsi = hur stor del av skottförsöken HV71 hade när han var på isen, 5 mot 5. 50 % är jämnt, över 50 % betyder att HV71 sköt mer än motståndarna med honom på isen. Under står skottförsöken för–emot. Skottförsök = alla skott mot mål: på mål, utanför och blockerade. ${cx ? 'Räknat som skillnaden i SHL:s egen statistik före och efter matchen.' : 'Skottförsök på isen finns för matcher från 19 december 2026.'} Källa: SHL:s spelarstatistik.</p>`;
+    <p class="note">Tryck på en spelare för allt om honom under säsongen. På isen = mål för–emot med honom på isen, 5 mot 5. Corsi = hur stor del av skottförsöken HV71 hade när han var på isen, 5 mot 5. 50 % är jämnt, över 50 % betyder att HV71 sköt mer än motståndarna med honom på isen. Under står skottförsöken för–emot. Skottförsök = alla skott mot mål: på mål, utanför och blockerade. ${cx ? 'Räknat som skillnaden i SHL:s egen statistik före och efter matchen.' : 'Skottförsök på isen finns för matcher från 19 december 2026.'} Källa: SHL:s spelarstatistik.</p>`;
 }
 
 /* Hela rinken: HV71 anfaller uppåt, motståndaren nedåt. Positionerna är meter från målet som skjuts på. */
