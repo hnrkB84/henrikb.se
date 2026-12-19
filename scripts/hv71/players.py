@@ -413,7 +413,10 @@ def run(B, ctx, out, log):
             k['log'].append([gi, t, x['fa'], x['sa'], x['ga'], round(x['xga'], 3), round(x['var'], 3)])
 
     season_toi = fetch_season_toi(B, len(games), log)
-    cx, cx_ref = corsi(B, len(games), log)
+    cx, cx_ref, cx_raw = corsi(B, len(games), log)
+    gcx = match_corsi(B, season_code, games, {s['name']: cx_raw[s['name']] for s in skaters.values() if s['name'] in cx_raw}, cx_ref, log)
+    by_name = {s['name']: s['pid'] for s in skaters.values()}
+    gcx_out = {u: {by_name[n]: v for n, v in rows.items() if n in by_name} for u, rows in gcx.items()}
     sk_out = []
     for s in skaters.values():
         pos, grp = grp_of(s['pos'])
@@ -433,7 +436,7 @@ def run(B, ctx, out, log):
             row['net'] = {'n': rec['n'], 'x': rec['x']}
     res = {
         'updated': out['updated'], 'season': out['season'], 'team': out['team'],
-        'games': games, 'skaters': sk_out, 'goalies': gk_out, 'missing_games': missing,
+        'games': games, 'gcx': gcx_out, 'skaters': sk_out, 'goalies': gk_out, 'missing_games': missing,
         'net_league': NET.get('league'),
         'league': {'games': len(pdata), 'eb': ebo, 'top': top, 'fo': fo, 'mu': {k: {kk: round(vv, 4) for kk, vv in v.items()} for k, v in mu.items()},
                    'ref': ref, 'cx': cx_ref, 'prior': {'min': PRIOR_MIN, 'shots': PRIOR_SHOTS, 'goals': PRIOR_GOALS},
@@ -479,12 +482,12 @@ def corsi(B, n_games, log):
         em, tm, toi = rows('players_extendedMetrics'), rows('teams_extendedMetrics'), rows('players_timeOnIce')
     except Exception as e:  # noqa: BLE001
         log('  corsi saknas:', e)
-        return {}, None
+        return {}, None, {}
     team = {(r.get('info') or {}).get('teamCode'): r for r in tm}
     hv = team.get(B.CONFIG['team_code'])
     if not em or not hv or num(hv.get('GP')) > n_games or num(hv.get('CF')) <= 0:
         log('  corsi: inga eller orimliga siffror från SHL, används inte')
-        return {}, None
+        return {}, None, {}
     es = {}
     for r in toi:
         i = r.get('info') or {}
@@ -513,7 +516,7 @@ def corsi(B, n_games, log):
             lg[e[1]].append((x, h))
         if tc == B.CONFIG['team_code']:
             out[(i.get('fullName') or '').strip()] = x
-    ref = {'min': MIN_TOI // 60, 'nofen': sorted(tc for tc, t in team.items() if num(t.get('FF')) + num(t.get('FA')) <= 0)}
+    ref = {'hv_gp': int(num(hv.get('GP'))), 'min': MIN_TOI // 60, 'nofen': sorted(tc for tc, t in team.items() if num(t.get('FF')) + num(t.get('FA')) <= 0)}
     for grp, L in lg.items():
         H = sum(h for _, h in L)
         ref[grp] = {'n': len(L), 'rel': pctile_list(x['rel'] for x, _ in L if x['rel'] is not None),
@@ -522,7 +525,56 @@ def corsi(B, n_games, log):
                     'cf60avg': round(sum(x['cf'] for x, _ in L) / H, 2) if H else None}
     log(f'  corsi: {len(out)} HV71-spelare, ligajämförelse {ref["F"]["n"]} forwards, {ref["D"]["n"]} backar'
         + (f' (utan Fenwick/PDO: {", ".join(ref["nofen"])})' if ref['nofen'] else ''))
-    return out, ref
+    # Alla spelare efter namn, oavsett lag: SHL kan lista en spelare som bytt till HV71 under sitt gamla lag
+    # (Oskar Olausson står som FHC i dec 2026). Namn som finns två gånger tas inte med.
+    raw, dup = {}, set()
+    for r in em:
+        n = ((r.get('info') or {}).get('fullName') or '').strip()
+        if n in raw:
+            dup.add(n)
+        raw[n] = [int(num(r.get('GP'))), int(num(r.get('CF'))), int(num(r.get('CA')))]
+    raw = {n: v for n, v in raw.items() if n and n not in dup}
+    return out, ref, raw
+
+
+def match_corsi(B, season_code, games, cur, cx_ref, log):
+    """Skottförsök på isen (Corsi, 5 mot 5) per spelare och match.
+
+    SHL ger bara säsongssiffror per spelare (players_extendedMetrics), men de uppdateras efter varje match.
+    Skillnaden mellan två körningar med exakt en HV71-match emellan = den matchens siffror per spelare.
+    Ögonblicksbilden sparas i cachen (corsi_match.json). Går två matcher mellan körningarna kan de inte
+    skiljas åt, och de matcherna får inga siffror. Kontrollerat 19 dec 2026 mot HV71–Frölunda:
+    spelarnas skottförsök / 5 = lagets 5 mot 5 ur matchhändelserna.
+    cur = {namn: [matcher, för, emot]} för HV71:s spelare just nu. Returnerar {match-uuid: {namn: [för, emot]}}.
+    """
+    path = os.path.join(B.ROOT, B.CONFIG['cache_dir'], season_code, 'corsi_match.json')
+    try:
+        with open(path, encoding='utf-8') as f:
+            st = json.load(f)
+    except Exception:  # noqa: BLE001
+        st = {}
+    done = st.get('games') or {}
+    snap = st.get('snap')
+    gp = (cx_ref or {}).get('hv_gp')
+    if not cur or not gp:
+        return done
+    if snap:
+        n0 = snap['gp']
+        if gp == n0 + 1 and gp <= len(games):
+            uuid = games[gp - 1]['uuid']
+            rows = {}
+            for n, (g1, f1, a1) in cur.items():
+                g0, f0, a0 = snap['p'].get(n, [0, 0, 0])
+                if g1 == g0 + 1 and f1 >= f0 and a1 >= a0:
+                    rows[n] = [f1 - f0, a1 - a0]
+            if rows and uuid not in done:
+                done[uuid] = rows
+                log(f'  skottförsök på isen: {len(rows)} spelare i matchen mot {games[gp - 1]["opp"]}')
+        elif gp > n0 + 1:
+            log(f'  skottförsök på isen: {gp - n0} matcher sedan förra körningen, går inte att dela upp')
+    st = {'snap': {'gp': gp, 'p': cur}, 'games': done}
+    B.save_json(path, st)
+    return done
 
 
 def fetch_season_toi(B, n_games, log):
