@@ -293,6 +293,9 @@ h2.msec{font:600 22px/1.2 var(--serif);margin:38px 0 12px}
 .ltab .nr{display:inline-block;min-width:24px;text-align:center;font-size:12px;font-weight:600;color:var(--sun);margin-right:6px}
 .pos{color:#8FD19E}.neg{color:#F0A0A0}
 .cxn{display:block;font-size:11px;color:var(--sage);margin-top:2px}
+.ltab th.srt{cursor:pointer;user-select:none;white-space:nowrap}
+.ltab th.srt:hover{color:var(--cream)}
+.ltab th .ar{font-style:normal;font-size:9px;margin-left:3px;color:var(--sun)}
 </style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="cd0d06e6-f0ce-4983-b0c0-fe91c9c150b5"></script>
 <script src="../meny.js" defer></script>
@@ -512,7 +515,7 @@ function render() {
       <div id="map" style="max-width:460px;margin:0 auto"></div>
       <div class="pick" id="pick" aria-live="polite"><span class="hint">Tryck på en prick för att se skottet.</span></div>
     </div>
-    ${playersHtml()}
+    <div id="plSec">${playersHtml()}</div>
     ${moreHtml(ev, mine, them, label)}
     ${M.status === 'live' ? `<p class="upd">Sidan hämtar nya siffror själv efter varje period.</p>` : ''}
   </section>`;
@@ -520,7 +523,18 @@ function render() {
   drawRink(ev.filter(e => e[X] != null && !(e[FL] & PS)), hvC, opC);
   drawFlow(hvC, opC);
   const ms = $('mSel'); if (ms) ms.onchange = () => { location.href = '?match=' + encodeURIComponent(ms.value); };
+  bindPlayers();
+}
+function bindPlayers() {
   document.querySelectorAll('#plTab tr[data-href]').forEach(tr => tr.onclick = e => { if (!e.target.closest('a')) location.href = tr.dataset.href; });
+  document.querySelectorAll('#plTab th[data-ps]').forEach(th => th.onclick = () => {
+    const k = th.dataset.ps;
+    PSORT = PSORT.k === k ? {k, dir: -PSORT.dir} : {k, dir: k === 'name' ? 1 : -1};   // namn A–Ö först, siffror störst först
+    const sl = $('plTab').scrollLeft;
+    $('plSec').innerHTML = playersHtml();
+    $('plTab').scrollLeft = sl;
+    bindPlayers();
+  });
 }
 
 /* ===================== VÄLJ MATCH ===================== */
@@ -558,6 +572,8 @@ function drawFlow(hvC, opC) {
 }
 
 /* ===================== SPELARNA I MATCHEN ===================== */
+const PHEAD = [["l", "name", "Spelare", ""], ["", "toi", "Istid", ""], ["", "pts", "Poäng", ""], ["", "sog", "Skott", "Skott på mål"], ["", "xg", "Chanser", "Förväntade mål på hans skott"], ["", "pm", "På isen", "Mål för–emot med honom på isen, 5 mot 5"], ["", "cx", "Corsi", "Andel av skottförsöken med honom på isen, 5 mot 5"], ["", "fo", "Tekn.", "Vunna tekningar av tagna"], ["", "hit", "Tackl.", "Tacklingar"], ["", "pim", "Utv.", "Utvisningsminuter"]];
+let PSORT = {k: null, dir: -1};   // sortering av spelartabellen (null = forwards först, sedan backar, efter istid)
 function playersHtml() {
   if (!PL) return '';
   const gi = PL.games.findIndex(g => g.uuid === M.uuid);
@@ -565,9 +581,23 @@ function playersHtml() {
   const mm = v => `${Math.floor(v / 60)}:${String(Math.round(v % 60)).padStart(2, '0')}`;
   const POS = {CE: 'C', LW: 'VF', RW: 'HF', LD: 'B', RD: 'B'};
   // [match, istid, (SHL:s radnummer, visas inte), mål, a1, a2, skottförsök, sog, ixG, -, -, MF, ME, MF5, ME5, tackl, block, FOW, FOL, utv, xs, gx]
+  const cx = (PL.gcx || {})[M.uuid] || null;   // skottförsök på isen (SHL, 5 mot 5): {pid: [för, emot]}
   const rows = PL.skaters.map(p => ({p, r: p.log.find(q => q[0] === gi)})).filter(x => x.r).sort((a, b) => (a.p.grp === b.p.grp ? 0 : a.p.grp === 'F' ? -1 : 1) || b.r[1] - a.r[1]);
   if (!rows.length) return '';
-  const cx = (PL.gcx || {})[M.uuid] || null;   // skottförsök på isen (SHL, 5 mot 5): {pid: [för, emot]}
+  // Sorteringsnycklar: [huvudvärde, andra värde vid lika]. null = saknas, hamnar alltid sist.
+  const cxp = pid => { const c = cx && cx[pid]; return c && c[0] + c[1] ? [100 * c[0] / (c[0] + c[1]), c[0] - c[1]] : null; };
+  const KEY = {
+    toi: x => [x.r[1], 0], pts: x => [x.r[3] + x.r[4] + x.r[5], x.r[3]], sog: x => [x.r[7], x.r[8]], xg: x => [x.r[8], x.r[7]],
+    pm: x => [x.r[13] - x.r[14], x.r[13]], cx: x => cxp(x.p.pid),
+    fo: x => x.r[17] + x.r[18] ? [x.r[17], x.r[17] / (x.r[17] + x.r[18])] : null,   // flest vunna först (1 av 1 ska inte toppa)
+    hit: x => [x.r[15], 0], pim: x => [x.r[19] || 0, 0],
+  };
+  if (PSORT.k === 'name') rows.sort((a, b) => PSORT.dir * a.p.name.localeCompare(b.p.name, 'sv'));
+  else if (KEY[PSORT.k]) rows.sort((a, b) => {
+    const va = KEY[PSORT.k](a), vb = KEY[PSORT.k](b);
+    if (!va || !vb) return !va && !vb ? 0 : !va ? 1 : -1;
+    return PSORT.dir * ((va[0] - vb[0]) || (va[1] - vb[1])) || b.r[1] - a.r[1];
+  });
   const cxTd = pid => { const c = cx && cx[pid]; if (!c || c[0] + c[1] === 0) return '<td>–</td>'; const pc_ = 100 * c[0] / (c[0] + c[1]);
     return `<td><span class="${pc_ > 50 ? 'pos' : pc_ < 50 ? 'neg' : ''}">${Math.round(pc_)} %</span><span class="cxn">${c[0]}–${c[1]}</span></td>`; };
   const tr = rows.map(({p, r}) => { const pts = r[3] + r[4] + r[5], n = r[17] + r[18], pm = r[13] - r[14];
@@ -583,9 +613,9 @@ function playersHtml() {
   if (sc.length) say.push(`Poäng: ${sc.join(', ')}.`);
   return `<h2 class="msec" id="spelarna">Spelarna i matchen</h2>
     <p class="readit">${say.join(' ')}</p>
-    <div class="tablewrap ltab" id="plTab"><table><thead><tr><th class="l">Spelare</th><th>Istid</th><th>Poäng</th><th title="Skott på mål">Skott</th><th title="Förväntade mål på hans skott">Chanser</th><th title="Mål för–emot med honom på isen, 5 mot 5">På isen</th><th title="Andel av skottförsöken med honom på isen, 5 mot 5">Corsi</th><th title="Vunna tekningar av tagna">Tekn.</th><th title="Tacklingar">Tackl.</th><th title="Utvisningsminuter">Utv.</th></tr></thead><tbody>${tr}</tbody></table></div>
+    <div class="tablewrap ltab" id="plTab"><table><thead><tr>${PHEAD.map(([c, k, l, t]) => `<th class="${c} srt" data-ps="${k}"${t ? ` title="${t}"` : ''} aria-sort="${PSORT.k === k ? (PSORT.dir > 0 ? 'ascending' : 'descending') : 'none'}">${l}<i class="ar">${PSORT.k === k ? (PSORT.dir > 0 ? '▲' : '▼') : ''}</i></th>`).join('')}</tr></thead><tbody>${tr}</tbody></table></div>
     ${gkTr ? `<div class="tablewrap ltab" style="margin-top:12px"><table><thead><tr><th class="l">Målvakt</th><th>Räddade</th><th>Rädd. %</th></tr></thead><tbody>${gkTr}</tbody></table></div>` : ''}
-    <p class="note">Tryck på en spelare för allt om honom under säsongen. På isen = mål för–emot med honom på isen, 5 mot 5. Corsi = hur stor del av skottförsöken HV71 hade när han var på isen, 5 mot 5. 50 % är jämnt, över 50 % betyder att HV71 sköt mer än motståndarna med honom på isen. Under står skottförsöken för–emot. Skottförsök = alla skott mot mål: på mål, utanför och blockerade. ${cx ? 'Räknat som skillnaden i SHL:s egen statistik före och efter matchen.' : 'Skottförsök på isen finns för matcher från 19 december 2026.'} Källa: SHL:s spelarstatistik.</p>`;
+    <p class="note">Tryck på en rubrik för att sortera, en gång till för att vända ordningen. Tryck på en spelare för allt om honom under säsongen. På isen = mål för–emot med honom på isen, 5 mot 5. Corsi = hur stor del av skottförsöken HV71 hade när han var på isen, 5 mot 5. 50 % är jämnt, över 50 % betyder att HV71 sköt mer än motståndarna med honom på isen. Under står skottförsöken för–emot. Skottförsök = alla skott mot mål: på mål, utanför och blockerade. ${cx ? 'Räknat som skillnaden i SHL:s egen statistik före och efter matchen.' : 'Skottförsök på isen finns för matcher från 19 december 2026.'} Källa: SHL:s spelarstatistik.</p>`;
 }
 
 /* Hela rinken: HV71 anfaller uppåt, motståndaren nedåt. Positionerna är meter från målet som skjuts på. */
