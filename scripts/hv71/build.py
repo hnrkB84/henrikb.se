@@ -382,6 +382,11 @@ def build_attempts(g):
         for t0, entering, pid, pn in gks[side]:
             if t0 > T:
                 break
+            # SHL registrerar att målvakten lämnar isen på samma sekund som ett avgörande mål i övertid
+            # (matchen är slut) eller när målvakten byts direkt efter ett mål. Det är en följd av skottet,
+            # inte tom kasse – så ett utgående byte på samma sekund räknas efter skottet.
+            if t0 == T and not entering:
+                continue
             known = True
             cur = (pid, pn) if entering else None
         return cur if known else ('?', 'Okänd')
@@ -406,6 +411,14 @@ def build_attempts(g):
         g_against = goalie(opp, T)
         g_own = goalie(side, T)
         en = g_against is None
+        if e['k'] == 'G':
+            # För mål gäller SHL:s egen markering (isEmptyNetGoal). Säger SHL att målvakten var kvar
+            # men tidsstämplarna har honom ute (de kan skilja några sekunder när matchen tar slut),
+            # räknas målet mot den målvakt som senast gick in.
+            en = bool(e.get('en'))
+            if not en and g_against is None:
+                last = [(pid, pn) for t0, entering, pid, pn in gks[opp] if entering and t0 <= T]
+                g_against = last[-1] if last else ('?', 'Okänd')
         if st == '5v5' and g_own is None:
             st = 'EV'   # eget mål tomt för extra utespelare
         x, y = e.get('x'), e.get('y')
@@ -418,7 +431,7 @@ def build_attempts(g):
         rebound = prev is not None and prev['p'] == e['p'] and 0 <= T - prev['T'] <= CONFIG['rebound_sec']
         last_by_side[side] = e
         a = {'side': side, 'p': e['p'], 'T': T, 'goal': is_goal, 'blocked': blocked, 'on_goal': on_goal,
-             'st': st, 'en': en or bool(e.get('en')), 'ps': e.get('ps', False), 'reb': rebound,
+             'st': st, 'en': en, 'ps': e.get('ps', False), 'reb': rebound,
              'pid': e.get('pid'), 'pn': e.get('pn'), 'gk': g_against, 'as': e.get('as', []),
              'has_loc': has_loc, 'sec': sec}
         if has_loc:

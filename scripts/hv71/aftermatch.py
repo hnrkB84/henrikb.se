@@ -48,10 +48,17 @@ def build(out, old, gi):
     L.append('## Matchen i siffror')
     L.append(f'- **Om samma chanser spelas om:** HV71 vinner i {P.pct(pw)} av fallen.')
     L.append(f'- **Förväntade mål (xG):** HV71 {P.sv(g["xgf"])} – {opp} {P.sv(g["xga"])}')
-    L.append(f'- **Skott på mål:** {g["sf"]}–{g["sa"]}. Skottförsök {g["cf"]}–{g["ca"]}.')
+    L.append(f'- **Skott på mål:** {g["sf"]}–{g["sa"]}')
+    L.append(f'- **Skottförsök (Corsi):** {g["cf"]}–{g["ca"]}. Alla skott mot mål: på mål, utanför och blockerade.')
     s5 = 100 * g['xgf5'] / (g['xgf5'] + g['xga5']) if g['xgf5'] + g['xga5'] else None
-    if s5 is not None:
-        L.append(f'- **Andel av chanserna 5 mot 5:** {P.sv(s5)} %')
+    c5 = 100 * g['cf5'] / (g['cf5'] + g['ca5']) if g['cf5'] + g['ca5'] else None
+    if s5 is not None or c5 is not None:
+        parts = []
+        if s5 is not None:
+            parts.append(f'{P.sv(s5)} % av chanserna (xG)')
+        if c5 is not None:
+            parts.append(f'{P.sv(c5)} % av skottförsöken ({g["cf5"]}–{g["ca5"]})')
+        L.append(f'- **5 mot 5:** HV71 hade {" och ".join(parts)}. 50 % är jämnt.')
     ppg = sum(1 for e in ev if e[2] and e[4] & 1 and e[5] == 1)
     ppga = sum(1 for e in ev if not e[2] and e[4] & 1 and e[5] == 1)
     L.append(f'- **Powerplay:** {ppg} mål på {g.get("ppo", 0)} lägen. Boxplay: {ppga} insläppta på {g.get("ppoa", 0)}.')
@@ -82,8 +89,10 @@ def build(out, old, gi):
         xa = sum(e[3] for e in pe if not e[2])
         sf = sum(1 for e in pe if e[2] and e[4] & 2)
         sa = sum(1 for e in pe if not e[2] and e[4] & 2)
+        cf = sum(1 for e in pe if e[2])
+        ca = sum(1 for e in pe if not e[2])
         name = ORD[p - 1] + (' perioden' if p <= 3 else '')
-        L.append(f'- **{name}:** mål {gf}–{ga}, chanser (xG) {P.sv(xf)}–{P.sv(xa)}, skott {sf}–{sa}')
+        L.append(f'- **{name}:** mål {gf}–{ga}, chanser (xG) {P.sv(xf)}–{P.sv(xa)}, skott på mål {sf}–{sa}, skottförsök {cf}–{ca}')
     L.append('')
 
     goals = sorted([e for e in ev if e[4] & 1], key=lambda e: e[1])
