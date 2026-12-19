@@ -292,6 +292,7 @@ h2.msec{font:600 22px/1.2 var(--serif);margin:38px 0 12px}
 .ltab .lsr{display:block;font-size:12px;color:var(--sage);font-weight:400}
 .ltab .nr{display:inline-block;min-width:24px;text-align:center;font-size:12px;font-weight:600;color:var(--sun);margin-right:6px}
 .pos{color:#8FD19E}.neg{color:#F0A0A0}
+.cxn{display:block;font-size:11px;color:var(--sage);margin-top:2px}
 </style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="cd0d06e6-f0ce-4983-b0c0-fe91c9c150b5"></script>
 <script src="../meny.js" defer></script>
@@ -567,7 +568,8 @@ function playersHtml() {
   const rows = PL.skaters.map(p => ({p, r: p.log.find(q => q[0] === gi)})).filter(x => x.r).sort((a, b) => (a.p.grp === b.p.grp ? 0 : a.p.grp === 'F' ? -1 : 1) || b.r[1] - a.r[1]);
   if (!rows.length) return '';
   const cx = (PL.gcx || {})[M.uuid] || null;   // skottförsök på isen (SHL, 5 mot 5): {pid: [för, emot]}
-  const cxTd = pid => { const c = cx && cx[pid]; if (!c) return '<td>–</td>'; const d = c[0] - c[1]; return `<td><span class="${d > 0 ? 'pos' : d < 0 ? 'neg' : ''}">${c[0]}–${c[1]}</span></td>`; };
+  const cxTd = pid => { const c = cx && cx[pid]; if (!c || c[0] + c[1] === 0) return '<td>–</td>'; const pc_ = 100 * c[0] / (c[0] + c[1]);
+    return `<td><span class="${pc_ > 50 ? 'pos' : pc_ < 50 ? 'neg' : ''}">${Math.round(pc_)} %</span><span class="cxn">${c[0]}–${c[1]}</span></td>`; };
   const tr = rows.map(({p, r}) => { const pts = r[3] + r[4] + r[5], n = r[17] + r[18], pm = r[13] - r[14];
     return `<tr data-href="../spelare/#p=${encodeURIComponent(p.pid)}"><td class="l"><a href="../spelare/#p=${encodeURIComponent(p.pid)}"><span class="nr">${p.nr || ''}</span>${esc(p.name)}</a><span class="lsr">${POS[p.pos] || (p.grp === 'D' ? 'B' : 'F')}</span></td>
       <td>${mm(r[1])}</td><td>${pts ? `<b>${r[3]}+${r[4] + r[5]}</b>` : '–'}</td><td>${r[7]}</td><td>${nf(r[8], 2)}</td><td><span class="${pm > 0 ? 'pos' : pm < 0 ? 'neg' : ''}">${r[13]}–${r[14]}</span></td>${cxTd(p.pid)}<td>${n ? `${r[17]}/${n}` : '–'}</td><td>${r[15]}</td><td>${r[19] || '–'}</td></tr>`; }).join('');
@@ -581,9 +583,9 @@ function playersHtml() {
   if (sc.length) say.push(`Poäng: ${sc.join(', ')}.`);
   return `<h2 class="msec" id="spelarna">Spelarna i matchen</h2>
     <p class="readit">${say.join(' ')}</p>
-    <div class="tablewrap ltab" id="plTab"><table><thead><tr><th class="l">Spelare</th><th>Istid</th><th>Poäng</th><th title="Skott på mål">Skott</th><th title="Förväntade mål på hans skott">Chanser</th><th title="Mål för–emot med honom på isen, 5 mot 5">På isen</th><th title="Skottförsök för–emot med honom på isen, 5 mot 5 (Corsi)">Skottf.</th><th title="Vunna tekningar av tagna">Tekn.</th><th title="Tacklingar">Tackl.</th><th title="Utvisningsminuter">Utv.</th></tr></thead><tbody>${tr}</tbody></table></div>
+    <div class="tablewrap ltab" id="plTab"><table><thead><tr><th class="l">Spelare</th><th>Istid</th><th>Poäng</th><th title="Skott på mål">Skott</th><th title="Förväntade mål på hans skott">Chanser</th><th title="Mål för–emot med honom på isen, 5 mot 5">På isen</th><th title="Andel av skottförsöken med honom på isen, 5 mot 5">Corsi</th><th title="Vunna tekningar av tagna">Tekn.</th><th title="Tacklingar">Tackl.</th><th title="Utvisningsminuter">Utv.</th></tr></thead><tbody>${tr}</tbody></table></div>
     ${gkTr ? `<div class="tablewrap ltab" style="margin-top:12px"><table><thead><tr><th class="l">Målvakt</th><th>Räddade</th><th>Rädd. %</th></tr></thead><tbody>${gkTr}</tbody></table></div>` : ''}
-    <p class="note">Tryck på en spelare för allt om honom under säsongen. På isen = mål för–emot med honom på isen, 5 mot 5. Skottf. = skottförsök (Corsi) för–emot med honom på isen, 5 mot 5: alla skott mot mål, på mål, utanför och blockerade. ${cx ? 'Räknat som skillnaden i SHL:s egen statistik före och efter matchen.' : 'Skottförsök på isen finns för matcher från 19 december 2026.'} Källa: SHL:s spelarstatistik.</p>`;
+    <p class="note">Tryck på en spelare för allt om honom under säsongen. På isen = mål för–emot med honom på isen, 5 mot 5. Corsi = hur stor del av skottförsöken HV71 hade när han var på isen, 5 mot 5. 50 % är jämnt, över 50 % betyder att HV71 sköt mer än motståndarna med honom på isen. Under står skottförsöken för–emot. Skottförsök = alla skott mot mål: på mål, utanför och blockerade. ${cx ? 'Räknat som skillnaden i SHL:s egen statistik före och efter matchen.' : 'Skottförsök på isen finns för matcher från 19 december 2026.'} Källa: SHL:s spelarstatistik.</p>`;
 }
 
 /* Hela rinken: HV71 anfaller uppåt, motståndaren nedåt. Positionerna är meter från målet som skjuts på. */
