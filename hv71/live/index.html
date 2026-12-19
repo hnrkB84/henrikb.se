@@ -299,7 +299,8 @@ h2.msec{font:600 22px/1.2 var(--serif);margin:38px 0 12px}
 .ltab th .ar.off{color:var(--sage);opacity:.55}
 .srthint{font-size:13px;color:var(--sage);margin:0 0 6px}
 .srthint b{color:var(--sun);font-weight:600}
-.ltab .nr{font-size:15px;font-weight:700;min-width:26px}
+.ltab .nr{font-size:17px;font-weight:700;min-width:28px}
+.ltab td.l a,.ltab td.l{font-size:13px}
 .ltab .ps{font-size:11px;color:var(--sage);font-weight:400;margin-left:6px}
 </style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="cd0d06e6-f0ce-4983-b0c0-fe91c9c150b5"></script>
@@ -579,8 +580,9 @@ function drawFlow(hvC, opC) {
 /* ===================== SPELARNA I MATCHEN ===================== */
 const PHEAD = [["l", "name", "Spelare", ""], ["", "toi", "Istid", ""], ["", "pts", "Poäng", ""], ["", "sog", "Skott", "Skott på mål"], ["", "xg", "Chanser", "Förväntade mål på hans skott"], ["", "pm", "På isen", "Mål för–emot med honom på isen, 5 mot 5"], ["", "cx", "Corsi", "Andel av skottförsöken med honom på isen, 5 mot 5"], ["", "fo", "Tekn.", "Vunna tekningar av tagna"], ["", "hit", "Tackl.", "Tacklingar"], ["", "pim", "Utv.", "Utvisningsminuter"]];
 let PSORT = {k: null, dir: -1};
-// "Jan Mysak" -> "J. Mysak", "William Ignberg Nilsson" -> "W. Ignberg Nilsson" (sparar plats i tabellen)
-const shortName = n => { const w = String(n || '').trim().split(/\s+/); return w.length > 1 ? `${w[0][0]}. ${w.slice(1).join(' ')}` : w[0] || ''; };   // sortering av spelartabellen (null = forwards först, sedan backar, efter istid)
+// "Jan Mysak" -> "J. Mysak", "William Ignberg Nilsson" -> "W. I-Nilsson" (sparar plats i tabellen)
+const shortName = n => { const w = String(n || '').trim().split(/\s+/); if (w.length < 2) return w[0] || '';
+  const sur = w.slice(1); return `${w[0][0]}. ${sur.length > 1 ? sur.slice(0, -1).map(x => x[0]).join('') + '-' + sur[sur.length - 1] : sur[0]}`; };   // sortering av spelartabellen (null = forwards först, sedan backar, efter istid)
 function playersHtml() {
   if (!PL) return '';
   const gi = PL.games.findIndex(g => g.uuid === M.uuid);
