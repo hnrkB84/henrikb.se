@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cloud.umami.is; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.umami.is https://*.umami.dev; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>Ludvig Markman efter två matcher – Håve-data – henrikb.se</title>
-<meta name="description" content="Inlånade Ludvig Markman efter två matcher i HV71, jämförd med lagets andra backar och snittet i SHL.">
+<title>Backarna i två matcher – med Markman i fokus – Håve-data – henrikb.se</title>
+<meta name="description" content="HV71:s backar mot Brynäs och Frölunda, med fokus på inlånade Ludvig Markman.">
 <meta name="theme-color" content="#0B1E3D">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
@@ -327,28 +327,32 @@ td small.rk{display:block}.pm .tablewrap td:first-child,.pm .tablewrap th:first-
 <script src="../dela.js" defer></script>
 <script src="../meny.js" defer></script>
 <style>
-/* Markman: prickrader och fjärilsdiagram */
-.strips{background:var(--raise);border-radius:12px;padding:6px 18px 10px}
-.strip{padding:14px 0 12px;border-bottom:1px solid var(--line)}
-.strip:last-child{border-bottom:0}
-.sh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 6px}
-.sh .mt{font-size:15px;font-weight:600;color:var(--cream)}
-.sh .mt small{display:block;font-weight:400;font-size:13px;color:var(--sage)}
-.sh .mv{font:600 20px/1 var(--sans);color:var(--sun);font-variant-numeric:tabular-nums;white-space:nowrap}
-.st{position:relative;height:40px;margin:0 8px}
-.st::before{content:"";position:absolute;left:0;right:0;top:20px;height:2px;background:var(--grid)}
-.st .avg{position:absolute;top:6px;height:30px;border-left:2px dashed var(--sage);opacity:.8}
-.st .dot{position:absolute;top:21px;width:30px;height:30px;margin:-15px 0 0 -15px;padding:0;border:0;background:none;cursor:pointer;border-radius:50%}
-.st .dot::after{content:"";position:absolute;left:8px;top:8px;width:14px;height:14px;border-radius:50%;background:rgba(169,182,204,.6);box-shadow:0 0 0 2px var(--raise)}
-.st .dot.me{z-index:2}
-.st .dot.me::after{left:6px;top:6px;width:18px;height:18px;background:var(--sun)}
-.st .dot.on::after{outline:2px solid var(--cream);outline-offset:1px}
-.st .dot:focus-visible{outline:2px solid var(--sun)}
-.se{display:flex;justify-content:space-between;font-size:12.5px;color:var(--sage);margin:2px 0 0;font-variant-numeric:tabular-nums}
-.se .ma{color:var(--cream)}
+/* Markman: istid, fjärilsdiagram, tabell */
 .mkey{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--sage);margin:0 0 10px}
 .mkey i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px;vertical-align:-1px}
 .mkey i.dash{width:0;height:14px;border-radius:0;border-left:2px dashed var(--sage);margin-right:9px;vertical-align:-2px}
+.tbars{background:var(--raise);border-radius:12px;padding:14px 16px 8px}
+.trow{display:grid;grid-template-columns:96px 1fr;gap:10px;align-items:center;margin:0 0 12px}
+.tn{font-size:14.5px;white-space:nowrap}
+.tn small{color:var(--sage);font-size:12.5px}
+.trow.me .tn{color:var(--sun);font-weight:600}
+.tt{display:flex;flex-direction:column;gap:3px}
+.tb{display:flex;align-items:center;height:14px}
+.tb span{display:block;height:14px;border-radius:0 3px 3px 0}
+.tb.b1 span{background:rgba(169,182,204,.28)}
+.tb.b2 span{background:rgba(169,182,204,.85)}
+.trow.me .tb.b1 span{background:rgba(252,210,19,.45)}
+.trow.me .tb.b2 span{background:var(--sun)}
+.tb em{font-style:normal;font-size:12.5px;color:var(--sage);padding-left:7px;font-variant-numeric:tabular-nums}
+.tblwrap{background:var(--raise);border-radius:12px;padding:6px 8px}
+table.mt5{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+table.mt5 th{font-weight:600;font-size:12.5px;color:var(--sage);text-align:right;padding:8px 6px;vertical-align:bottom;line-height:1.25}
+table.mt5 th small{font-weight:400}
+table.mt5 th:first-child,table.mt5 td:first-child{text-align:left}
+table.mt5 td{text-align:right;padding:9px 6px;border-top:1px solid var(--line);white-space:nowrap}
+table.mt5 td small{color:var(--sage);font-size:12px}
+table.mt5 tr.me td{color:var(--sun);font-weight:600}
+@media (max-width:640px){table.mt5{font-size:13.5px}table.mt5 th{font-size:12px}table.mt5 th,table.mt5 td{padding:8px 3px}}
 .mcard{background:var(--raise);border-radius:12px;padding:14px 16px 16px}
 .mcard h3{margin:0 0 2px;color:var(--cream);font:600 18px/1.25 var(--serif)}
 .mcard .md{font-size:13.5px;color:var(--sage);margin:0 0 12px}
@@ -385,73 +389,60 @@ td small.rk{display:block}.pm .tablewrap td:first-child,.pm .tablewrap th:first-
   <div class="pagehead">
     <a class="crumb" href="../">← Håve-data</a>
     <nav class="pagetabs" aria-label="Håve-data"><a href="../laget/">Laget</a><a href="../spelare/">Spelarna</a><a href="../malvakter/">Målvakter</a><a href="../skott/">Skotten</a><a href="../infor/">Inför</a><a href="../live/">Matchen</a><a href="../prognos/">Prognos</a></nav>
-    <h1>Ludvig Markman efter två matcher</h1>
-    <p>Ludvig Markman är inlånad från Oskarshamn och har spelat två matcher som vänsterback i HV71. Jag har jämfört hans siffror med HV71:s andra backar och snittet för SHL:s backar. Två matcher är ett litet underlag, så det här visar hur just de matcherna gick.</p>
+    <h1>Backarna i två matcher – med Markman i fokus</h1>
+    <p>Ludvig Markman är inlånad från Oskarshamn och har spelat två matcher som vänsterback i HV71. Här går jag igenom alla sex backar i de två matcherna, med fokus på Markman. Två matcher är ett litet underlag, så det här visar hur just de matcherna gick.</p>
     <div class="snap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FCD213" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><div><b>Ögonblicksbild:</b> HV71–Brynäs 1–4 den 17 december och HV71–Frölunda 1–0 efter förlängning den 19 december 2026. Siffrorna på den här sidan uppdateras inte.</div></div>
   </div>
 
   <main class="pm">
 <section id="kort">
 <p class="kick">Kort sagt</p>
-<h2>Skottförsöken gick HV71:s väg med Markman på isen</h2>
-<p class="answer"><b>Med Markman på isen hade HV71 60 % av skottförsöken i 5 mot 5.</b> Det släpptes till färre skottförsök emot än med någon av HV71:s andra backar under säsongen. Övertaget kom mot Brynäs. Mot Frölunda var det jämnt.</p>
+<h2>Inga insläppta mål med Markman på isen</h2>
+<p class="answer"><b>Markman var inte på isen vid något av motståndarnas mål i 5 mot 5, och mot Brynäs hade HV71 klart mest av skottförsöken när han spelade.</b> Mot Frölunda var det jämnt med honom på isen.</p>
 <div class="tiles">
-<div class="tile"><div class="lbl">Andel av skottförsöken med honom på isen, 5 mot 5</div><div class="val">60 %</div><div class="sub">30 för och 20 emot. HV71 utan honom på isen i samma matcher: 50,7 %.</div></div>
-<div class="tile"><div class="lbl">Skottförsök emot per 60 min</div><div class="val">32,7</div><div class="sub">SHL:s backar i snitt: 46,3. HV71:s andra backar: 44,0–49,7.</div></div>
-<div class="tile"><div class="lbl">Mål på isen, 5 mot 5</div><div class="val">1–0</div><div class="sub">HV71:s mål till 1–3 mot Brynäs, med assist av Markman.</div></div>
-<div class="tile"><div class="lbl">Istid per match</div><div class="val">18:28</div><div class="sub">femte mest av backarna i båda matcherna, nästan bara lika styrka</div></div>
+<div class="tile"><div class="lbl">Istid, två matcher</div><div class="val">36:55</div><div class="sub">femte mest av de sex backarna, nästan bara 5 mot 5</div></div>
+<div class="tile"><div class="lbl">Mål på isen, 5 mot 5</div><div class="val">1–0</div><div class="sub">Lagerberg 0–3, Fransson 0–2, Borgman 0–1</div></div>
+<div class="tile"><div class="lbl">Skottförsök med honom på isen</div><div class="val">30–20</div><div class="sub">19–9 mot Brynäs, 11–11 mot Frölunda</div></div>
+<div class="tile"><div class="lbl">Skott på mål</div><div class="val">5</div><div class="sub">näst flest av backarna, efter Fransson (6)</div></div>
 </div>
-<p class="readit"><b>Skottförsök</b> = alla skott mot mål: på mål, utanför och blockerade. Andelen visar vilket lag som hade pucken i anfallszonen mest när han var på isen.</p>
+<p class="readit"><b>Skottförsök</b> = alla skott mot mål: på mål, utanför och blockerade. De visar vilket lag som hade pucken i anfallszonen mest.</p>
 </section>
 
-<section id="jamfort">
+<section id="istid">
 <p class="kick">1</p>
-<h2>Jämfört med de andra backarna</h2>
-<p class="answer"><b>Markman ligger högst av HV71:s backar i andel skottförsök och i skott på mål, och lägst i skottförsök emot.</b> Han har blockerat färre skott än de flesta.</p>
-<div class="mkey"><span><i style="background:#FCD213"></i>Markman, två matcher</span><span><i style="background:rgba(169,182,204,.6)"></i>HV71:s andra backar, hela säsongen</span><span><i class="dash"></i>Snitt för SHL:s backar</span></div>
-<div class="strips" id="strips"></div>
-<div class="pick" id="pick" aria-live="polite"><span class="hint">Tryck på en prick för att se vem det är.</span></div>
-<ul class="facts" style="margin-top:16px">
-<li><b>Istid:</b> 18:28 per match, ungefär som Lagerberg (18:54) och Hatakka (18:03).</li>
-<li><b>Skottförsök framåt:</b> 49,1 per 60 minuter med honom på isen, i nivå med Alsing och Lagerberg.</li>
-<li><b>Skott på mål:</b> 8,1 per 60 minuter, flest av backarna, före Fransson (7,9). Enligt min modell kom de från lägen där ett skott i snitt går in knappt 2 gånger av 100, alltså oftast från långt ut.</li>
-<li><b>Tacklingar:</b> 3,3 per 60 minuter, näst flest efter Borgman (5,6).</li>
-<li><b>Blockerade skott:</b> 1,6 per 60 minuter. Bara Alsing och Gustafsson har blockerat färre.</li>
-</ul>
+<h2>Istiden</h2>
+<p class="answer"><b>Markman fick drygt 18 minuter i båda matcherna, femte mest av backarna.</b> Hatakka, Gustafsson och Annborn var inte med i någon av matcherna.</p>
+<div class="mkey"><span><i style="background:rgba(169,182,204,.28)"></i>Mot Brynäs (övre)</span><span><i style="background:rgba(169,182,204,.85)"></i>Mot Frölunda (undre)</span></div>
+<div class="tbars" id="tbars"></div>
+<p class="readit">Av Markmans istid var 18:18 per match i lika styrka. Han spelade i stort sett varken powerplay eller boxplay.</p>
 </section>
 
-<section id="matcherna">
+<section id="skottforsok">
 <p class="kick">2</p>
-<h2>Match för match</h2>
-<p class="answer"><b>Mot Brynäs hade HV71 19 skottförsök mot 9 med Markman på isen. Mot Frölunda blev det 11–11.</b></p>
-<div class="two">
-<div class="mcard"><h3>HV71–Brynäs 1–4</h3><p class="md">Torsdag 17 december, hemma</p><div class="tiles">
-<div class="tile"><div class="lbl">Istid</div><div class="val">18:32</div></div>
-<div class="tile"><div class="lbl">Skottförsök på isen</div><div class="val">19–9</div><div class="sub">68 %</div></div>
-<div class="tile"><div class="lbl">Mål på isen, 5 mot 5</div><div class="val">1–0</div><div class="sub">assist på 1–3</div></div>
-<div class="tile"><div class="lbl">Skott på mål</div><div class="val">4</div><div class="sub">flest av backarna</div></div>
-</div></div>
-<div class="mcard"><h3>HV71–Frölunda 1–0 ÖT</h3><p class="md">Lördag 19 december, hemma</p><div class="tiles">
-<div class="tile"><div class="lbl">Istid</div><div class="val">18:23</div></div>
-<div class="tile"><div class="lbl">Skottförsök på isen</div><div class="val">11–11</div><div class="sub">50 %</div></div>
-<div class="tile"><div class="lbl">Mål på isen, 5 mot 5</div><div class="val">0–0</div><div class="sub">matchen slutade 0–0 i 5 mot 5</div></div>
-<div class="tile"><div class="lbl">Skott på mål</div><div class="val">1</div></div>
-</div></div>
-</div>
+<h2>Skottförsöken med varje back på isen</h2>
+<p class="answer"><b>Mot Brynäs hade HV71 19 skottförsök mot 9 med Markman på isen. Mot Frölunda blev det 11–11, mitt bland backarna.</b></p>
 <h3>Mot Frölunda: alla backar</h3>
 <p class="readit">Skottförsök i 5 mot 5 med respektive back på isen. Laget totalt: 38 för och 42 emot (47,5 %).</p>
 <div class="bfly" id="bfly"></div>
-<p class="readit">Komuls spelade 6:52, så hans siffror bygger på få skottförsök. Mot Brynäs går skottförsöken bara att räkna fram för Markman, eftersom det var hans första match.</p>
+<p class="readit">Mot Brynäs går skottförsöken bara att räkna fram för Markman, eftersom det var hans första match. Komuls spelade 6:56 mot Frölunda.</p>
+</section>
+
+<section id="insatser">
+<p class="kick">3</p>
+<h2>Mål på isen och egna insatser</h2>
+<p class="answer"><b>Bara Markman och Alsing var på isen när HV71 gjorde mål i 5 mot 5. Brynäs tre mål kom med Lagerberg, Fransson och Borgman på isen.</b> Mot Frölunda blev det 0–0 i 5 mot 5, och segermålet kom i förlängningen.</p>
+<div class="tblwrap"><table class="mt5">
+<thead><tr><th>Back</th><th>Mål på<br>isen</th><th>Skott<br>på mål</th><th>Förv.<br>mål</th><th>Tack&shy;lingar</th><th>Blocke&shy;rade</th></tr></thead>
+<tbody id="tbody"></tbody></table></div>
+<p class="readit">Summan för båda matcherna. <b>Mål på isen</b> = mål för–emot i 5 mot 5 med backen på isen. <b>Förväntade mål</b> = hur många mål min modell tycker att backens egna skott borde ha gett, utifrån var de sköts. Markmans 7 skottförsök gav 0,09, alltså skott från långt ut.</p>
 </section>
 
 <section id="bra">
-<p class="kick">3</p>
+<p class="kick">4</p>
 <h2>Bra att veta</h2>
 <ul class="facts">
-<li><b>Skottförsök på isen</b> kommer från SHL:s officiella statistik (Corsi, 5 mot 5). SHL anger dem per säsong. Siffran per match är skillnaden mellan SHL:s siffror dagen före och dagen efter matchen.</li>
-<li><b>Per 60 minuter:</b> skottförsök räknas på tiden i lika styrka, skott, blockerade skott och tacklingar på all istid.</li>
-<li><b>Snittet för SHL:s backar</b> gäller de 97 backar som har spelat minst 100 minuter i lika styrka (skottförsök) respektive alla backar (övrigt). Markuss Komuls (46 minuter) är inte med bland HV71:s backar i jämförelsen.</li>
-<li><b>Istid, skott, blockerade skott, tacklingar och mål på isen</b> kommer från SHL:s spelarstatistik och målhändelser, hämtade till min egen databas. Skottens lägen bedömer min egen xG-modell. <a href="../xg/">Om min xG-modell →</a></li>
+<li><b>Skottförsök på isen</b> kommer från SHL:s officiella statistik (Corsi, 5 mot 5), som SHL anger per säsong. Siffran per match är skillnaden mellan SHL:s siffror före och efter matchen.</li>
+<li><b>Istid, skott, tacklingar, blockerade skott och mål på isen</b> kommer från SHL:s spelarstatistik och målhändelser, hämtade till min egen databas. Skottens lägen bedömer min xG-modell. <a href="../xg/">Om min xG-modell →</a></li>
 </ul>
 </section>
   </main>
@@ -462,38 +453,15 @@ td small.rk{display:block}.pm .tablewrap td:first-child,.pm .tablewrap th:first-
   </footer>
 </div>
 <script>
-// Varje rad: [mått, förklaring, enhet/format, Markman, SHL-snitt, [[back, värde], ...] (HV71:s andra backar, hela säsongen)]
-const R=[
- ['Istid per match','minuter och sekunder','tid',1108,1044,[['Borgman',1356],['Fransson',1276],['Lagerberg',1134],['Hatakka',1083],['Alsing',972],['Gustafsson',959],['Annborn',621]]],
- ['Andel av skottförsöken','med honom på isen, 5 mot 5','pct',60.0,50.0,[['Fransson',52.87],['Alsing',52.4],['Lagerberg',51.46],['Borgman',49.48],['Gustafsson',49.36],['Annborn',49.39],['Hatakka',48.74]]],
- ['Skottförsök emot per 60 min','med honom på isen, 5 mot 5 · färre är bättre','d1',32.73,46.27,[['Borgman',43.99],['Gustafsson',43.98],['Alsing',44.62],['Lagerberg',47.61],['Annborn',47.94],['Fransson',48.05],['Hatakka',49.67]]],
- ['Skottförsök för per 60 min','med honom på isen, 5 mot 5','d1',49.09,46.2,[['Fransson',53.9],['Lagerberg',50.48],['Alsing',49.12],['Hatakka',47.23],['Annborn',46.78],['Borgman',43.08],['Gustafsson',42.87]]],
- ['Skott på mål per 60 min','egna skott, alla spellägen','d1',8.13,4.87,[['Fransson',7.88],['Borgman',6.75],['Lagerberg',4.76],['Hatakka',4.68],['Annborn',4.64],['Alsing',4.35],['Gustafsson',3.95]]],
- ['Tacklingar per 60 min','alla spellägen','d1',3.25,2.37,[['Borgman',5.64],['Gustafsson',3.16],['Hatakka',2.27],['Lagerberg',1.98],['Annborn',1.93],['Fransson',1.53],['Alsing',1.29]]],
- ['Blockerade skott per 60 min','alla spellägen','d1',1.63,3.18,[['Borgman',3.43],['Hatakka',3.32],['Lagerberg',2.91],['Annborn',2.71],['Fransson',2.59],['Alsing',1.29],['Gustafsson',1.19]]]
-];
 const mmss=s=>Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0');
-const f=(v,k)=>k==='tid'?mmss(v):k==='pct'?v.toFixed(1).replace('.',',')+' %':v.toFixed(1).replace('.',',');
-const esc=t=>String(t).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
-const pick=document.getElementById('pick');
-document.getElementById('strips').innerHTML=R.map((r,ri)=>{
-  const vals=[r[3],r[4],...r[5].map(x=>x[1])];let lo=Math.min(...vals),hi=Math.max(...vals);const pad=(hi-lo)*.06;lo-=pad;hi+=pad;
-  const x=v=>((v-lo)/(hi-lo)*100).toFixed(2)+'%';
-  const dots=r[5].map(([n,v])=>`<button type="button" class="dot" style="left:${x(v)}" data-r="${ri}" data-n="${esc(n)}" data-v="${v}" aria-label="${esc(n)}: ${f(v,r[2])}"></button>`).join('');
-  return `<div class="strip"><div class="sh"><div class="mt">${r[0]}<small>${r[1]}</small></div><div class="mv">${f(r[3],r[2])}</div></div>`+
-   `<div class="st"><span class="avg" style="left:${x(r[4])}"></span>${dots}<button type="button" class="dot me" style="left:${x(r[3])}" data-r="${ri}" data-n="Markman" data-v="${r[3]}" aria-label="Markman: ${f(r[3],r[2])}"></button></div>`+
-   `<div class="se"><span>${f(Math.min(...r[5].map(x=>x[1]),r[3]),r[2])}</span><span>SHL-snitt ${f(r[4],r[2])}</span><span>${f(Math.max(...r[5].map(x=>x[1]),r[3]),r[2])}</span></div></div>`;
-}).join('');
-document.getElementById('strips').addEventListener('click',e=>{
-  const b=e.target.closest('.dot');if(!b)return;
-  document.querySelectorAll('.st .dot.on').forEach(d=>d.classList.remove('on'));b.classList.add('on');
-  const r=R[+b.dataset.r],n=b.dataset.n,v=+b.dataset.v;
-  const all=[['Markman',r[3]],...r[5]];
-  const vs=[r[3],r[4],...r[5].map(x=>x[1])], span=Math.max(...vs)-Math.min(...vs);
-  // Prickar som ligger tätt (inom 5 % av skalan) visas tillsammans, så att ingen döljs bakom en annan.
-  const near=all.filter(a=>Math.abs(a[1]-v)<=span*0.05).sort((a,b)=>b[1]-a[1]);
-  pick.innerHTML=`<div class="pkhead">${near.map(a=>`<b>${esc(a[0])}</b> ${f(a[1],r[2])}`).join(' · ')}</div><div class="pkbody">${esc(r[0])}. Markman i två matcher, de andra under hela säsongen. SHL-snitt för backar: ${f(r[4],r[2])}.</div>`;
-});
+const d2=v=>v.toFixed(2).replace('.',',');
+// [back, nr, istid Brynäs (s), istid Frölunda (s), mål på isen 5 mot 5 för, emot, skott på mål, egna skottförsök, förväntade mål, tacklingar, blockerade, Markman?]
+const D=[['Andreas Borgman',55,1258,1547,0,1,3,9,0.169,6,3,0],['Hugo Fransson',44,1391,1468,0,2,6,12,0.445,1,0,0],['Lucas Lagerberg',8,1348,1343,0,3,1,4,0.047,1,8,0],
+ ['Olle Alsing',38,1251,1275,1,0,3,7,0.161,2,0,0],['Ludvig Markman',5,1112,1103,1,0,5,7,0.092,2,1,1],['Markuss Komuls',6,680,416,0,0,3,5,0.344,0,1,0]];
+const tm=Math.max(...D.flatMap(d=>[d[2],d[3]]));
+document.getElementById('tbars').innerHTML=D.map(d=>`<div class="trow${d[11]?' me':''}"><div class="tn">${d[0].split(' ')[1]} <small>${d[1]}</small></div><div class="tt"><div class="tb b1"><span style="width:${(d[2]/tm*82).toFixed(1)}%"></span><em>${mmss(d[2])}</em></div><div class="tb b2"><span style="width:${(d[3]/tm*82).toFixed(1)}%"></span><em>${mmss(d[3])}</em></div></div></div>`).join('');
+const rows=[...D].sort((a,b)=>b[11]-a[11]||(b[4]-b[5])-(a[4]-a[5])||b[6]-a[6]);
+document.getElementById('tbody').innerHTML=rows.map(d=>`<tr${d[11]?' class="me"':''}><td>${d[0].split(' ')[1]} <small>${d[1]}</small></td><td>${d[4]}–${d[5]}</td><td>${d[6]}</td><td>${d2(d[8])}</td><td>${d[9]}</td><td>${d[10]}</td></tr>`).join('');
 // Frölunda: [back, för, emot, Markman?]
 const B=[['Komuls (6)',5,3,0],['Borgman (55)',19,16,0],['Alsing (38)',14,12,0],['Markman (5)',11,11,1],['Fransson (44)',16,23,0],['Lagerberg (8)',12,19,0]];
 const mx=Math.max(...B.flatMap(b=>[b[1],b[2]]));
