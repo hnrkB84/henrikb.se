@@ -1,5 +1,24 @@
 [
   {
+    "id": "hv71-infor-zfqaz94i2h",
+    "kind": "inlagg",
+    "tags": [
+      "HV71"
+    ],
+    "title": "Inför HV71–Rögle",
+    "date": "2026-12-20",
+    "text": "HV71 tar emot Rögle lördag 26 december kl. 18.00. Det är jämnt: HV71 vinner i 53 % av fallen enligt modellen.\n\n**[Se hela genomgången: lagen mot varandra, spelarna i form, skottkvaliteten, målvakterna och tekningarna →](https://henrikb.se/hv71/infor/)**\n\n## Var matchen avgörs\n- HV71:s boxplay (84,1 %) står pall mot Rögles powerplay (18,5 %), så utvisningar är inte det farligaste i den här matchen.\n- HV71 har gjort färre mål och släppt in fler än chanserna säger (PDO 96,3). Det kan vara otur, men också svaga avslut eller svagt målvaktsspel.\n- Rögles boxplay (74,6 %) är starkt och HV71:s powerplay (14,5 %) har haft det tungt. Räkna inte med powerplaymål.\n- HV71 kommer till bättre lägen än Rögle: skotten borde gå in 7,03 % av gångerna mot 5,68 % enligt modellen.\n\nDet här är jämnt på papperet. HV71 vinner ungefär fem av tio sådana matcher, så dagsformen avgör.\n\n*Siffrorna är automatiskt framräknade ur SHL:s matchdata. Under matchen: följ den på [Matchen](https://henrikb.se/hv71/live/).*",
+    "auto": {
+      "game": "zfqaz94i2h",
+      "sig": [
+        24,
+        25
+      ],
+      "v": 4,
+      "hash": "35bf8708f0ff"
+    }
+  },
+  {
     "id": "hv71-match-ppvigsrjw8",
     "kind": "inlagg",
     "tags": [
