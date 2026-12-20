@@ -352,6 +352,7 @@ main section{padding:0 0 34px;margin:0}
 </style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="cd0d06e6-f0ce-4983-b0c0-fe91c9c150b5"></script>
 <script src="../meny.js" defer></script>
+<script src="../granser.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -396,7 +397,7 @@ function netGrid(net, league, opt = {}) {
       return;
     }
     const share = tot ? k / tot : 0, ls = ltot ? league[sec - 1] / ltot : 0;
-    const hot = tot && k >= 3 && share - ls >= 0.10;
+    const hot = tot && k >= GR.net_mal && share - ls >= GR.net_andel;
     if (hot) marks.push(sec);
     g += `<rect x="${x + 1}" y="${y + 1}" width="${cw - 2}" height="${ch - 2}" rx="3" fill="rgba(252,210,19,${(0.08 + 0.8 * k / mx).toFixed(2)})"${hot ? ' stroke="#F4F6FA" stroke-width="2.5"' : ''}/>`;
     g += `<text x="${x + cw / 2}" y="${y + ch / 2 + (opt.small ? 5 : 2)}" text-anchor="middle" style="font:600 ${opt.small ? 14 : 20}px var(--sans);fill:${k / mx > 0.55 ? '#0B1E3D' : '#F4F6FA'}">${k}</text>`;
@@ -468,7 +469,7 @@ function render(D) {
   const cmpRows = list => list.filter(r => r.hv != null && r.opp != null && r.mean != null).map(r => {
     const a = r.hv, b = r.opp, u = r.unit.replace(' ', ' ');
     let win = 0;
-    const thr = r.thr ?? (r.dec === 2 ? 0.1 : r.unit.includes('mål') ? 3 : 2);      // mindre skillnad än så räknas som jämnt
+    const thr = r.thr ?? (r.dec === 2 ? GR.ppg : r.unit.includes('mål') ? GR.gk_lag : GR.andel_klart);      // mindre skillnad än så räknas som jämnt
     if (r.higher != null && a != null && b != null && Math.abs(a - b) >= thr) win = (a > b) === r.higher ? 1 : -1;
     const lo = Math.min(a, b, r.mean), hi = Math.max(a, b, r.mean), pad = (hi - lo) * 0.25 || 1;
     const x = v => 100 * (v - (lo - pad)) / ((hi + pad) - (lo - pad));
@@ -495,7 +496,7 @@ function render(D) {
     if (!t.form) return '';
     const seq = t.form.seq.map(s => `<span class="${s[0] === 'V' ? 'w' : 'l'}" title="${s[0] === 'V' ? 'Vinst' : 'Förlust'}${s[1] === 'Ö' ? ' efter övertid' : s[1] === 'S' ? ' efter straffar' : ''}">${s[0]}${s[1] || ''}</span>`).join('');
     const season = D.rows[1][t === H ? 'hv' : 'opp'];
-    const d = t.form.xgp - season, arrow = d >= 3 ? ' ↑' : d <= -3 ? ' ↓' : '';
+    const d = t.form.xgp - season, arrow = d >= GR.form ? ' ↑' : d <= -GR.form ? ' ↓' : '';
     return `<div class="tb${t === H ? ' hv' : ''}"><h3>${esc(t.name)}</h3><div class="seq">${seq}</div>
       <div class="big">${t.form.w} av ${t.form.n}</div><div class="sm">vinster</div>
       <div class="sm" style="margin-top:8px"><b style="color:var(--cream)">${nf(t.form.xgp)} %${arrow}</b> av chanserna 5 mot 5 (säsongen ${nf(season)} %)</div></div>`;

@@ -305,6 +305,7 @@ h2.msec{font:600 22px/1.2 var(--serif);margin:38px 0 12px}
 </style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="cd0d06e6-f0ce-4983-b0c0-fe91c9c150b5"></script>
 <script src="../meny.js" defer></script>
+<script src="../granser.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -496,7 +497,7 @@ function render() {
     const ga = gkShots.filter(e => e[FL] & GOAL).length, gxg = gkShots.reduce((t, e) => t + e[XG], 0);
     const who = [...new Set(gkShots.map(e => nm(e[WHO])).filter(Boolean))].join(' och ') || 'HV71:s målvakt';
     const d = gxg - ga;
-    const read = d > 0.5 ? 'Det är bättre än skotten normalt ger.' : d < -0.5 ? 'Det är sämre än skotten normalt ger.' : 'Det är ungefär vad skotten normalt ger.';
+    const read = d >= GR.gk_match ? 'Det är bättre än skotten normalt ger.' : d <= -GR.gk_match ? 'Det är sämre än skotten normalt ger.' : 'Det är ungefär vad skotten normalt ger.';
     facts.push(`<div class="fact"><div class="fk">Målvakten ${esc(label)}</div><div class="fv">${gkShots.length - ga} av ${gkShots.length} <small style="font-size:15px;color:var(--sage);font-weight:500">räddade</small></div>
       <div class="fx">${esc(who)}. Skotten på mål var värda ${nf(gxg, 1)} mål, och ${ga} gick in. ${read}</div></div>`);
   }

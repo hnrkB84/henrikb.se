@@ -228,6 +228,7 @@ body.noscroll{overflow:hidden}
 </style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="cd0d06e6-f0ce-4983-b0c0-fe91c9c150b5"></script>
 <script src="../meny.js" defer></script>
+<script src="../granser.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -450,13 +451,13 @@ function verdict(s) {
     const lo = s.xg_ci[0], hi = s.xg_ci[1];
     if (lo != null && lo > 50) out.push(`HV71 skapar klart mer än motståndarna (${nf(s.xgp)} % av chanserna, ${st}), och hela osäkerhetsintervallet ligger över 50.`);
     else if (hi != null && hi < 50) out.push(`HV71 släpper till klart mer än laget skapar (${nf(s.xgp)} % av chanserna, ${st}).`);
-    else if (s.xgp >= 51) out.push(`HV71 har något mer av chanserna (${nf(s.xgp)} %, ${st}), men intervallet når under 50, så det är inte säkert.`);
-    else if (s.xgp <= 49) out.push(`HV71 har något mindre av chanserna (${nf(s.xgp)} %, ${st}), men det kan vara slumpen.`);
+    else if (s.xgp >= 50 + GR.andel_jamnt) out.push(`HV71 har något mer av chanserna (${nf(s.xgp)} %, ${st}), men intervallet når under 50, så det är inte säkert.`);
+    else if (s.xgp <= 50 - GR.andel_jamnt) out.push(`HV71 har något mindre av chanserna (${nf(s.xgp)} %, ${st}), men det kan vara slumpen.`);
     else out.push(`Chanserna är ungefär jämnt fördelade (${nf(s.xgp)} %, ${st}).`);
   }
   if (s.pdo != null && s.n >= 3) {
-    if (s.pdo >= 101.5) out.push(`PDO ${nf(s.pdo)} är högt: HV71 har fått ut mer mål än chanserna säger. Det kan vara tur, men också skickliga avslut eller bra målvaktsspel. Siffran säger inte vilket.`);
-    else if (s.pdo <= 98.5) out.push(`PDO ${nf(s.pdo)} är lågt: HV71 har gjort färre mål och släppt in fler än chanserna säger. Det kan vara otur, men också svaga avslut eller svagt målvaktsspel. Siffran säger inte vilket.`);
+    if (s.pdo >= 100 + GR.pdo_lag) out.push(`PDO ${nf(s.pdo)} är högt: HV71 har fått ut mer mål än chanserna säger. Det kan vara tur, men också skickliga avslut eller bra målvaktsspel. Siffran säger inte vilket.`);
+    else if (s.pdo <= 100 - GR.pdo_lag) out.push(`PDO ${nf(s.pdo)} är lågt: HV71 har gjort färre mål och släppt in fler än chanserna säger. Det kan vara otur, men också svaga avslut eller svagt målvaktsspel. Siffran säger inte vilket.`);
     else out.push(`PDO ${nf(s.pdo)} ligger nära snittet, så resultaten speglar spelet ganska väl.`);
   }
   return out.join(' ');
@@ -470,7 +471,7 @@ function secLaget(s) {
       ${tileHtml(`Andel av skottförsöken (Corsi), ${st}`, nf(s.cfp) + '<small>%</small>', ci(s.cf_ci), rk(r.cfp5))}
       ${tileHtml(`PDO, ${st}`, nf(s.pdo), `Skott ${nf(s.sh)} % + räddning ${nf(s.sv)} %. Snittet är alltid 100.`, rk(r.pdo5))}
       ${tileHtml(`Målvakterna jämfört med förväntat, ${st}`, sg(s.gsax) + '<small>mål</small>', 'Räddade mål över förväntan (GSAx). Plus är bra.', '')}
-      ${tileHtml(`Avslutarna jämfört med förväntat, ${st}`, sg(s.fin) + '<small>mål</small>', 'Gjorda mål minus xG. Stora tal brukar inte hålla i längden.', '')}
+      ${tileHtml(`Avslutarna jämfört med förväntat, ${st}`, sg(s.fin) + '<small>mål</small>', 'Gjorda mål minus xG. Plus = fler mål än chanserna säger.', '')}
       ${tileHtml('Powerplay', nf(s.ppp) + '<small>%</small>', `${s.ppg} mål på ${s.ppo} lägen`, rk(r.ppp))}
       ${tileHtml('Boxplay', nf(s.pkp) + '<small>%</small>', `${s.ppga} insläppta på ${s.ppoa} lägen`, rk(r.pkp))}`;
 }
@@ -539,11 +540,11 @@ function readTrend(idx) {
   const g = trendSeries(idx, 'gf', Math.min(T.win, idx.length));
   const last = s[s.length - 1], prev = s[Math.max(0, s.length - 6)], gl = g[g.length - 1].roll;
   const dl = last.roll - prev.roll, gap = gl != null ? gl - last.roll : 0;
-  const a = dl >= 3 ? `Spelet har blivit bättre de senaste matcherna, från ${nf(prev.roll)} till ${nf(last.roll)} % av chanserna.`
-          : dl <= -3 ? `Spelet har blivit sämre de senaste matcherna, från ${nf(prev.roll)} till ${nf(last.roll)} % av chanserna.`
+  const a = dl >= GR.trend ? `Spelet har blivit bättre de senaste matcherna, från ${nf(prev.roll)} till ${nf(last.roll)} % av chanserna.`
+          : dl <= -GR.trend ? `Spelet har blivit sämre de senaste matcherna, från ${nf(prev.roll)} till ${nf(last.roll)} % av chanserna.`
           : `Spelet har legat stabilt kring ${nf(last.roll)} % av chanserna.`;
-  const b = gap <= -8 ? ` Målen har inte följt med (${nf(gl)} % av målen), men den skillnaden brukar krympa.`
-          : gap >= 8 ? ` Målen har gått bättre än spelet (${nf(gl)} % av målen), och det brukar inte hålla.` : ' Målen speglar spelet ganska väl.';
+  const b = gap <= -GR.trend_mal ? ` Målen har inte följt med (${nf(gl)} % av målen).`
+          : gap >= GR.trend_mal ? ` Målen har gått bättre än spelet (${nf(gl)} % av målen).` : ' Målen speglar spelet ganska väl.';
   return a + b + ' Tryck på grafen för att se en match.';
 }
 
@@ -568,9 +569,9 @@ function drawLuck(idx) {
   const outside = act < lo ? 'otur' : act > hi ? 'tur' : null;
   const verdictT = outside === 'otur' ? 'Färre poäng än slumpen förklarar' : outside === 'tur' ? 'Fler poäng än slumpen förklarar' : 'Inom det normala';
   const grp = [
-    {k: 'Matcher där HV71 hade mest chanser', sub: 'vinstchans med samma chanser över 60 %', f: g => g.p_win >= .6},
-    {k: 'Jämna matcher', sub: 'vinstchans med samma chanser 40–60 %', f: g => g.p_win > .4 && g.p_win < .6},
-    {k: 'Matcher där motståndarna hade mest chanser', sub: 'vinstchans med samma chanser under 40 %', f: g => g.p_win <= .4}
+    {k: 'Matcher där HV71 hade mest chanser', sub: `vinstchans med samma chanser minst ${Math.round(100 * GR.chanser)} %`, f: g => g.p_win >= GR.chanser},
+    {k: 'Jämna matcher', sub: `vinstchans med samma chanser ${Math.round(100 * (1 - GR.chanser))}–${Math.round(100 * GR.chanser)} %`, f: g => g.p_win > 1 - GR.chanser + 1e-9 && g.p_win < GR.chanser},
+    {k: 'Matcher där motståndarna hade mest chanser', sub: `vinstchans med samma chanser högst ${Math.round(100 * (1 - GR.chanser))} %`, f: g => g.p_win <= 1 - GR.chanser + 1e-9}
   ].map(x => { const gs = games.filter(x.f); return {...x, n: gs.length, w: gs.filter(g => g.res[0] === 'V').length, pts: gs.reduce((t, g) => t + g.pts, 0), xp: gs.reduce((t, g) => t + xptsOf(g), 0)}; });
   const rows = grp.map(x => `<div class="grp"><div class="gk">${x.k} <span class="dim">(${x.sub})</span></div>
       <div class="gv">${x.n ? `<b>${x.w} vunna av ${x.n}</b> · ${x.pts} poäng, förväntat ${nf(x.xp, 1)}` : 'Inga matcher'}</div></div>`).join('');
@@ -667,8 +668,8 @@ function matchTable(idx) {
     <p class="note">Klicka på en match för att se den i detalj. V = vinst, F = förlust, ÖT = övertid, SL = straffläggning, @ = borta. xG och skott gäller alla spellägen.</p>`;
 }
 function readMatcher(idx) {
-  const g = idx.map(i => G[i]), unl = g.filter(m => m.res[0] === 'F' && m.p_win >= .6).length, luck = g.filter(m => m.res[0] === 'V' && m.p_win <= .4).length;
-  const t = unl > luck + 1 ? 'Tabellen är alltså elakare mot HV71 än spelet.' : luck > unl + 1 ? 'Tabellen är alltså snällare mot HV71 än spelet.' : 'Plus och minus har tagit ut varandra ganska väl.';
+  const g = idx.map(i => G[i]), unl = g.filter(m => m.res[0] === 'F' && m.p_win >= GR.chanser).length, luck = g.filter(m => m.res[0] === 'V' && m.p_win <= 1 - GR.chanser + 1e-9).length;
+  const t = unl - luck >= GR.tur_matcher ? 'Tabellen är alltså elakare mot HV71 än spelet.' : luck - unl >= GR.tur_matcher ? 'Tabellen är alltså snällare mot HV71 än spelet.' : 'Plus och minus har tagit ut varandra ganska väl.';
   return `HV71 har förlorat ${unl} ${unl === 1 ? 'match' : 'matcher'} där laget hade klart mest chanser, och vunnit ${luck} där motståndarna hade det. ${t}`;
 }
 
@@ -716,7 +717,7 @@ function readShots(idx) {
   const f = shotItems(idx, 1, ''), a = shotItems(idx, 0, '');
   if (!f.length || !a.length) return '';
   const af = f.reduce((s, x) => s + x.xg, 0) / f.length, aa = a.reduce((s, x) => s + x.xg, 0) / a.length;
-  const cmp = af > aa * 1.05 ? 'HV71 skjuter alltså från farligare lägen än motståndarna.' : af < aa * .95 ? 'Motståndarna kommer alltså till farligare lägen än HV71.' : 'Lagen skjuter från ungefär lika farliga lägen.';
+  const cmp = af > aa * (1 + GR.skottlage) ? 'HV71 skjuter alltså från farligare lägen än motståndarna.' : af < aa * (1 - GR.skottlage) ? 'Motståndarna kommer alltså till farligare lägen än HV71.' : 'Lagen skjuter från ungefär lika farliga lägen.';
   return `Ett skott från HV71 är i snitt värt ${nf(af, 3)} mål, ett skott mot HV71 ${nf(aa, 3)}. ${cmp}`;
 }
 
@@ -742,10 +743,11 @@ function goalieRows(idx) {
 function readPlayers(rows) {
   if (!rows.length) return '';
   const top = [...rows].sort((a, b) => b.ixg - a.ixg)[0];
-  const cold = rows.filter(x => x.ixg >= 2).sort((a, b) => a.gax - b.gax)[0], hot = rows.filter(x => x.ixg >= 2).sort((a, b) => b.gax - a.gax)[0];
+  const far = x => Math.abs(x.gax) >= Math.max(GR.mal_min, Math.sqrt(x.ixg));
+  const cold = rows.filter(x => x.gax < 0 && far(x)).sort((a, b) => a.gax - b.gax)[0], hot = rows.filter(x => x.gax > 0 && far(x)).sort((a, b) => b.gax - a.gax)[0];
   let t = `Mest chanser skapar ${esc(top.name)} (${nf(top.ixg)} förväntade mål).`;
-  if (cold && cold.gax <= -2) t += ` ${esc(cold.name)} har gjort ${nf(-cold.gax, 0)} mål färre än chanserna, Det kan vara otur, men också avsluten.`;
-  if (hot && hot.gax >= 3) t += ` ${esc(hot.name)} ligger ${nf(hot.gax, 0)} mål över och kan svalna.`;
+  if (cold) t += ` ${esc(cold.name)} har gjort ${nf(-cold.gax, 0)} mål färre än chanserna. Det kan vara otur, men också avsluten.`;
+  if (hot) t += ` ${esc(hot.name)} har gjort ${nf(hot.gax, 0)} mål fler än chanserna. Det kan vara tur, men också avsluten.`;
   return t;
 }
 function readGoalies(s) {
@@ -850,8 +852,8 @@ function drawFlow(i, lastT) {
 /* ---------- ligan och metod ---------- */
 function readLeague() {
   const r = D.hv.summary.ranks, dif = (r.pts || 0) - (r.xgfp5 || 0);
-  return dif >= 4 ? `HV71 är ${ord(r.xgfp5)} bäst på chanser men ${ord(r.pts)} i tabellen. Ett så stort glapp brukar krympa under säsongen.`
-       : dif <= -4 ? `HV71 ligger högre i tabellen (${ord(r.pts)}) än chanserna motiverar (${ord(r.xgfp5)}). Det kan bli svårt att hålla.`
+  return dif >= GR.tabell ? `HV71 är ${ord(r.xgfp5)} bäst på chanser men ${ord(r.pts)} i tabellen.`
+       : dif <= -GR.tabell ? `HV71 ligger högre i tabellen (${ord(r.pts)}) än på chanser (${ord(r.xgfp5)}).`
        : 'Tabellplaceringen stämmer ganska bra med hur HV71 spelar.';
 }
 function readLuckLeague() {

@@ -12,6 +12,8 @@ import hashlib
 import json
 import os
 
+from gr import GR, fav_level
+
 try:
     from zoneinfo import ZoneInfo
     TZ = ZoneInfo('Europe/Stockholm')
@@ -23,7 +25,7 @@ MONTHS = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'august
           'september', 'oktober', 'november', 'december']
 SITE = 'https://henrikb.se/hv71/'
 PUBLISH_HOUR = 7    # nya inför-genomgångar släpps tidigast kl. 07 dagen efter HV71:s match
-FORMAT = 4          # ändras när inläggets upplägg ändras, så att befintliga inför-inlägg skrivs om
+FORMAT = 5          # ändras när inläggets upplägg ändras, så att befintliga inför-inlägg skrivs om
 FORM_N = 5          # "spelarna i form" och "ändrad istid": de senaste så här många matcherna
 TOI_MIN_DIFF = 90   # ändrad istid: minst så här många sekunder per match upp eller ner
 
@@ -129,7 +131,7 @@ def q_rows(Q, hv, opp):
     for k, lbl, ex, hi, d_, unit in spec:
         a, b = Q[hv].get(k), Q[opp].get(k)
         rows.append({'label': lbl, 'ex': ex, 'hv': None if a is None else round(a, d_), 'opp': None if b is None else round(b, d_),
-                     'unit': unit, 'dec': d_, 'higher': hi, 'mean': round(mean_of(Q, k), d_), 'thr': 0.5 if unit else 2,
+                     'unit': unit, 'dec': d_, 'higher': hi, 'mean': round(mean_of(Q, k), d_), 'thr': GR['skottkval'] if unit else GR['skott'],
                      'rank': [rank_in(Q, hv, k, hi), rank_in(Q, opp, k, hi)]})
     return rows
 
@@ -252,7 +254,7 @@ def faceoffs(ctx, table, hv, opp, log):
         tot_c = sum(v['cnt'][('tot', 'o', 'n', 'd').index(k)] for v in by.values())
         a, b = by[hv][k], by[opp][k]
         rows.append({'label': lbl, 'ex': ex, 'hv': None if a is None else round(a, 1), 'opp': None if b is None else round(b, 1),
-                     'unit': ' %', 'dec': 1, 'higher': True, 'mean': round(100 * tot_w / tot_c, 1) if tot_c else None, 'thr': 2,
+                     'unit': ' %', 'dec': 1, 'higher': True, 'mean': round(100 * tot_w / tot_c, 1) if tot_c else None, 'thr': GR['tekning'],
                      'rank': [rank_in(by, hv, k, True), rank_in(by, opp, k, True)],
                      'n': [by[hv]['cnt'][('tot', 'o', 'n', 'd').index(k)], by[opp]['cnt'][('tot', 'o', 'n', 'd').index(k)]]})
     return rows
@@ -277,7 +279,7 @@ def penalties(ctx, table, hv, opp, log):
     for k, lbl, ex, d_ in (('pen', 'Utvisningar per match', 'Två- och femminutersutvisningar som laget dragit på sig. Varje sådan ger motståndarna powerplay.', 2),
                            ('pim', 'Utvisningsminuter per match', 'Alla utvisningsminuter, även tiominuters och matchstraff som inte ger powerplay.', 1)):
         rows.append({'label': lbl, 'ex': ex, 'hv': round(by[hv][k], d_), 'opp': round(by[opp][k], d_), 'unit': '', 'dec': d_,
-                     'thr': 0.3 if k == 'pen' else 1,
+                     'thr': GR['utv'] if k == 'pen' else GR['utvmin'],
                      'higher': False, 'mean': round(mean_of(by, k), d_),
                      'rank': [rank_in(by, hv, k, False), rank_in(by, opp, k, False)]})
     return rows
@@ -335,11 +337,12 @@ def compute(out, ctx, up, log=print):
             ('pkp', 'Boxplay', 'Andel boxplay utan insläppt mål.', True, 1, ' %'),
             ('_gk', 'Målvakterna mot förväntat', 'Insläppta mål jämfört med vad skotten brukar ge. Plus = räddat mer än förväntat.', True, 1, ' mål'),
             ('pdo5', 'PDO', 'Lagets räddnings- plus skyttprocent 5 mot 5. Snittet är 100. Långt från 100 beror ofta delvis på tur, men kan också spegla avslut och målvaktsspel.', None, 1, '')]
+    ROW_THR = {'_ppg': GR['ppg'], 'xgfp5': GR['andel_klart'], 'cfp5': GR['andel_klart'], 'ppp': GR['pp'], 'pkp': GR['pk'], '_gk': GR['gk_lag']}
     rows = []
     for k, lbl, ex, hi, d_, unit in spec:
         a, b = H.get(k), O.get(k)
         rows.append({'label': lbl, 'ex': ex, 'hv': None if a is None else round(a, d_), 'opp': None if b is None else round(b, d_),
-                     'unit': unit, 'dec': d_, 'higher': hi, 'mean': round(mean(k), d_),
+                     'unit': unit, 'dec': d_, 'higher': hi, 'mean': round(mean(k), d_), 'thr': ROW_THR.get(k),
                      'rank': [rank(table, k, hv, hi is not False), rank(table, k, opp, hi is not False)] if hi is not None else None})
     h2h = [{'date': g['date'], 'home': g['home'], 'won': g['won'], 'res': res_text(g, g['home']),
             'xgf': round(g['xgf'], 1), 'xga': round(g['xga'], 1)} for g in tg[hv] if g['opp'] == opp]
@@ -359,78 +362,156 @@ def compute(out, ctx, up, log=print):
             'p_win': round(up['p_win'], 3), 'p_ot': round(up['p_ot'], 3), 'xg': [round(up['xg_hv'], 2), round(up['xg_opp'], 2)],
             'teams': [team(H, hv), team(O, opp)], 'rows': rows, 'h2h': h2h,
             'net_league': (ctx.get('net') or {}).get('league'),
-            'keys': keys_text(H, O, on, gk_all[hv], gk_all[opp], fo, mean, extra), 'read': read_text(up['p_win'], on),
+            'keys': keys_text(H, O, on, gk_all[hv], gk_all[opp], fh, fo, mean, extra), 'read': read_text(up['p_win'], on),
             'updated': dt.datetime.now(dt.timezone.utc).isoformat(timespec='minutes')}
 
 
-def keys_text(H, O, on, gk_hv, gk_opp, fo, mean, extra=None):
+def _lvl(v, m, t):
+    """1 = klart över snittet, -1 = klart under, 0 = nära snittet (eller saknas)."""
+    if v is None or m is None:
+        return 0
+    return 1 if v - m >= t else -1 if v - m <= -t else 0
+
+
+def _near(v, m):
+    """Neutral text under gränsen: åt vilket håll, utan värdeord."""
+    return 'ligger strax över snittet' if v > m else 'ligger strax under snittet' if v < m else 'ligger på snittet'
+
+
+def keys_text(H, O, on, gk_hv, gk_opp, fh, fo, mean, extra=None):
+    """'Var matchen avgörs'. Reglerna i hv71/granser.js: varje påstående prövas för sig mot SHL-snittet,
+    samma gränser åt båda hållen, neutral text under gränsen, inga spådomar."""
     hn = 'HV71'
     keys = []
-    d = (H['xgfp5'] or 50) - (O['xgfp5'] or 50)
-    if abs(d) >= 4:
-        a, b = (hn, on) if d > 0 else (on, hn)
-        keys.append((abs(d), f'{a} skapar klart mer 5 mot 5 än {b} ({sv(max(H["xgfp5"], O["xgfp5"]))} % mot {sv(min(H["xgfp5"], O["xgfp5"]))} % av chanserna). '
-                             + ('HV71 behöver hålla undan framför eget mål.' if d < 0 else 'HV71 har övertaget i spelet.')))
+    pc = ' %'
+
+    # Andel av chanserna 5 mot 5 (50 % är jämnt)
+    a_, b_ = H['xgfp5'], O['xgfp5']
+    if None not in (a_, b_) and abs(a_ - b_) >= GR['andel_klart']:
+        bn, bv, wn, wv = (hn, a_, on, b_) if a_ > b_ else (on, b_, hn, a_)
+        if bv - 50 >= GR['andel_jamnt']:
+            t = f'{bn} har klart större del av chanserna 5 mot 5 än {wn} ({sv(bv)}{pc} mot {sv(wv)}{pc}, 50{pc} är jämnt).'
+            if bn == hn and a_ - 50 >= GR['andel_klart']:
+                t += ' HV71 har övertaget i spelet.'
+            elif bn == on and a_ < 50:
+                t += ' HV71 behöver hålla undan framför eget mål.'
+            keys.append((abs(a_ - b_), t))
+
+    # Powerplay mot boxplay: varje lags siffra prövas för sig mot SHL-snittet
     mpp, mpk = mean('ppp'), mean('pkp')
+
+    def special(att, pp, dfn, pk):
+        la, ld = _lvl(pp, mpp, GR['pp']), _lvl(pk, mpk, GR['pk'])
+        if la == 0 and ld == 0:
+            return
+        pa = (f'{gen(att)} powerplay är starkt ({sv(pp)}{pc}, snittet är {sv(mpp)}{pc})' if la > 0 else
+              f'{gen(att)} powerplay har haft det tungt ({sv(pp)}{pc}, snittet är {sv(mpp)}{pc})' if la < 0 else
+              f'{gen(att)} powerplay {_near(pp, mpp)} ({sv(pp)}{pc})')
+        pd = (f'{gen(dfn)} boxplay är starkt ({sv(pk)}{pc}, snittet är {sv(mpk)}{pc})' if ld > 0 else
+              f'{gen(dfn)} boxplay släpper in mycket ({sv(pk)}{pc}, snittet är {sv(mpk)}{pc})' if ld < 0 else
+              f'{gen(dfn)} boxplay {_near(pk, mpk)} ({sv(pk)}{pc})')
+        fav = la - ld                       # > 0 talar för powerplaylaget
+        join = ' men ' if la * -ld < 0 else ' och '
+        t = pa + join + pd + '.'
+        if att == hn:
+            t += f' Utvisningar på {on} kan bli dyra.' if fav > 0 and la >= 0 else ' Det talar emot powerplaymål för HV71.' if fav < 0 and la <= 0 else ''
+        else:
+            t += ' Disciplin blir viktigt.' if fav > 0 and la >= 0 else ' Utvisningar på HV71 är inte det farligaste i den här matchen.' if fav < 0 and la <= 0 else ''
+        keys.append((abs(pp - mpp) * (la != 0) + abs(pk - mpk) * (ld != 0), t))
+
     if None not in (H['ppp'], O['pkp']):
-        sc = (H['ppp'] - mpp) - (O['pkp'] - mpk)
-        if sc >= 5:
-            keys.append((sc, f'HV71:s powerplay ({sv(H["ppp"])} %) möter ett boxplay som släpper in mycket ({sv(O["pkp"])} %). Utvisningar på {on} kan bli dyra.'))
-        elif sc <= -5:
-            keys.append((-sc, f'{gen(on)} boxplay ({sv(O["pkp"])} %) är starkt och HV71:s powerplay ({sv(H["ppp"])} %) har haft det tungt. Räkna inte med powerplaymål.'))
+        special(hn, H['ppp'], on, O['pkp'])
     if None not in (O['ppp'], H['pkp']):
-        sc = (O['ppp'] - mpp) - (H['pkp'] - mpk)
-        if sc >= 5:
-            keys.append((sc, f'{gen(on)} powerplay ({sv(O["ppp"])} %) är farligt mot HV71:s boxplay ({sv(H["pkp"])} %). Disciplin blir viktigt.'))
-        elif sc <= -5:
-            keys.append((-sc, f'HV71:s boxplay ({sv(H["pkp"])} %) står pall mot {gen(on)} powerplay ({sv(O["ppp"])} %), så utvisningar är inte det farligaste i den här matchen.'))
-    gd = gk_hv - gk_opp
-    if abs(gd) >= 5:
-        better, worse = (hn, on) if gd > 0 else (on, hn)
-        keys.append((abs(gd), f'Målvakterna skiljer sig: {gen(better)} har räddat klart mer än förväntat, {gen(worse)} inte.'))
-    if H['pdo5'] is not None and H['pdo5'] <= 98.5:
-        keys.append((2 * (100 - H['pdo5']), f'HV71 har gjort färre mål och släppt in fler än chanserna säger (PDO {sv(H["pdo5"])}). Det kan vara otur, men också svaga avslut eller svagt målvaktsspel.'))
-    if O['pdo5'] is not None and O['pdo5'] >= 101.5:
-        keys.append((2 * (O['pdo5'] - 100), f'{on} har fått ut mer än chanserna säger (PDO {sv(O["pdo5"])}). Det kan vara tur, men också skickliga avslut eller bra målvaktsspel.'))
-    if fo and fo['xgp'] is not None and O['xgfp5'] is not None and abs(fo['xgp'] - O['xgfp5']) >= 4:
-        up_ = fo['xgp'] > O['xgfp5']
-        keys.append((abs(fo['xgp'] - O['xgfp5']), f'{on} är {"i stigande form" if up_ else "i sämre form än säsongen i stort"}: {sv(fo["xgp"])} % av chanserna de senaste {fo["n"]} matcherna.'))
+        special(on, O['ppp'], hn, H['pkp'])
+
+    # Målvakterna: varje lag för sig mot förväntat (0)
+    gk = [(n, v) for n, v in ((hn, gk_hv), (on, gk_opp)) if v is not None and abs(v) >= GR['gk_lag']]
+    if gk:
+        word = lambda v: 'färre' if v > 0 else 'fler'  # noqa: E731
+        if len(gk) == 2 and (gk[0][1] > 0) == (gk[1][1] > 0):
+            t = (f'Båda lagens målvakter har släppt in klart {word(gk[0][1])} mål än förväntat '
+                 f'({gen(hn)} {sv(abs(gk[0][1]))}, {gen(on)} {sv(abs(gk[1][1]))}), räknat på skotten de mött.')
+        else:
+            t = 'Målvakterna: ' + ' och '.join(f'{gen(n)} har släppt in {sv(abs(v))} mål {word(v)} än förväntat' for n, v in gk) + ', räknat på skotten de mött.'
+        keys.append((max(abs(v) for _, v in gk), t))
+
+    # PDO: båda lagen, båda hållen
+    for n, T in ((hn, H), (on, O)):
+        p = T['pdo5']
+        if p is None:
+            continue
+        if p <= 100 - GR['pdo_lag']:
+            keys.append((2 * (100 - p), f'{n} har gjort färre mål och släppt in fler än chanserna säger (PDO {sv(p)}, snittet är 100). Det kan vara otur, men också svaga avslut eller svagt målvaktsspel.'))
+        elif p >= 100 + GR['pdo_lag']:
+            keys.append((2 * (p - 100), f'{n} har gjort fler mål och släppt in färre än chanserna säger (PDO {sv(p)}, snittet är 100). Det kan vara tur, men också skickliga avslut eller bra målvaktsspel.'))
+
+    # Formen: båda lagen, senaste matcherna mot säsongen
+    for n, f, T in ((hn, fh, H), (on, fo, O)):
+        if f and f['xgp'] is not None and T['xgfp5'] is not None and abs(f['xgp'] - T['xgfp5']) >= GR['form']:
+            up_ = f['xgp'] > T['xgfp5']
+            keys.append((abs(f['xgp'] - T['xgfp5']), f'{n} har skapat {"mer" if up_ else "mindre"} än under säsongen i stort: {sv(f["xgp"])}{pc} av chanserna 5 mot 5 de senaste {f["n"]} matcherna, mot {sv(T["xgfp5"])}{pc} hela säsongen.'))
+
     extra = extra or {}
+    # Skottkvaliteten: anfall mot motståndarens försvar, båda prövade mot SHL-snittet
     q = {r['label']: r for r in (extra.get('quality') or [])}
-    bq = q.get('Borde gå in (enligt modellen)')
-    if bq and None not in (bq['hv'], bq['opp']):
-        d = bq['hv'] - bq['opp']
-        if abs(d) >= 1.0:
-            a, b = (hn, on) if d > 0 else (on, hn)
-            keys.append((4 * abs(d), f'{a} kommer till bättre lägen än {b}: skotten borde gå in {sv(max(bq["hv"], bq["opp"]), 2)} % av gångerna mot {sv(min(bq["hv"], bq["opp"]), 2)} % enligt modellen.'))
+    qo, qd = q.get('Borde gå in (enligt modellen)'), q.get('Motståndarnas skott borde gå in')
+    if qo and qd:
+        for att, dfn, ka, kd in ((hn, on, 'hv', 'opp'), (on, hn, 'opp', 'hv')):
+            ov, dv = qo[ka], qd[kd]
+            lo, ld = _lvl(ov, qo['mean'], GR['skottkval']), _lvl(dv, qd['mean'], GR['skottkval'])
+            if lo == 0 and ld == 0:
+                continue
+            pa = (f'{att} kommer till klart bättre lägen än snittet (skotten borde gå in {sv(ov, 2)}{pc}, snittet är {sv(qo["mean"], 2)}{pc})' if lo > 0 else
+                  f'{att} kommer till klart sämre lägen än snittet (skotten borde gå in {sv(ov, 2)}{pc}, snittet är {sv(qo["mean"], 2)}{pc})' if lo < 0 else
+                  f'{gen(att)} skottlägen {_near(ov, qo["mean"])} ({sv(ov, 2)}{pc})')
+            pd = (f'{dfn} släpper till klart farligare lägen än snittet ({sv(dv, 2)}{pc})' if ld > 0 else
+                  f'{dfn} släpper till klart ofarligare lägen än snittet ({sv(dv, 2)}{pc})' if ld < 0 else
+                  f'lägena {dfn} släpper till {_near(dv, qd["mean"])} ({sv(dv, 2)}{pc})')
+            join = ' men ' if lo * ld < 0 else ' och '
+            keys.append((4 * (abs(ov - qo['mean']) * (lo != 0) + abs(dv - qd['mean']) * (ld != 0)), f'{pa}{join}{pd}.'))
+
+    # Tekningar: varje lag mot SHL-snittet
     fo_rows = extra.get('faceoffs') or []
-    if fo_rows and None not in (fo_rows[0]['hv'], fo_rows[0]['opp']):
-        d = fo_rows[0]['hv'] - fo_rows[0]['opp']
-        if abs(d) >= 4:
-            a, b = (hn, on) if d > 0 else (on, hn)
-            keys.append((abs(d), f'{a} vinner klart fler tekningar än {b} ({sv(max(fo_rows[0]["hv"], fo_rows[0]["opp"]))} % mot {sv(min(fo_rows[0]["hv"], fo_rows[0]["opp"]))} %). Det ger mer puckinnehav från start.'))
+    if fo_rows and fo_rows[0]['mean'] is not None:
+        r0, parts, sc = fo_rows[0], [], 0
+        for n, k in ((hn, 'hv'), (on, 'opp')):
+            lv = _lvl(r0[k], r0['mean'], GR['tekning'])
+            if lv:
+                parts.append(f'{n} vinner klart {"fler" if lv > 0 else "färre"} tekningar än snittet ({sv(r0[k])}{pc})')
+                sc = max(sc, abs(r0[k] - r0['mean']))
+        if parts:
+            keys.append((sc, ' och '.join(parts) + f'. Snittet i SHL är {sv(r0["mean"])}{pc}.'))
+
+    # Utvisningar: båda lagen, båda hållen
     pen = (extra.get('penalties') or [None])[0]
     if pen and pen['mean']:
-        if pen['opp'] - pen['mean'] >= 0.7:
-            keys.append((4 * (pen['opp'] - pen['mean']), f'{on} drar på sig många utvisningar ({sv(pen["opp"], 1)} per match, snittet är {sv(pen["mean"], 1)}). HV71:s powerplay lär få jobba.'))
-        if pen['hv'] - pen['mean'] >= 0.7:
-            keys.append((4 * (pen['hv'] - pen['mean']), f'HV71 drar på sig många utvisningar ({sv(pen["hv"], 1)} per match, snittet är {sv(pen["mean"], 1)}). Disciplinen kan avgöra.'))
+        for n, k in ((on, 'opp'), (hn, 'hv')):
+            d = pen[k] - pen['mean']
+            if d >= GR['utv']:
+                keys.append((4 * d, f'{n} drar på sig många utvisningar ({sv(pen[k], 1)} per match, snittet är {sv(pen["mean"], 1)}).'
+                             + (' HV71:s powerplay kan få många lägen.' if n == on else ' Disciplinen kan avgöra.')))
+            elif d <= -GR['utv']:
+                keys.append((4 * -d, f'{n} drar på sig få utvisningar ({sv(pen[k], 1)} per match, snittet är {sv(pen["mean"], 1)}).'))
+
     hot = (extra.get('hot') or [None, None])[1]
     if hot and hot['players'] and hot['players'][0]['p'] >= 6:
         h = hot['players'][0]
         keys.append((h['p'], f'Håll koll på {h["name"]} i {on}: {h["p"]} poäng ({h["g"]} mål, {h["a"]} assist) de senaste {hot["n"]} matcherna.'))
     keys.sort(key=lambda k: -k[0])
-    out = [t for _, t in keys[:4]] or ['Lagen är jämna på de flesta punkter. Dagsformen och målvakterna lär avgöra.']
+    out = [t for _, t in keys[:4]] or ['Inga av siffrorna skiljer sig klart från SHL-snittet eller mellan lagen.']
     return [t.replace(' %', '\u00a0%') for t in out]
 
 
 def read_text(p, on):
-    k = ['noll', 'en', 'två', 'tre', 'fyra', 'fem', 'sex', 'sju', 'åtta', 'nio', 'tio'][round(p * 10)]
-    if p >= 0.6:
+    k = ['noll', 'en', 'två', 'tre', 'fyra', 'fem', 'sex', 'sju', 'åtta', 'nio', 'tio'][int(p * 10 + 0.5)]
+    lv = fav_level(p)
+    if lv == 2:
+        return f'HV71 är klar favorit och vinner ungefär {k} av tio sådana matcher, men i hockey kan ett enda mål vända allt.'
+    if lv == 1:
         return f'HV71 är favorit och vinner ungefär {k} av tio sådana matcher, men i hockey kan ett enda mål vända allt.'
-    if p >= 0.45:
+    if lv == 0:
         return f'Det här är jämnt på papperet. HV71 vinner ungefär {k} av tio sådana matcher, så dagsformen avgör.'
-    if p >= 0.3:
+    if lv == -1:
         return f'{on} är favorit, men HV71 vinner ändå ungefär {k} av tio sådana matcher. Det är långt ifrån avgjort.'
     return f'HV71 är klar underdog och vinner ungefär {k} av tio sådana matcher. Poäng här vore en bonus.'
 
@@ -441,9 +522,9 @@ def build_text(data, note):
     L = []
     if note:
         L += [f'*{note}*', '']
-    if p >= 0.6:
+    if fav_level(p) > 0:
         fav = f'HV71 är favorit och vinner i {round(p * 100)} % av fallen enligt modellen.'
-    elif p <= 0.45:
+    elif fav_level(p) < 0:
         fav = f'{on} är favorit: HV71 vinner i {round(p * 100)} % av fallen enligt modellen.'
     else:
         fav = f'Det är jämnt: HV71 vinner i {round(p * 100)} % av fallen enligt modellen.'

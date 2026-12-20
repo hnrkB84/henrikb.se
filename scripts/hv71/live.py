@@ -22,6 +22,7 @@ import math
 import os
 
 import postio as P
+from gr import GR
 
 ORD = ['1:a', '2:a', '3:e']
 NB = ' '
@@ -155,9 +156,9 @@ def lead_text(up, score, xg, done, pnow):
         s = f'{when} ligger HV71 under med {hv_g}–{opp_g}.'
     else:
         s = f'{when} står det {hv_g}–{opp_g}.'
-    xd = xg[0] - xg[1]
-    s += (' HV71 har haft mer av chanserna.' if xd > 0.3 else f' {opp} har haft mer av chanserna.' if xd < -0.3
-          else ' Chanserna har varit jämna.')
+    sh = xg[0] / (xg[0] + xg[1]) if xg[0] + xg[1] > 0 else 0.5
+    s += (f' HV71 har haft mer av chanserna ({P.pct(sh)}).' if sh >= GR['live'] else
+          f' {opp} har haft mer av chanserna ({P.pct(1 - sh)}).' if sh <= round(1 - GR['live'], 6) else ' Chanserna har varit jämna.')
     if pnow is not None:
         s += f' Vinstchansen just nu: {P.pct(pnow)} (före matchen {P.pct(up["p_win"])}).'
     return s

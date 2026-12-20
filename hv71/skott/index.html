@@ -259,6 +259,7 @@ body.noscroll{overflow:hidden}
 </style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="cd0d06e6-f0ce-4983-b0c0-fe91c9c150b5"></script>
 <script src="../meny.js" defer></script>
+<script src="../granser.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -306,7 +307,7 @@ function netGrid(net, league, opt = {}) {
       return;
     }
     const share = tot ? k / tot : 0, ls = ltot ? league[sec - 1] / ltot : 0;
-    const hot = tot && k >= 3 && share - ls >= 0.10;
+    const hot = tot && k >= GR.net_mal && share - ls >= GR.net_andel;
     if (hot) marks.push(sec);
     g += `<rect x="${x + 1}" y="${y + 1}" width="${cw - 2}" height="${ch - 2}" rx="3" fill="rgba(252,210,19,${(0.08 + 0.8 * k / mx).toFixed(2)})"${hot ? ' stroke="#F4F6FA" stroke-width="2.5"' : ''}/>`;
     g += `<text x="${x + cw / 2}" y="${y + ch / 2 + (opt.small ? 5 : 2)}" text-anchor="middle" style="font:600 ${opt.small ? 14 : 20}px var(--sans);fill:${k / mx > 0.55 ? '#0B1E3D' : '#F4F6FA'}">${k}</text>`;
@@ -523,7 +524,7 @@ function readText(list, stats, nGames) {
   if (F.utfall === 'blocked') return `${list.length} skott blockerades. Blockerade skott får ingen förväntad målchans, eftersom de aldrig når målet.`;
   const out = [];
   const dif = g - xg;
-  if (F.utfall === 'all') out.push(Math.abs(dif) < Math.max(2, Math.sqrt(xg)) ? `Det blev ${g} mål på ${nf(xg, 1)} förväntade, alltså ungefär som chanserna säger.`
+  if (F.utfall === 'all') out.push(Math.abs(dif) < Math.max(GR.mal_min, Math.sqrt(xg)) ? `Det blev ${g} mål på ${nf(xg, 1)} förväntade, alltså ungefär som chanserna säger.`
     : dif > 0 ? `Det blev ${g} mål på ${nf(xg, 1)} förväntade. ${F.side === 'for' ? 'HV71 har fått ut mer än chanserna säger' : 'Motståndarna har fått in fler än chanserna säger, vilket talar mot målvakterna'}.`
     : `Det blev ${g} mål på ${nf(xg, 1)} förväntade. ${F.side === 'for' ? 'HV71 har fått ut mindre än chanserna säger' : 'Målvakterna har räddat mer än chanserna säger'}.`);
   if (comparable() && nGames) {

@@ -7,6 +7,7 @@ detsamma oavsett om det skapas av periodkollen eller av nattkörningen.
 """
 
 import postio as P
+from gr import GR, fav_level
 
 ST_TXT = {1: ' i powerplay', 2: ' i boxplay'}
 ORD = ['1:a', '2:a', '3:e', 'Övertid']
@@ -37,11 +38,11 @@ def build(out, old, gi):
     # inledning
     pw = g['p_win']
     if won:
-        v = ('HV71 vann trots att motståndarna hade mer av chanserna.' if pw <= .4 else
-             'HV71 vann och förtjänade det enligt chanserna.' if pw >= .6 else 'En jämn match som HV71 vann.')
+        v = ('HV71 vann trots att motståndarna hade mer av chanserna.' if pw <= round(1 - GR['chanser'], 6) else
+             'HV71 vann och hade också mer av chanserna.' if pw >= GR['chanser'] else 'En jämn match som HV71 vann.')
     else:
-        v = ('HV71 förlorade trots att laget hade mer av chanserna.' if pw >= .6 else
-             f'{opp} förtjänade segern enligt chanserna.' if pw <= .4 else 'En jämn match som HV71 förlorade.')
+        v = ('HV71 förlorade trots att laget hade mer av chanserna.' if pw >= GR['chanser'] else
+             f'{opp} hade mer av chanserna och vann.' if pw <= round(1 - GR['chanser'], 6) else 'En jämn match som HV71 förlorade.')
     L.append(f'HV71 {"vann" if won else "förlorade"} {g["gf"]}–{g["ga"]}{tail} {where} mot {opp}. {v}')
     L.append('')
 
@@ -67,10 +68,10 @@ def build(out, old, gi):
     pre = next((u for u in (old or {}).get('hv', {}).get('upcoming', []) if u.get('uuid') == g['uuid']), None)
     if pre:
         p0 = pre['p_win']
-        if p0 < .4:
+        if fav_level(p0) < 0:
             before = f'{opp} var alltså favorit'
             after = 'HV71 vann ändå.' if won else 'Det blev förlust.'
-        elif p0 > .6:
+        elif fav_level(p0) > 0:
             before = 'HV71 var alltså favorit'
             after = 'Det blev seger.' if won else 'Det blev ändå förlust.'
         else:
@@ -125,7 +126,7 @@ def build(out, old, gi):
             for k in (e[9], e[10]):
                 if k >= 0:
                     pl.setdefault(k, {'g': 0, 'a': 0, 'x': 0.0, 's': 0})['a'] += 1
-    best = sorted(pl.items(), key=lambda kv: (-(kv[1]['g'] + kv[1]['a']), -kv[1]['x']))[:3]
+    best = sorted([kv for kv in pl.items() if kv[1]['g'] + kv[1]['a']], key=lambda kv: (-(kv[1]['g'] + kv[1]['a']), -kv[1]['x']))[:3]
     if best:
         L.append('## HV71:s bästa')
         for k, p in best:
@@ -151,8 +152,9 @@ def build(out, old, gi):
         L.append('## Målvakten')
         for k, q in gk.items():
             gs = q['x'] - q['ga']
-            L.append(f'- **{names[k]}:** {q["sa"] - q["ga"]} räddningar på {q["sa"]} skott, '
-                     f'{P.sv(abs(gs))} mål {"bättre" if gs >= 0 else "sämre"} än förväntat.')
+            how = (f'{P.sv(gs)} insläppta färre än förväntat' if gs >= GR['gk_match'] else
+                   f'{P.sv(-gs)} insläppta fler än förväntat' if gs <= -GR['gk_match'] else 'ungefär som förväntat')
+            L.append(f'- **{names[k]}:** {q["sa"] - q["ga"]} räddningar på {q["sa"]} skott, {how} ({P.sv(q["x"])} förväntade mål).')
         L.append('')
 
     # vad matchen betydde
@@ -170,12 +172,12 @@ def build(out, old, gi):
         L.append('')
 
     if won:
-        read = ('HV71 vann och hade också mest chanser.' if pw >= .6 else
-                'Poängen är välkomna, men motståndarna hade mer chanser. HV71 vann på avslut, målvaktsspel eller marginaler.' if pw <= .4 else
+        read = ('HV71 vann och hade också mest chanser.' if pw >= GR['chanser'] else
+                'Poängen är välkomna, men motståndarna hade mer chanser. HV71 vann på avslut, målvaktsspel eller marginaler.' if pw <= round(1 - GR['chanser'], 6) else
                 'En seger på marginalerna. Sådana matcher kan gå åt båda hållen.')
     else:
-        read = ('HV71 skapade nog för att vinna men fick inte utdelning den här gången.' if pw >= .6 else
-                f'{opp} skapade mer, och resultatet följer chanserna.' if pw <= .4 else
+        read = ('HV71 skapade nog för att vinna men fick inte utdelning den här gången.' if pw >= GR['chanser'] else
+                f'{opp} skapade mer, och resultatet följer chanserna.' if pw <= round(1 - GR['chanser'], 6) else
                 'En förlust på marginalerna. Den kunde lika gärna ha gått åt andra hållet.')
     L.append('## Så läser du det')
     L.append(read)
