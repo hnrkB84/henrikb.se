@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="sv" class="hv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cloud.umami.is; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.umami.is https://*.umami.dev; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Ludvig Markman efter två matcher – Håve-data – henrikb.se</title>
+<meta name="description" content="Inlånade Ludvig Markman efter två matcher i HV71, jämförd med lagets andra backar och snittet i SHL.">
+<meta name="theme-color" content="#0B1E3D">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<style>
+@font-face{font-family:"Serif";src:url(../../assets/fonts/source-serif-4-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Serif";src:url(../../assets/fonts/source-serif-4-latin-400-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:"Serif";src:url(../../assets/fonts/source-serif-4-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Sans";src:url(../../assets/fonts/source-sans-3-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Sans";src:url(../../assets/fonts/source-sans-3-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Sans";src:url(../../assets/fonts/source-sans-3-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+
+/* Samma HV71-tema som resten av henrikb.se */
+:root{
+  --night:#0B1E3D; --raise:#132B52; --raise2:#1A3563;
+  --cream:#F4F6FA; --sage:#A9B6CC; --sun:#FCD213;
+  --line:rgba(244,246,250,.13); --grid:rgba(244,246,250,.09);
+  /* Diagramfärger (kontrollerade för färgblindhet mot bakgrunden) */
+  --c-hv:#BB930E; --c-opp:#5A8AD6;
+  --serif:"Serif",Georgia,"Times New Roman",serif;
+  --sans:"Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;background:var(--night)}
+body{margin:0;background:var(--night);color:var(--cream);font:400 17px/1.6 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--sun);outline-offset:3px;border-radius:3px}
+.wrap{max-width:880px;margin:0 auto;padding:0 20px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 0}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none}
+.brand img{width:38px;height:38px}
+.brand span{font:600 19px/1 var(--serif)}
+.top nav a{text-decoration:none;color:var(--sage);font-size:15.5px;padding:6px 10px;border-radius:6px}
+.top nav a:hover{color:var(--cream)}
+
+.pagehead{position:relative;padding:40px 0 30px 22px}
+.pagehead::before{content:"";position:absolute;left:0;top:46px;bottom:34px;width:6px;background:var(--sun);border-radius:3px}
+.pagehead h1{font:600 clamp(32px,5vw,44px)/1.1 var(--serif);margin:0 0 10px}
+.pagehead p{margin:0;color:var(--sage);max-width:60ch}
+.stamp{font-size:14px;color:var(--sage);margin-top:10px!important}
+
+section{padding:0 0 60px}
+h2{font:600 26px/1.2 var(--serif);margin:0 0 6px}
+.lead{color:var(--sage);margin:0 0 22px;max-width:62ch;font-size:16px}
+h3{font:600 15px/1.2 var(--sans);color:var(--sage);margin:28px 0 12px;letter-spacing:.01em}
+
+/* Siffrorna överst i varje del */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.tile{background:var(--raise);border-radius:12px;padding:16px 18px 15px}
+.tile .lbl{font-size:14px;color:var(--sage);line-height:1.3}
+.tile .val{font:600 34px/1.1 var(--sans);margin:6px 0 4px;font-variant-numeric:tabular-nums}
+.tile .val small{font-size:17px;font-weight:500;color:var(--sage);margin-left:4px}
+.tile .sub{font-size:13.5px;color:var(--sage);line-height:1.35}
+.tile .rank{display:inline-block;font-size:12.5px;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin-top:8px;color:var(--cream)}
+.tile.big .val{font-size:40px}
+
+/* Diagram */
+.chart{position:relative;background:var(--raise);border-radius:12px;padding:16px 16px 10px}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{font-family:var(--sans);fill:var(--sage);font-size:12px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--sage);margin:0 0 8px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:7px}
+.legend i.dot{width:10px;height:10px;border-radius:50%}
+.note{font-size:13.5px;color:var(--sage);margin:10px 2px 0}
+.tip{position:absolute;pointer-events:none;background:#06142B;border:1px solid var(--line);border-radius:8px;padding:8px 11px;font-size:13.5px;line-height:1.45;color:var(--cream);white-space:nowrap;opacity:0;transition:opacity .1s;z-index:5;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.tip b{font-weight:600}
+.tip .k{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+
+/* Tabeller */
+.tablewrap{overflow-x:auto;background:var(--raise);border-radius:12px;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--sage);font-size:13px;position:sticky;top:0;background:var(--raise)}
+th[data-k]{cursor:pointer;user-select:none}
+th[data-k]:hover{color:var(--cream)}
+th.on::after{content:" ▾"}
+th.on.asc::after{content:" ▴"}
+td:first-child,th:first-child{text-align:left;padding-left:16px}
+tr:last-child td{border-bottom:0}
+tr.me td{background:rgba(252,210,19,.09)}
+tr.me td:first-child{box-shadow:inset 4px 0 0 var(--sun)}
+td.l,th.l{text-align:left}
+.wrapfirst td:first-child{white-space:normal;min-width:150px}
+.pos{color:#8FD19E}.neg{color:#F0A0A0}
+.bar{display:inline-block;height:6px;border-radius:3px;background:var(--c-hv);vertical-align:middle;margin-right:8px}
+.bartrack{display:inline-block;width:64px;height:6px;border-radius:3px;background:var(--raise2);vertical-align:middle;margin-right:8px;overflow:hidden}
+.bartrack .bar{margin:0;display:block}
+.res{display:inline-block;min-width:34px;text-align:center;font-weight:600;font-size:12.5px;border-radius:5px;padding:1px 6px}
+.res.V{background:rgba(143,209,158,.16);color:#A6DDB3}
+.res.F{background:rgba(240,160,160,.14);color:#F3B3B3}
+.zone-sep td{border-bottom:2px dashed rgba(244,246,250,.22)}
+
+/* Knappar för skottkartan */
+.seg{display:inline-flex;background:var(--night);border:1px solid var(--line);border-radius:999px;padding:3px;margin:0 0 12px}
+.seg button{all:unset;cursor:pointer;font-size:14px;padding:5px 14px;border-radius:999px;color:var(--sage)}
+.seg button[aria-pressed="true"]{background:var(--sun);color:var(--night);font-weight:600}
+.seg button:focus-visible{outline:2px solid var(--sun)}
+
+.rink{max-width:520px;margin:0 auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+
+/* Metod */
+.prose{font:400 17.5px/1.7 var(--serif);max-width:66ch}
+.prose p{margin:0 0 1em}
+.prose strong{font-weight:600}
+details{background:var(--raise);border-radius:12px;padding:4px 18px;margin:0 0 10px}
+details summary{cursor:pointer;padding:12px 0;font-weight:600;list-style:none}
+details summary::-webkit-details-marker{display:none}
+details summary::before{content:"+";display:inline-block;width:20px;color:var(--sun)}
+details[open] summary::before{content:"−"}
+details .prose{font-size:16.5px;padding-bottom:8px}
+.empty{color:var(--sage);padding:40px 0}
+.readit{margin:16px 0 0;font-size:15.5px;line-height:1.55;color:var(--cream);max-width:66ch}
+.readit b{color:var(--sun);font-weight:600}
+
+footer{border-top:1px solid var(--line);padding:32px 0 48px;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;color:var(--sage);font-size:14.5px}
+.motto{font:600 15px/1 var(--serif);font-variant-caps:small-caps;letter-spacing:.14em;display:flex;align-items:center;gap:10px}
+.motto::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--sun)}
+
+
+/* Filterraden */
+.filters{position:sticky;top:0;z-index:6;background:rgba(11,30,61,.96);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);margin:0 -20px 34px;padding:12px 20px 10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.ftitle{font-size:13px;font-weight:600;color:var(--sage);margin-bottom:6px;letter-spacing:.02em}
+.frow,.tctl{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end}
+.frow label,.tctl label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--sage)}
+.frow label[hidden]{display:none}
+.frow select,.frow input,.tctl select{font:500 14.5px/1.2 var(--sans);color:var(--cream);background:var(--raise);border:1px solid var(--line);border-radius:8px;padding:7px 10px;color-scheme:dark;min-height:36px}
+.frow select:focus-visible,.frow input:focus-visible,.tctl select:focus-visible{outline:2px solid var(--sun);outline-offset:1px}
+.frow button{font:600 14px/1 var(--sans);background:none;border:1px solid var(--sun);color:var(--sun);border-radius:999px;padding:9px 14px;cursor:pointer}
+.frow button:hover{background:var(--sun);color:var(--night)}
+.fstatus{font-size:13.5px;color:var(--sage);margin-top:8px}
+.fstatus b{color:var(--cream);font-weight:600}
+.pagetabs{display:flex;gap:6px;margin:0 0 6px}
+.pagetabs a{font:600 14.5px/1 var(--sans);text-decoration:none;color:var(--sage);border:1px solid var(--line);border-radius:999px;padding:8px 14px}
+.pagetabs a[aria-current="page"]{background:var(--sun);color:var(--night);border-color:var(--sun)}
+.pagetabs a:not([aria-current]):hover{color:var(--cream);border-color:var(--sage)}
+.warn{display:inline-block;margin-left:8px;color:#F3C969}
+.tctl{margin:0 0 12px}
+.tctl label.chk{flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--cream);min-height:36px}
+.tctl input[type=checkbox]{width:17px;height:17px;accent-color:var(--sun)}
+table.clickrows tbody tr{cursor:pointer}
+table.clickrows tbody tr:hover td,table.clickrows tbody tr:focus-visible td{background:rgba(252,210,19,.06)}
+table.clickrows tbody tr:focus-visible{outline:2px solid var(--sun);outline-offset:-2px}
+/* Tryckbara grafer */
+.pick{background:var(--night);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0 2px;min-height:48px;font-size:15px;line-height:1.5}
+.pick .hint{color:var(--sage)}
+.pkhead{margin-bottom:2px}
+.pkbody{color:var(--sage)}
+.pkbody b{color:var(--cream)}
+.pkbtn{margin-top:8px;font:600 15px/1 var(--sans);background:var(--sun);color:var(--night);border:0;border-radius:999px;padding:10px 16px;cursor:pointer;min-height:40px}
+.pkbtn:hover{filter:brightness(1.08)}
+.pkhit{cursor:pointer}
+.dim{color:var(--sage);font-size:13px}
+.colkey{margin:12px 0 0;display:grid;gap:8px}
+.colkey div{display:grid;grid-template-columns:150px 1fr;gap:12px;font-size:14.5px;line-height:1.45}
+.colkey dt{font-weight:600;color:var(--cream)}
+.colkey dd{margin:0;color:var(--sage)}
+@media (max-width:640px){.colkey div{grid-template-columns:1fr;gap:1px}}
+.glossary{background:var(--raise);border-radius:12px;padding:2px 18px;margin:0 0 34px}
+.glossary summary{cursor:pointer;padding:12px 0;font-weight:600;list-style:none}
+.glossary summary::-webkit-details-marker{display:none}
+.glossary summary::before{content:"+";display:inline-block;width:20px;color:var(--sun)}
+.glossary[open] summary::before{content:"−"}
+.glossary .colkey{margin:0 0 14px}
+.grps{background:var(--raise);border-radius:12px;overflow:hidden}
+.grp{padding:12px 16px;border-bottom:1px solid var(--line)}
+.grp:last-child{border-bottom:0}
+.gk{font-size:14.5px;color:var(--cream)}
+.gv{font-size:15px;color:var(--sage);margin-top:2px}
+.gv b{color:var(--cream)}
+.tocard{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 18px;border:1px solid var(--sun);border-radius:12px;text-decoration:none;color:var(--sage);font-size:15.5px;line-height:1.45}
+.tocard b{color:var(--cream);font-size:18px}
+.tocard span:last-child{color:var(--sun);font-size:24px}
+.tocard:hover{background:var(--raise)}
+/* Matchen just nu */
+.live{background:linear-gradient(90deg,#0F2A55,#132B52);border:1px solid rgba(252,210,19,.35);border-radius:14px;padding:16px 18px 14px;margin:0 0 44px}
+.live .tile{background:rgba(11,30,61,.55)}
+.lvrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;font-size:20px}
+.lvrow b{font:600 22px/1.2 var(--serif)}
+.lvsub{color:var(--sage);font-size:15px}
+.badge{display:inline-block;background:#E5484D;color:#fff;font:700 12px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:5px 9px}
+.badge.done{background:var(--raise2);color:var(--cream)}
+.lvlink{display:inline-block;margin-top:8px;color:var(--sun);font-weight:600;text-decoration:none;font-size:15px}
+.lvlink.btn{background:none;border:0;cursor:pointer;padding:0;margin-left:14px;font-family:inherit}
+.lvlink:hover{text-decoration:underline}
+/* Matchvy */
+.overlay{position:fixed;inset:0;z-index:20;background:rgba(3,10,24,.72);overflow-y:auto;padding:28px 14px}
+.overlay[hidden]{display:none}
+.mbox{max-width:880px;margin:0 auto;background:var(--night);border:1px solid var(--line);border-radius:16px;padding:22px 22px 26px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.mhead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:16px}
+.mhead h2{margin:2px 0 0}
+.mdate{font-size:14px;color:var(--sage)}
+.close{font:400 28px/1 var(--sans);background:var(--raise);color:var(--cream);border:0;border-radius:999px;width:40px;height:40px;cursor:pointer;flex:none}
+.close:hover{background:var(--raise2)}
+.tiles.small{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.tiles.small .val{font-size:26px}
+@media (max-width:640px){.tiles.small{grid-template-columns:1fr 1fr;gap:8px}.tiles.small .tile{padding:12px}.tiles.small .val{font-size:22px}.tiles.small .sub{font-size:12.5px}}
+body.noscroll{overflow:hidden}
+@media (max-width:640px){.filters{margin:0 -20px 28px;position:static}.tiles{grid-template-columns:1fr 1fr;gap:8px}.tile{padding:12px 13px}.tile .val{font-size:24px!important}.tile .lbl{font-size:13px}.tile .sub{font-size:12.5px}.frow label{flex:1 1 44%}.frow select,.frow input{width:100%}.mbox{padding:16px 14px 20px}}
+
+@media (max-width:640px){
+  .tile .val{font-size:30px}
+  .two{grid-template-columns:1fr}
+  th,td{padding:8px 7px}
+  .hide-s{display:none}
+}
+@media (forced-colors:active){.bar{background:CanvasText}}
+
+
+/* ---------- Skottkvalitet (artikel) ---------- */
+@media (max-width:640px){.pagetabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-20px;padding-right:20px}.pagetabs::-webkit-scrollbar{display:none}.pagetabs a{padding:8px 11px;font-size:14px;flex:none}}
+.scope{font-size:14px;color:var(--sage);margin:14px 0 0;padding:10px 14px;border-left:3px solid var(--sun);background:rgba(252,210,19,.05);border-radius:0 6px 6px 0}
+.scope b{color:var(--cream)}
+.crumb{display:inline-block;font-size:14px;color:var(--sage);text-decoration:none;margin:0 0 10px}.crumb:hover{color:var(--cream)}
+.ptab .tm{display:block;font-size:12.5px;color:var(--sage)}
+.pm section{padding:0 0 52px;scroll-margin-top:16px}
+.pm .kick{font:700 12px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--sage);margin:0 0 8px}
+.pm h2{font:600 26px/1.2 var(--serif);margin:0 0 8px}
+.pm p{margin:0 0 12px;max-width:64ch}
+.pm .answer{font-size:18px;color:var(--cream);margin:0 0 16px}
+.pm .answer b{color:var(--sun);font-weight:600}
+.snap{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--sun);border-radius:12px;padding:12px 16px;margin:18px 0 0;font-size:15.5px;line-height:1.45;max-width:640px}
+.snap b{color:var(--sun)}
+.snap svg{flex:none;margin-top:2px}
+.toc{background:var(--raise);border-radius:12px;padding:14px 18px 10px;margin:0 0 44px}
+.toc .kick{margin-bottom:10px}
+.toc ol{margin:0;padding:0 0 0 22px}
+.toc li{margin:0 0 6px;color:var(--sage)}
+.toc a{color:var(--cream);text-decoration:none;font-size:16px}
+.toc a:hover{color:var(--sun);text-decoration:underline}
+.heroes{display:flex;gap:12px;flex-wrap:wrap;margin:14px 0 14px}
+.heroes div{flex:1 1 160px;background:var(--raise);border-radius:12px;padding:14px 16px}
+.heroes b{display:block;font:600 34px/1.05 var(--serif);font-variant-numeric:tabular-nums;margin-bottom:4px}
+.heroes span{color:var(--sage);font-size:14.5px;line-height:1.4;display:block}
+.heroes .hv b{color:var(--sun)}
+.steps{margin:0 0 12px;padding:0;list-style:none;counter-reset:s;max-width:64ch}
+.steps li{counter-increment:s;position:relative;padding:0 0 12px 40px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--sun);color:var(--night);font:700 15px/28px var(--sans);text-align:center}
+.types{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:18px 0 12px}
+.type{background:var(--raise);border-radius:12px;padding:14px 16px}
+.type .tk{font:700 12px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--sun);margin-bottom:6px}
+.type .tn{font:600 20px/1.2 var(--serif);margin-bottom:6px}
+.type .tt{font-size:14.5px;color:var(--sage);line-height:1.45}
+.type .tt b{color:var(--cream);font-weight:600}
+.pm .chart{background:var(--raise);border-radius:12px;padding:14px 14px 8px}
+.pm .chart svg{display:block;width:100%;height:auto;overflow:visible}
+.pm .chart text{fill:var(--sage);font:400 13px var(--sans)}
+.pm .chart text.me{fill:var(--sun);font-weight:600}
+.pm .chart text.v{fill:var(--cream);font-variant-numeric:tabular-nums}
+.pm .chart .hit{cursor:pointer}
+.pm .chart .hit:hover rect.bg{fill:rgba(252,210,19,.07)}
+.pm .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--sage);margin:0 0 8px}
+.pm .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+.pm .legend i.dash{width:16px;height:0;border-top:2px dashed var(--sage);border-radius:0;vertical-align:3px}
+.pm details{background:var(--raise);border-radius:12px;padding:2px 18px;margin:12px 0 0}
+.pm details summary{cursor:pointer;padding:12px 0;font-weight:600;list-style:none;font-size:15.5px}
+.pm details summary::-webkit-details-marker{display:none}
+.pm details summary::before{content:"+";display:inline-block;width:20px;color:var(--sun)}
+.pm details[open] summary::before{content:"−"}
+.pm details .in{padding:0 0 14px;font-size:15px;color:var(--sage)}
+.pm details .in p{max-width:none}
+.pm details .chart{padding:0;background:none}
+.h2h{display:grid;grid-template-columns:1fr auto 1fr;background:var(--raise);border-radius:12px;overflow:hidden;margin:16px 0 12px;font-variant-numeric:tabular-nums}
+.h2h > div{padding:11px 14px;border-bottom:1px solid var(--line)}
+.h2h .hd{font:600 19px/1.2 var(--serif)}
+.h2h .l{text-align:right}
+.h2h .m{text-align:center;color:var(--sage);font-size:14px;align-self:center}
+.h2h .n{font:600 24px/1.1 var(--sans)}
+.h2h .hvc .n,.h2h .hvc.hd{color:var(--sun)}
+.h2h > div:nth-last-child(-n+3){border-bottom:0}
+.h2h .n{display:block}
+.ptab td.l,.ptab th.l{text-align:left}
+.ptab tr.me td{background:rgba(252,210,19,.09)}
+.ptab tr.gap td{padding:4px 10px;color:var(--sage);text-align:center;font-size:13px}
+.qd{fill:var(--sage);font:400 12px var(--sans);opacity:.85}
+.facts{margin:0;padding:0 0 0 20px;color:var(--sage);font-size:15.5px;max-width:66ch}
+.facts li{margin:0 0 8px}
+.facts b{color:var(--cream)}
+.mini{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:8px 0 4px;max-width:320px}
+.mini i{display:block;height:100%}
+.mini i+i{margin-left:2px}
+@media (max-width:640px){.pm h2{font-size:23px}.heroes b{font-size:28px}.heroes div{flex:1 1 40%;padding:12px}.h2h div{padding:9px 10px}.h2h .n{font-size:20px}.h2h .m{font-size:12.5px}.pm .answer{font-size:17px}}
+
+/* Forwardssidan */
+.bars .row{display:grid;grid-template-columns:150px 1fr;align-items:center;gap:10px;margin:0 0 8px}
+.bars .nm{font-size:14.5px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bars .nm small{color:var(--sage);font-size:12.5px}
+.bars .track{position:relative;height:22px;display:flex;align-items:center}
+.bars .fb{height:22px;display:block;flex:none;padding:0;border:0;margin:0}
+.bars .fb:first-child{border-radius:4px 0 0 4px}
+.bars .fv{flex:none;font-size:13.5px;margin-left:8px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bars .fv.abs{position:absolute;margin:0;top:2px}
+.bars .ref{position:absolute;top:-4px;bottom:-4px;border-left:2px dashed rgba(244,246,250,.55)}
+.bars .reflbl{font-size:12.5px;color:var(--sage);margin:0 0 10px 160px}
+@media (max-width:640px){.bars .row{grid-template-columns:104px 1fr;gap:8px}.bars .nm{font-size:13px}.bars .reflbl{margin-left:112px}}
+.verdict{display:grid;gap:10px;margin:0 0 18px}
+.verdict .v{background:var(--raise);border-radius:12px;padding:12px 16px;display:grid;grid-template-columns:34px 1fr;gap:4px 10px;align-items:start}
+.verdict .ar{font:600 22px/1 var(--sans);grid-row:span 2}
+.verdict .up .ar,.verdict .sk .ar{color:#7BC67E}.verdict .fm .ar{color:#E8A46F}.verdict .dn .ar{color:#E8816F}.verdict .eq .ar{color:var(--sage)}
+.verdict .who{font-weight:600}.verdict .who small{color:var(--sage);font-weight:400;margin-left:6px}
+.verdict .why{font-size:15px;color:var(--sage)}
+#t-tekn th,#t-isen th,#t-bedomning th,#t-pp th,#t-bp th{white-space:normal;line-height:1.25;vertical-align:bottom;font-size:13px}td small.up{color:#7BC67E}td small.dn{color:#E8816F}
+@media (max-width:640px){#t-bedomning th,#t-bedomning td,#t-pp-plats th,#t-pp-plats td,#t-isen th,#t-isen td,#t-isen60 th,#t-isen60 td,#t-tekn-lag th,#t-tekn-lag td,#t-tekn td,#t-liga th,#t-liga td,#t-pp th,#t-pp td,#t-bp th,#t-bp td{padding:10px 5px;font-size:13.5px}#t-isen td small,#t-liga td small,#t-pp td small{display:block;font-size:12px}}
+.halves{display:grid;gap:18px}
+.halves .h>b{display:block;margin:0 0 6px}
+.tablewrap+.readit,.chart+.readit{margin-top:12px}
+td.up{color:#7BC67E}td.dn{color:#E8816F}
+/* Backsidan */
+.pm .tablewrap th{white-space:normal;line-height:1.25;vertical-align:bottom;font-size:13px}
+span.up,b.up{color:#7BC67E}span.dn,b.dn{color:#E8816F}
+#t-bedomning th,#t-bedomning td{padding-left:6px;padding-right:6px}
+td small.rk{color:var(--sage);font-size:12px}
+td small.sub{display:block;color:var(--sage);font-size:12px;white-space:normal}
+@media (max-width:640px){.pm .tablewrap th,.pm .tablewrap td{padding:10px 5px;font-size:13.5px}.pm .tablewrap span.up,b.up{color:#7BC67E}span.dn,b.dn{color:#E8816F}
+#t-bedomning th,#t-bedomning td{padding-left:6px;padding-right:6px}
+td small.rk{display:block}.pm .tablewrap td:first-child,.pm .tablewrap th:first-child{padding-left:10px}}
+</style>
+<script defer src="https://cloud.umami.is/script.js" data-website-id="cd0d06e6-f0ce-4983-b0c0-fe91c9c150b5"></script>
+<script src="../dela.js" defer></script>
+<script src="../meny.js" defer></script>
+<style>
+/* Markman: prickrader och fjärilsdiagram */
+.strips{background:var(--raise);border-radius:12px;padding:6px 18px 10px}
+.strip{padding:14px 0 12px;border-bottom:1px solid var(--line)}
+.strip:last-child{border-bottom:0}
+.sh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 6px}
+.sh .mt{font-size:15px;font-weight:600;color:var(--cream)}
+.sh .mt small{display:block;font-weight:400;font-size:13px;color:var(--sage)}
+.sh .mv{font:600 20px/1 var(--sans);color:var(--sun);font-variant-numeric:tabular-nums;white-space:nowrap}
+.st{position:relative;height:40px;margin:0 8px}
+.st::before{content:"";position:absolute;left:0;right:0;top:20px;height:2px;background:var(--grid)}
+.st .avg{position:absolute;top:6px;height:30px;border-left:2px dashed var(--sage);opacity:.8}
+.st .dot{position:absolute;top:21px;width:30px;height:30px;margin:-15px 0 0 -15px;padding:0;border:0;background:none;cursor:pointer;border-radius:50%}
+.st .dot::after{content:"";position:absolute;left:8px;top:8px;width:14px;height:14px;border-radius:50%;background:rgba(169,182,204,.6);box-shadow:0 0 0 2px var(--raise)}
+.st .dot.me{z-index:2}
+.st .dot.me::after{left:6px;top:6px;width:18px;height:18px;background:var(--sun)}
+.st .dot.on::after{outline:2px solid var(--cream);outline-offset:1px}
+.st .dot:focus-visible{outline:2px solid var(--sun)}
+.se{display:flex;justify-content:space-between;font-size:12.5px;color:var(--sage);margin:2px 0 0;font-variant-numeric:tabular-nums}
+.se .ma{color:var(--cream)}
+.mkey{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--sage);margin:0 0 10px}
+.mkey i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px;vertical-align:-1px}
+.mkey i.dash{width:0;height:14px;border-radius:0;border-left:2px dashed var(--sage);margin-right:9px;vertical-align:-2px}
+.mcard{background:var(--raise);border-radius:12px;padding:14px 16px 16px}
+.mcard h3{margin:0 0 2px;color:var(--cream);font:600 18px/1.25 var(--serif)}
+.mcard .md{font-size:13.5px;color:var(--sage);margin:0 0 12px}
+.mcard .tiles{grid-template-columns:1fr 1fr;gap:8px}
+.mcard .tile{background:var(--night);padding:11px 12px}
+.mcard .tile .val{font-size:24px}
+.bfly{background:var(--raise);border-radius:12px;padding:14px 16px 12px}
+.bhead,.brow{display:grid;grid-template-columns:92px 1fr 1fr 58px;align-items:center;gap:0}
+.bhead{font-size:12.5px;color:var(--sage);margin:0 0 6px}
+.bhead span:nth-child(2){text-align:right;padding-right:8px}
+.bhead span:nth-child(3){padding-left:8px}
+.bhead span:last-child,.brow .ba{text-align:right}
+.brow{margin:0 0 7px;font-size:14px}
+.brow .bn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brow.me .bn,.brow.me .ba{color:var(--sun);font-weight:600}
+.bl,.br{position:relative;height:22px;display:flex;align-items:center}
+.bl{justify-content:flex-end;border-right:2px solid var(--line)}
+.bl span,.br span{display:block;height:22px;background:rgba(169,182,204,.45)}
+.bl span{opacity:.6}
+.brow.me .bl span,.brow.me .br span{background:var(--sun)}
+.brow.me .bl span{opacity:.55}
+.bl em,.br em{font-style:normal;font-size:12.5px;color:var(--sage);padding:0 6px;font-variant-numeric:tabular-nums}
+.ba{font-variant-numeric:tabular-nums}
+@media (max-width:640px){.mcard .tile .val{font-size:21px!important}.bhead,.brow{grid-template-columns:78px 1fr 1fr 48px}.brow{font-size:13px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="../../"><img src="../../assets/favicon.svg" alt="" width="38" height="38"><span>henrikb.se</span></a>
+    <nav><a href="../../?t=HV71">HV71-inlägg</a></nav>
+  </header>
+
+  <div class="pagehead">
+    <a class="crumb" href="../">← Håve-data</a>
+    <nav class="pagetabs" aria-label="Håve-data"><a href="../laget/">Laget</a><a href="../spelare/">Spelarna</a><a href="../malvakter/">Målvakter</a><a href="../skott/">Skotten</a><a href="../infor/">Inför</a><a href="../live/">Matchen</a><a href="../prognos/">Prognos</a></nav>
+    <h1>Ludvig Markman efter två matcher</h1>
+    <p>Ludvig Markman är inlånad från Oskarshamn och har spelat två matcher som vänsterback i HV71. Jag har jämfört hans siffror med HV71:s andra backar och snittet för SHL:s backar. Två matcher är ett litet underlag, så det här visar hur just de matcherna gick.</p>
+    <div class="snap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FCD213" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><div><b>Ögonblicksbild:</b> HV71–Brynäs 1–4 den 17 december och HV71–Frölunda 1–0 efter förlängning den 19 december 2026. Siffrorna på den här sidan uppdateras inte.</div></div>
+  </div>
+
+  <main class="pm">
+<section id="kort">
+<p class="kick">Kort sagt</p>
+<h2>Skottförsöken gick HV71:s väg med Markman på isen</h2>
+<p class="answer"><b>Med Markman på isen hade HV71 60 % av skottförsöken i 5 mot 5.</b> Det släpptes till färre skottförsök emot än med någon av HV71:s andra backar under säsongen. Övertaget kom mot Brynäs. Mot Frölunda var det jämnt.</p>
+<div class="tiles">
+<div class="tile"><div class="lbl">Andel av skottförsöken med honom på isen, 5 mot 5</div><div class="val">60 %</div><div class="sub">30 för och 20 emot. HV71 utan honom på isen i samma matcher: 50,7 %.</div></div>
+<div class="tile"><div class="lbl">Skottförsök emot per 60 min</div><div class="val">32,7</div><div class="sub">SHL:s backar i snitt: 46,3. HV71:s andra backar: 44,0–49,7.</div></div>
+<div class="tile"><div class="lbl">Mål på isen, 5 mot 5</div><div class="val">1–0</div><div class="sub">HV71:s mål till 1–3 mot Brynäs, med assist av Markman.</div></div>
+<div class="tile"><div class="lbl">Istid per match</div><div class="val">18:28</div><div class="sub">femte mest av backarna i båda matcherna, nästan bara lika styrka</div></div>
+</div>
+<p class="readit"><b>Skottförsök</b> = alla skott mot mål: på mål, utanför och blockerade. Andelen visar vilket lag som hade pucken i anfallszonen mest när han var på isen.</p>
+</section>
+
+<section id="jamfort">
+<p class="kick">1</p>
+<h2>Jämfört med de andra backarna</h2>
+<p class="answer"><b>Markman ligger högst av HV71:s backar i andel skottförsök och i skott på mål, och lägst i skottförsök emot.</b> Han har blockerat färre skott än de flesta.</p>
+<div class="mkey"><span><i style="background:#FCD213"></i>Markman, två matcher</span><span><i style="background:rgba(169,182,204,.6)"></i>HV71:s andra backar, hela säsongen</span><span><i class="dash"></i>Snitt för SHL:s backar</span></div>
+<div class="strips" id="strips"></div>
+<div class="pick" id="pick" aria-live="polite"><span class="hint">Tryck på en prick för att se vem det är.</span></div>
+<ul class="facts" style="margin-top:16px">
+<li><b>Istid:</b> 18:28 per match, ungefär som Lagerberg (18:54) och Hatakka (18:03).</li>
+<li><b>Skottförsök framåt:</b> 49,1 per 60 minuter med honom på isen, i nivå med Alsing och Lagerberg.</li>
+<li><b>Skott på mål:</b> 8,1 per 60 minuter, flest av backarna, före Fransson (7,9). Enligt min modell kom de från lägen där ett skott i snitt går in knappt 2 gånger av 100, alltså oftast från långt ut.</li>
+<li><b>Tacklingar:</b> 3,3 per 60 minuter, näst flest efter Borgman (5,6).</li>
+<li><b>Blockerade skott:</b> 1,6 per 60 minuter. Bara Alsing och Gustafsson har blockerat färre.</li>
+</ul>
+</section>
+
+<section id="matcherna">
+<p class="kick">2</p>
+<h2>Match för match</h2>
+<p class="answer"><b>Mot Brynäs hade HV71 19 skottförsök mot 9 med Markman på isen. Mot Frölunda blev det 11–11.</b></p>
+<div class="two">
+<div class="mcard"><h3>HV71–Brynäs 1–4</h3><p class="md">Torsdag 17 december, hemma</p><div class="tiles">
+<div class="tile"><div class="lbl">Istid</div><div class="val">18:32</div></div>
+<div class="tile"><div class="lbl">Skottförsök på isen</div><div class="val">19–9</div><div class="sub">68 %</div></div>
+<div class="tile"><div class="lbl">Mål på isen, 5 mot 5</div><div class="val">1–0</div><div class="sub">assist på 1–3</div></div>
+<div class="tile"><div class="lbl">Skott på mål</div><div class="val">4</div><div class="sub">flest av backarna</div></div>
+</div></div>
+<div class="mcard"><h3>HV71–Frölunda 1–0 ÖT</h3><p class="md">Lördag 19 december, hemma</p><div class="tiles">
+<div class="tile"><div class="lbl">Istid</div><div class="val">18:23</div></div>
+<div class="tile"><div class="lbl">Skottförsök på isen</div><div class="val">11–11</div><div class="sub">50 %</div></div>
+<div class="tile"><div class="lbl">Mål på isen, 5 mot 5</div><div class="val">0–0</div><div class="sub">matchen slutade 0–0 i 5 mot 5</div></div>
+<div class="tile"><div class="lbl">Skott på mål</div><div class="val">1</div></div>
+</div></div>
+</div>
+<h3>Mot Frölunda: alla backar</h3>
+<p class="readit">Skottförsök i 5 mot 5 med respektive back på isen. Laget totalt: 38 för och 42 emot (47,5 %).</p>
+<div class="bfly" id="bfly"></div>
+<p class="readit">Komuls spelade 6:52, så hans siffror bygger på få skottförsök. Mot Brynäs går skottförsöken bara att räkna fram för Markman, eftersom det var hans första match.</p>
+</section>
+
+<section id="bra">
+<p class="kick">3</p>
+<h2>Bra att veta</h2>
+<ul class="facts">
+<li><b>Skottförsök på isen</b> kommer från SHL:s officiella statistik (Corsi, 5 mot 5). SHL anger dem per säsong. Siffran per match är skillnaden mellan SHL:s siffror dagen före och dagen efter matchen.</li>
+<li><b>Per 60 minuter:</b> skottförsök räknas på tiden i lika styrka, skott, blockerade skott och tacklingar på all istid.</li>
+<li><b>Snittet för SHL:s backar</b> gäller de 97 backar som har spelat minst 100 minuter i lika styrka (skottförsök) respektive alla backar (övrigt). Markuss Komuls (46 minuter) är inte med bland HV71:s backar i jämförelsen.</li>
+<li><b>Istid, skott, blockerade skott, tacklingar och mål på isen</b> kommer från SHL:s spelarstatistik och målhändelser, hämtade till min egen databas. Skottens lägen bedömer min egen xG-modell. <a href="../xg/">Om min xG-modell →</a></li>
+</ul>
+</section>
+  </main>
+
+  <footer>
+    <div class="motto">Simplex et Constans</div>
+    <div>Data: SHL (shl.se). Analys: egen. Inte officiell statistik.</div>
+  </footer>
+</div>
+<script>
+// Varje rad: [mått, förklaring, enhet/format, Markman, SHL-snitt, [[back, värde], ...] (HV71:s andra backar, hela säsongen)]
+const R=[
+ ['Istid per match','minuter och sekunder','tid',1108,1044,[['Borgman',1356],['Fransson',1276],['Lagerberg',1134],['Hatakka',1083],['Alsing',972],['Gustafsson',959],['Annborn',621]]],
+ ['Andel av skottförsöken','med honom på isen, 5 mot 5','pct',60.0,50.0,[['Fransson',52.87],['Alsing',52.4],['Lagerberg',51.46],['Borgman',49.48],['Gustafsson',49.36],['Annborn',49.39],['Hatakka',48.74]]],
+ ['Skottförsök emot per 60 min','med honom på isen, 5 mot 5 · färre är bättre','d1',32.73,46.27,[['Borgman',43.99],['Gustafsson',43.98],['Alsing',44.62],['Lagerberg',47.61],['Annborn',47.94],['Fransson',48.05],['Hatakka',49.67]]],
+ ['Skottförsök för per 60 min','med honom på isen, 5 mot 5','d1',49.09,46.2,[['Fransson',53.9],['Lagerberg',50.48],['Alsing',49.12],['Hatakka',47.23],['Annborn',46.78],['Borgman',43.08],['Gustafsson',42.87]]],
+ ['Skott på mål per 60 min','egna skott, alla spellägen','d1',8.13,4.87,[['Fransson',7.88],['Borgman',6.75],['Lagerberg',4.76],['Hatakka',4.68],['Annborn',4.64],['Alsing',4.35],['Gustafsson',3.95]]],
+ ['Tacklingar per 60 min','alla spellägen','d1',3.25,2.37,[['Borgman',5.64],['Gustafsson',3.16],['Hatakka',2.27],['Lagerberg',1.98],['Annborn',1.93],['Fransson',1.53],['Alsing',1.29]]],
+ ['Blockerade skott per 60 min','alla spellägen','d1',1.63,3.18,[['Borgman',3.43],['Hatakka',3.32],['Lagerberg',2.91],['Annborn',2.71],['Fransson',2.59],['Alsing',1.29],['Gustafsson',1.19]]]
+];
+const mmss=s=>Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0');
+const f=(v,k)=>k==='tid'?mmss(v):k==='pct'?v.toFixed(1).replace('.',',')+' %':v.toFixed(1).replace('.',',');
+const esc=t=>String(t).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+const pick=document.getElementById('pick');
+document.getElementById('strips').innerHTML=R.map((r,ri)=>{
+  const vals=[r[3],r[4],...r[5].map(x=>x[1])];let lo=Math.min(...vals),hi=Math.max(...vals);const pad=(hi-lo)*.06;lo-=pad;hi+=pad;
+  const x=v=>((v-lo)/(hi-lo)*100).toFixed(2)+'%';
+  const dots=r[5].map(([n,v])=>`<button type="button" class="dot" style="left:${x(v)}" data-r="${ri}" data-n="${esc(n)}" data-v="${v}" aria-label="${esc(n)}: ${f(v,r[2])}"></button>`).join('');
+  return `<div class="strip"><div class="sh"><div class="mt">${r[0]}<small>${r[1]}</small></div><div class="mv">${f(r[3],r[2])}</div></div>`+
+   `<div class="st"><span class="avg" style="left:${x(r[4])}"></span>${dots}<button type="button" class="dot me" style="left:${x(r[3])}" data-r="${ri}" data-n="Markman" data-v="${r[3]}" aria-label="Markman: ${f(r[3],r[2])}"></button></div>`+
+   `<div class="se"><span>${f(Math.min(...r[5].map(x=>x[1]),r[3]),r[2])}</span><span>SHL-snitt ${f(r[4],r[2])}</span><span>${f(Math.max(...r[5].map(x=>x[1]),r[3]),r[2])}</span></div></div>`;
+}).join('');
+document.getElementById('strips').addEventListener('click',e=>{
+  const b=e.target.closest('.dot');if(!b)return;
+  document.querySelectorAll('.st .dot.on').forEach(d=>d.classList.remove('on'));b.classList.add('on');
+  const r=R[+b.dataset.r],n=b.dataset.n,v=+b.dataset.v;
+  const all=[['Markman',r[3]],...r[5]];
+  const vs=[r[3],r[4],...r[5].map(x=>x[1])], span=Math.max(...vs)-Math.min(...vs);
+  // Prickar som ligger tätt (inom 5 % av skalan) visas tillsammans, så att ingen döljs bakom en annan.
+  const near=all.filter(a=>Math.abs(a[1]-v)<=span*0.05).sort((a,b)=>b[1]-a[1]);
+  pick.innerHTML=`<div class="pkhead">${near.map(a=>`<b>${esc(a[0])}</b> ${f(a[1],r[2])}`).join(' · ')}</div><div class="pkbody">${esc(r[0])}. Markman i två matcher, de andra under hela säsongen. SHL-snitt för backar: ${f(r[4],r[2])}.</div>`;
+});
+// Frölunda: [back, för, emot, Markman?]
+const B=[['Komuls (6)',5,3,0],['Borgman (55)',19,16,0],['Alsing (38)',14,12,0],['Markman (5)',11,11,1],['Fransson (44)',16,23,0],['Lagerberg (8)',12,19,0]];
+const mx=Math.max(...B.flatMap(b=>[b[1],b[2]]));
+const pc=(a,b)=>(100*a/(a+b)).toFixed(1).replace('.',',');
+document.getElementById('bfly').innerHTML='<div class="bhead"><span></span><span>← Emot</span><span>För →</span><span>Andel</span></div>'+B.map(b=>
+ `<div class="brow${b[3]?' me':''}"><div class="bn">${b[0]}</div><div class="bl" role="img" aria-label="${b[0]}: ${b[2]} emot"><em>${b[2]}</em><span style="width:${(b[2]/mx*78).toFixed(1)}%"></span></div><div class="br" role="img" aria-label="${b[0]}: ${b[1]} för"><span style="width:${(b[1]/mx*78).toFixed(1)}%"></span><em>${b[1]}</em></div><div class="ba">${pc(b[1],b[2])} %</div></div>`).join('');
+</script>
+</body>
+</html>
