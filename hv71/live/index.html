@@ -378,7 +378,7 @@ function drawFlow(hvC, opC) {
 }
 
 /* ===================== SPELARNA I MATCHEN ===================== */
-const PHEAD = [["l", "name", "Spelare", ""], ["", "toi", "Istid", ""], ["", "pts", "Poäng", ""], ["", "sog", "Skott", "Skott på mål"], ["", "xg", "Chanser", "Förväntade mål på hans skott"], ["", "pm", "På isen", "Mål för–emot med honom på isen, 5 mot 5"], ["", "cx", "Corsi", "Andel av skottförsöken med honom på isen, 5 mot 5"], ["", "fo", "Tekn.", "Vunna tekningar av tagna"], ["", "hit", "Tackl.", "Tacklingar"], ["", "pim", "Utv.", "Utvisningsminuter"]];
+const PHEAD = [["l", "name", "Spelare", ""], ["", "toi", "Istid", ""], ["", "pts", "Poäng", ""], ["", "sog", "Skott", "Skott på mål"], ["", "xg", "Chanser", "Förväntade mål på hans skott"], ["", "pm", "På isen", "Mål för–emot med honom på isen, 5 mot 5", "5 mot 5"], ["", "cx", "Corsi", "Andel av skottförsöken med honom på isen, 5 mot 5", "5 mot 5"], ["", "fo", "Tekn.", "Vunna tekningar av tagna"], ["", "hit", "Tackl.", "Tacklingar"], ["", "pim", "Utv.", "Utvisningsminuter"]];
 let PSORT = {k: null, dir: -1};
 // "Jan Mysak" -> "J. Mysak", "William Ignberg Nilsson" -> "W. I-Nilsson" (sparar plats i tabellen)
 const shortName = n => kortNamn(n);   // sortering av spelartabellen (null = forwards först, sedan backar, efter istid)
@@ -422,7 +422,7 @@ function playersHtml() {
   return `<h2 class="msec" id="spelarna">Spelarna i matchen</h2>
     <p class="readit">${say.join(' ')}</p>
     <p class="srthint"><b>⇅</b> Tryck på en rubrik för att sortera tabellen. Tryck igen för att vända ordningen.</p>
-    <div class="tablewrap ltab" id="plTab"><table><thead><tr>${PHEAD.map(([c, k, l, t]) => `<th class="${c} srt" data-ps="${k}"${t ? ` title="${t}"` : ''} aria-sort="${PSORT.k === k ? (PSORT.dir > 0 ? 'ascending' : 'descending') : 'none'}">${l}<i class="ar${PSORT.k === k ? '' : ' off'}">${PSORT.k === k ? (PSORT.dir > 0 ? '▲' : '▼') : '⇅'}</i></th>`).join('')}</tr></thead><tbody>${tr}</tbody></table></div>
+    <div class="tablewrap ltab" id="plTab"><table><thead><tr>${PHEAD.map(([c, k, l, t, u]) => `<th class="${c} srt" data-ps="${k}"${t ? ` title="${t}"` : ''} aria-sort="${PSORT.k === k ? (PSORT.dir > 0 ? 'ascending' : 'descending') : 'none'}">${l}<i class="ar${PSORT.k === k ? '' : ' off'}">${PSORT.k === k ? (PSORT.dir > 0 ? '▲' : '▼') : '⇅'}</i>${u ? `<small class="thu">${u}</small>` : ''}</th>`).join('')}</tr></thead><tbody>${tr}</tbody></table></div>
     ${gkTr ? `<div class="tablewrap ltab" style="margin-top:12px"><table><thead><tr><th class="l">Målvakt · istid</th><th>Räddade</th><th>Rädd. %</th></tr></thead><tbody>${gkTr}</tbody></table></div>` : ''}
     <p class="note">Tryck på en spelare för allt om honom under säsongen. På isen = mål för–emot med honom på isen, 5 mot 5. Corsi = hur stor del av skottförsöken HV71 hade när han var på isen, 5 mot 5. 50 % är jämnt, över 50 % betyder att HV71 sköt mer än motståndarna med honom på isen. Under står skottförsöken för–emot. Skottförsök = alla skott mot mål: på mål, utanför och blockerade. ${cx ? 'Räknat som skillnaden i SHL:s egen statistik före och efter matchen.' : 'Skottförsök på isen finns för matcher från 19 december 2026.'} Källa: SHL:s spelarstatistik.</p>`;
 }

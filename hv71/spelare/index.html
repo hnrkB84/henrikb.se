@@ -601,7 +601,7 @@ function table(id, cols, rows, def, keep) {
   const col = cols.find(c => c.k === st.k) || cols[0];
   const val = r => (col.v ? col.v(r) : r[col.k]);
   rows = [...rows].sort((a, b) => (b.ok - a.ok) || ((val(a) ?? -1e9) < (val(b) ?? -1e9) ? 1 : -1) * (st.asc ? -1 : 1));
-  const th = cols.map(c => `<th${c.sort === false ? '' : ` data-k="${c.k}"`} class="${c.l ? 'l ' : ''}${c.k === st.k ? 'on' + (st.asc ? ' asc' : '') : ''}"${c.title ? ` title="${esc(c.title)}"` : ''}>${c.t}</th>`).join('');
+  const th = cols.map(c => `<th${c.sort === false ? '' : ` data-k="${c.k}"`} class="${c.l ? 'l ' : ''}${c.k === st.k ? 'on' + (st.asc ? ' asc' : '') : ''}"${c.title ? ` title="${esc(c.title)}"` : ''}>${c.t}${c.u ? `<small class="thu">${c.u}</small>` : ''}</th>`).join('');
   const tr = rows.map(r => `<tr class="${r.ok ? '' : 'low'}"${r.ok ? '' : ` title="Under gränsen – visas men får ingen nivå"`}>${cols.map(c => `<td class="${c.l ? 'l' : ''}">${c.f ? c.f(r) : esc(r[c.k])}</td>`).join('')}</tr>`).join('');
   const sortable = cols.filter(c => c.sort !== false && c.k !== 'name');
   const cards = rows.map(r => `<div class="card${r.ok ? '' : ' low'}"><div class="chd">${cols[0].f(r)}${r.ok ? '' : '<span class="lowtxt">under gränsen</span>'}</div><dl>${cols.filter(c => c.card).sort((a, b) => (a.co || 9) - (b.co || 9)).map(c => `<div><dt>${c.ct || c.t}</dt><dd>${c.cf ? c.cf(r) : c.f ? c.f(r) : esc(r[c.k])}</dd></div>`).join('')}</dl></div>`).join('');
@@ -852,12 +852,12 @@ function secList(rows, idx) {
     {k: 'a', t: 'Ass', title: 'Assist', v: x => x.a1 + x.a2, f: x => x.a1 + x.a2},
     {k: 'sog', t: 'Skott', title: 'Skott på mål', f: x => x.sog},
     {k: 'ixg', t: 'Chanser', title: 'Förväntade mål på hans skott (ixG)', f: x => nf(x.ixg, 1)},
-    ...(cxMode() ? [{k: 'cx', t: 'Corsi', title: 'Andel av skottförsöken i 5 mot 5 som är HV71:s med honom på isen, hela säsongen', v: x => x.s.cx && x.s.cx.on != null ? x.s.cx.on : -1, f: x => x.s.cx && x.s.cx.on != null ? `<span class="${andelKlass(x.s.cx.on)}">${nf(x.s.cx.on, 0)} %</span>` : '–'}]
-      : (one && (P.gcx || {})[G[idx[0]].uuid]) ? [{k: 'cx', t: 'Skottf.', title: 'Skottförsök för–emot med honom på isen i matchen, 5 mot 5', v: x => { const c = P.gcx[G[idx[0]].uuid][x.pid]; return c ? c[0] - c[1] : -99; }, f: x => { const c = P.gcx[G[idx[0]].uuid][x.pid]; return c ? `${c[0]}–${c[1]}` : '–'; }}] : []),
-    {k: 'pm', t: '±', title: 'Mål för minus mål emot med honom på isen, 5 mot 5', v: x => x.gf5 - x.ga5, f: x => { const d = x.gf5 - x.ga5; return `<span>${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}</span>`; }}];
+    ...(cxMode() ? [{k: 'cx', t: 'Corsi', u: '5 mot 5', title: 'Andel av skottförsöken i 5 mot 5 som är HV71:s med honom på isen, hela säsongen', v: x => x.s.cx && x.s.cx.on != null ? x.s.cx.on : -1, f: x => x.s.cx && x.s.cx.on != null ? `<span class="${andelKlass(x.s.cx.on)}">${nf(x.s.cx.on, 0)} %</span>` : '–'}]
+      : (one && (P.gcx || {})[G[idx[0]].uuid]) ? [{k: 'cx', t: 'Skottf.', u: '5 mot 5', title: 'Skottförsök för–emot med honom på isen i matchen, 5 mot 5', v: x => { const c = P.gcx[G[idx[0]].uuid][x.pid]; return c ? c[0] - c[1] : -99; }, f: x => { const c = P.gcx[G[idx[0]].uuid][x.pid]; return c ? `${c[0]}–${c[1]}` : '–'; }}] : []),
+    {k: 'pm', t: '±', u: '5 mot 5', title: 'Mål för minus mål emot med honom på isen, 5 mot 5', v: x => x.gf5 - x.ga5, f: x => { const d = x.gf5 - x.ga5; return `<span>${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}</span>`; }}];
   const col = cols.find(c => c.k === LS.k) || cols[2], val = x => col.v ? col.v(x) : x[col.k];
   const r = [...rows].sort((a, b) => { if (a.ok !== b.ok) return b.ok - a.ok; const A = val(a), B = val(b); const c = typeof A === 'string' ? A.localeCompare(B, 'sv') : A - B; return (LS.asc ? c : -c) || b.toipg - a.toipg; });
-  const th = cols.map(c => `<th data-ls="${c.k}" class="${c.l ? 'l ' : ''}${c.k === LS.k ? 'on' + (LS.asc ? ' asc' : '') : ''}"${c.title ? ` title="${esc(c.title)}"` : ''}>${c.t}</th>`).join('');
+  const th = cols.map(c => `<th data-ls="${c.k}" class="${c.l ? 'l ' : ''}${c.k === LS.k ? 'on' + (LS.asc ? ' asc' : '') : ''}"${c.title ? ` title="${esc(c.title)}"` : ''}>${c.t}${c.u ? `<small class="thu">${c.u}</small>` : ''}</th>`).join('');
   const tr = r.map(x => `<tr data-p="${esc(x.pid)}" tabindex="0" class="${x.ok ? '' : 'low'}">${cols.map(c => `<td class="${c.l ? 'l' : ''}">${c.f(x)}</td>`).join('')}<td class="go" aria-hidden="true">›</td></tr>`).join('');
   return `<section class="part" id="lista"><h2>Alla spelare</h2>
     <p class="hint">Tryck på en spelare för att se allt om honom: roll, istid och form över säsongen, chanser, tekningar och match för match. Tryck på en rubrik för att sortera.</p>
@@ -1267,7 +1267,7 @@ function openPlayer(pid, push = true) {
     <h3>Skott och chanser per match</h3><div class="chart" id="pXg"></div>
     <h3>Hans skott</h3><div class="chart" id="pShots"><p class="note">Laddar skotten…</p></div>
     ${s.net && s.net.n.some(v => v) ? `<h3>Var hans mål gått in</h3>${netGrid(s.net, P.net_league, {verb: 'Flest mål'})}` : ''}
-    <h3>Match för match</h3><div class="tablewrap ltab"><table><thead><tr><th class="l">Match</th><th>Istid</th><th>Poäng</th><th title="Skott på mål">Skott</th><th title="Förväntade mål på hans skott">Chanser</th><th title="Mål för–emot med honom på isen, 5 mot 5">På isen</th>${hasGcx ? '<th title="Skottförsök för–emot med honom på isen, 5 mot 5 (Corsi)">Skottf.</th>' : ''}${nfo >= 30 ? '<th>Tekn.</th>' : ''}</tr></thead><tbody>${logRows}</tbody></table></div>
+    <h3>Match för match</h3><div class="tablewrap ltab"><table><thead><tr><th class="l">Match</th><th>Istid</th><th>Poäng</th><th title="Skott på mål">Skott</th><th title="Förväntade mål på hans skott">Chanser</th><th title="Mål för–emot med honom på isen, 5 mot 5">På isen<small class="thu">5 mot 5</small></th>${hasGcx ? '<th title="Skottförsök för–emot med honom på isen, 5 mot 5 (Corsi)">Skottf.<small class="thu">5 mot 5</small></th>' : ''}${nfo >= 30 ? '<th>Tekn.</th>' : ''}</tr></thead><tbody>${logRows}</tbody></table></div>
     <p class="note">Tryck på en match för att se hela matchen.${hasGcx ? ' Skottf. = HV71:s skottförsök–motståndarnas med honom på isen, 5 mot 5. Finns från 19 december.' : ''}</p>`;
   $('pToi').innerHTML = lineSvg([
     {name: 'Istid i matchen', col: css('--c-hv'), dash: '', pts: toiPts, dots: true},
