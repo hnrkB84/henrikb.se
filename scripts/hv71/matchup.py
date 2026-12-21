@@ -10,6 +10,7 @@ Inför-inlägg: ett inlägg i data/posts.json inför varje HV71-match.
 import datetime as dt
 import hashlib
 import json
+import math
 import os
 
 from gr import GR, fav_level
@@ -27,7 +28,8 @@ SITE = 'https://henrikb.se/hv71/'
 PUBLISH_HOUR = 7    # nya inför-genomgångar släpps tidigast kl. 07 dagen efter HV71:s match
 FORMAT = 5          # ändras när inläggets upplägg ändras, så att befintliga inför-inlägg skrivs om
 FORM_N = 5          # "spelarna i form" och "ändrad istid": de senaste så här många matcherna
-TOI_MIN_DIFF = 90   # ändrad istid: minst så här många sekunder per match upp eller ner
+TOI_MIN_DIFF = GR['istid_andring']   # ändrad istid: minst så här många sekunder per match (hv71/granser.js), plus slumptest som spelarsidan
+Z90 = 1.645
 
 
 def sv(v, d=1):
@@ -198,10 +200,12 @@ def toi_change(ctx, team, n_show=3):
                 p[key].append(r['toi'])
     ch = []
     for p in agg.values():
-        if len(p['b']) < 0.75 * len(before) or len(p['l']) < FORM_N - 1:   # ordinarie: minst 3/4 av matcherna före och alla utom en nu (samma regel som spelarsidan)
+        if len(p['b']) < GR['form_andel'] * len(before) or len(p['l']) < FORM_N - GR['form_miss']:   # ordinarie (samma regel som spelarsidan)
             continue
         b, l_ = sum(p['b']) / len(p['b']), sum(p['l']) / len(p['l'])
-        if abs(l_ - b) >= TOI_MIN_DIFF:
+        var = lambda a, m: sum((x - m) ** 2 for x in a) / max(1, len(a) - 1)  # noqa: E731
+        se = math.sqrt(var(p['l'], l_) / len(p['l']) + var(p['b'], b) / len(p['b']))
+        if abs(l_ - b) >= TOI_MIN_DIFF and abs(l_ - b) - Z90 * se > 0:   # samma som spelarsidan: minst gränsen och större än slumpen
             ch.append({'name': p['name'], 'nr': p['nr'], 'pos': p['pos'], 'before': round(b), 'last': round(l_),
                        'diff': round(l_ - b), 'gp_before': len(p['b']), 'gp_last': len(p['l'])})
     up = sorted([c for c in ch if c['diff'] > 0], key=lambda c: -c['diff'])[:n_show]

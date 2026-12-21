@@ -10,6 +10,16 @@
 //  7. Båda hållen skrivs.
 // Bara rader som börjar med // får vara kommentarer (Python plockar bort dem).
 window.GR = {
+// ===== Vem räknas med (Henrik 21 dec 2026: samma regel överallt) =====
+// Utespelare: minst så många minuters istid för att få plats/nivå och inte gråas.
+"min_istid": 100,
+// Tekningar: minst så många för plats i SHL.
+"min_tekningar": 30,
+// Form/ändrad istid: ordinarie = högst form_miss missade matcher i fönstret och minst form_andel av matcherna före.
+"form_miss": 1,
+"form_andel": 0.75,
+// Ändrad istid: minst så många sekunder per match OCH större än slumpen (90 %).
+"istid_andring": 60,
 // HV71:s vinstchans före matchen: >= favorit = HV71 favorit, <= 1 - favorit = motståndaren favorit, däremellan jämnt.
 // >= klar = klar favorit, <= 1 - klar = klar underdog.
 "favorit": 0.55,

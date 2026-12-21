@@ -551,7 +551,7 @@ function render(D) {
       <span class="ln">${mmss(x.before)} → <b style="display:inline;color:${up ? 'var(--sun)' : 'var(--cream)'}">${mmss(x.last)}</b> per match (${up ? '+' : '−'}${mmss(Math.abs(x.diff))})</span></div>`).join('')
     : '<div class="sm">Ingen med så stor skillnad.</div>';
   const toi = D.toi && (D.toi.up.length || D.toi.down.length) ? `<section><h2>Ändrad istid i HV71</h2>
-    <p class="lead">Istid per match de senaste ${D.toi.n} matcherna jämfört med säsongens ${D.toi.n_before} matcher innan dess, för spelare med minst en och en halv minuts skillnad. Mer istid brukar betyda att Niklas Eriksson litar mer på spelaren, men det kan också bero på skador i laget och på utvisningar. Tiden är SHL:s egen och skrivs i minuter:sekunder, så 12:33 är tolv och en halv minut.</p>
+    <p class="lead">Istid per match de senaste ${D.toi.n} matcherna jämfört med säsongens ${D.toi.n_before} matcher innan dess, för ordinarie spelare där skillnaden är minst ${GR.istid_andring} sekunder per match och större än slumpen (samma regel som spelarsidan). Mer istid brukar betyda att Niklas Eriksson litar mer på spelaren, men det kan också bero på skador i laget och på utvisningar. Tiden är SHL:s egen och skrivs i minuter:sekunder, så 12:33 är tolv och en halv minut.</p>
     <div class="box2"><div class="tb hv"><h3>Mer istid</h3>${toiList(D.toi.up, true)}</div><div class="tb"><h3>Mindre istid</h3>${toiList(D.toi.down, false)}</div></div></section>` : '';
   const fo = D.faceoffs ? `<section><h2>Tekningarna</h2>
     <p class="lead">Andel vunna tekningar hela säsongen, enligt SHL:s egen statistik och uppdelat på var på isen de tagits. ${legend}</p>
