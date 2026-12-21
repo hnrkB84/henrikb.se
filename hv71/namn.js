@@ -9,3 +9,5 @@ window.kortNamn = n => {
 };
 // Position kort: C, VF, HF, B, MV
 window.POSK = {CE: 'C', LW: 'VF', RW: 'HF', LD: 'B', RD: 'B', GK: 'MV', G: 'MV'};
+// Färg på en andel (%) – grön/röd bara när den ligger minst GR.andel_klart procentenheter från 50, annars neutral (regel 5).
+window.andelKlass = v => v == null ? '' : v >= 50 + GR.andel_klart ? 'pos' : v <= 50 - GR.andel_klart ? 'neg' : '';

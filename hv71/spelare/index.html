@@ -173,6 +173,7 @@ tr.low td:first-child{color:rgba(244,246,250,.6)}
 .ck{display:block;position:relative;height:10px;background:var(--raise2);border-radius:5px;margin:7px 0 4px}
 .ck .c50{position:absolute;top:-4px;bottom:-4px;left:50%;width:2px;background:var(--cream);opacity:.6}
 .ck .con{position:absolute;top:0;bottom:0;border-radius:5px}
+.ck .con{background:var(--sage)}
 .ck .con.pos{background:#8FD19E}
 .ck .con.neg{background:#F0A0A0}
 .ck .cof{position:absolute;top:-3px;width:3px;height:16px;margin-left:-1.5px;background:var(--sage);border-radius:2px}
@@ -669,7 +670,7 @@ function barList(rows, k) {
   const shown = x => x.ok || MODE.few;
   const it = rows.map(x => ({x, m: metric(x, k)})).filter(o => o.m.v != null);
   const dir = it.length && it[0].m.low ? 1 : -1;
-  it.sort((a, b) => (shown(b.x) - shown(a.x)) || ((a.m.rk && b.m.rk) ? a.m.rk.r - b.m.rk.r : dir * (a.m.v - b.m.v)));
+  it.sort((a, b) => (shown(b.x) - shown(a.x)) || dir * (a.m.v - b.m.v));   // på siffran som visas (Henrik 21 dec)
   const vals = it.filter(o => shown(o.x)).map(o => o.m.v), mx = Math.max(...vals.map(Math.abs), it[0] ? (it[0].m.avg || 0) : 0, 1e-9), bar0 = MODE.few && !MODE.one;
   const li = o => { const m = o.m; let bar;
     if (m.div) { const w = 50 * Math.min(1, Math.abs(m.v) / mx); bar = `<i class="${m.v >= 0 ? 'pos' : 'neg'}" style="${m.v >= 0 ? 'left:50%' : `left:${50 - w}%`};width:${Math.max(1, w)}%"></i><b style="left:50%"></b>`; }
@@ -738,8 +739,8 @@ function quad(rows) {
 }
 function cxRow(o, L) {
   const c = o.c, rk = o.ok && c.rel != null ? rankHi(L.rel, c.rel) : null, lo = 35, hi = 65, pos = v => Math.max(0, Math.min(100, 100 * (v - lo) / (hi - lo)));
-  return `<button type="button" class="bi${o.ok ? '' : ' low'}" data-p="${esc(o.x.pid)}"><span class="bt"><span class="bn">${nrOf(o.x.s)}${esc(kortNamn(o.x.name))}</span><span class="bv ${c.on >= 50 ? 'pos' : 'neg'}">${nf(c.on, 1)} %</span></span>
-    <span class="ck"><span class="con ${c.on >= 50 ? 'pos' : 'neg'}" style="${c.on >= 50 ? `left:50%;width:${pos(c.on) - 50}` : `left:${pos(c.on)}%;width:${50 - pos(c.on)}`}%"></span><span class="c50"></span>${c.off != null ? `<span class="cof" style="left:${pos(c.off)}%"></span>` : ''}</span>
+  return `<button type="button" class="bi${o.ok ? '' : ' low'}" data-p="${esc(o.x.pid)}"><span class="bt"><span class="bn">${nrOf(o.x.s)}${esc(kortNamn(o.x.name))}</span><span class="bv ${andelKlass(c.on)}">${nf(c.on, 1)} %</span></span>
+    <span class="ck"><span class="con ${andelKlass(c.on)}" style="${c.on >= 50 ? `left:50%;width:${pos(c.on) - 50}` : `left:${pos(c.on)}%;width:${50 - pos(c.on)}`}%"></span><span class="c50"></span>${c.off != null ? `<span class="cof" style="left:${pos(c.off)}%"></span>` : ''}</span>
     <span class="bs"><span>${c.cf}–${c.ca} · utan honom ${c.off == null ? '–' : nf(c.off, 1) + ' %'}</span><span class="pl">${rk ? `plats ${rk.r} av ${rk.n}` : (o.ok ? '' : 'för lite istid')}</span></span></button>`;
 }
 function secBack(rows, idx) {
@@ -748,7 +749,7 @@ function secBack(rows, idx) {
   if (cxMode()) {
     const L = P.league.cx.D, it = r.filter(x => x.s.cx && x.s.cx.gp && x.s.cx.on != null).map(x => ({x, c: x.s.cx, ok: cxOk(x.s.cx)})).sort((a, b) => (b.ok - a.ok) || b.c.on - a.c.on);
     list = `<h3>Skottförsök med honom på isen</h3>
-      <p class="hint">Hur stor del av skottförsöken i 5 mot 5 som är HV71:s när han är på isen. 50 % = jämnt. Det grå strecket är laget när han sitter på bänken.</p>
+      <p class="hint">Hur stor del av skottförsöken i 5 mot 5 som är HV71:s när han är på isen. 50 % = jämnt. Grönt eller rött först när det skiljer minst ${GR.andel_klart} procentenheter från 50. Det grå strecket är laget när han sitter på bänken.</p>
       <div class="blist">${it.map(o => cxRow(o, L)).join('')}</div>${CXNOTE()}`;
   } else {
     const b = barList(r, 'ga');
@@ -761,71 +762,6 @@ function secBack(rows, idx) {
 /* ---------- Skottförsök på isen (Corsi) ---------- */
 const CX = {g: 'F'};
 const cxPct = (f, a) => f + a ? 100 * f / (f + a) : null;
-function cxScatter(list, g) {
-  const r = list.filter(o => o.ok && o.c.cf60 != null && o.c.ca60 != null); if (r.length < 2) return '';
-  const L = P.league.cx[g], W = 360, H = 310, m = {l: 34, r: 10, t: 10, b: 36};
-  const xs = r.map(o => o.c.cf60), ys = r.map(o => o.c.ca60), ax = L.cf60avg, ay = L.ca60avg;
-  const pad = (lo, hi) => { const d = (hi - lo) * 0.18 + 0.5; return [lo - d, hi + d]; };
-  const [x0, x1] = pad(Math.min(...xs, ax), Math.max(...xs, ax)), [y0, y1] = pad(Math.min(...ys, ay), Math.max(...ys, ay));
-  const X = v => m.l + (v - x0) / (x1 - x0) * (W - m.l - m.r), Y = v => m.t + (v - y0) / (y1 - y0) * (H - m.t - m.b);   // få emot = högt upp
-  const P2 = r.map((_, i) => [X(xs[i]), Y(ys[i])]);
-  for (let i = 0; i < P2.length; i++) for (let j = 0; j < i; j++) { const dx = P2[i][0] - P2[j][0], dy = P2[i][1] - P2[j][1]; if (dx * dx + dy * dy < 400) { P2[i][0] += dx >= 0 ? 11 : -11; P2[i][1] += dy >= 0 ? 11 : -11; } }
-  const dots = r.map((o, i) => `<g data-p="${esc(o.x.pid)}" style="cursor:pointer"><circle cx="${P2[i][0].toFixed(1)}" cy="${P2[i][1].toFixed(1)}" r="10" fill="${o.c.on >= 50 ? '#8FD19E' : '#F0A0A0'}" stroke="var(--raise)" stroke-width="1.5"/><text class="dotn" x="${P2[i][0].toFixed(1)}" y="${(P2[i][1] + 3.8).toFixed(1)}" text-anchor="middle">${o.x.s.nr || ''}</text></g>`).join('');
-  return `<div class="qd"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Skottförsök för och emot per 60 minuter">
-    <line x1="${X(ax)}" x2="${X(ax)}" y1="${m.t}" y2="${H - m.b}" stroke="rgba(244,246,250,.3)" stroke-dasharray="4 4"/>
-    <line x1="${m.l}" x2="${W - m.r}" y1="${Y(ay)}" y2="${Y(ay)}" stroke="rgba(244,246,250,.3)" stroke-dasharray="4 4"/>
-    <text class="ql" x="${W - m.r - 4}" y="${m.t + 12}" text-anchor="end">Mer framåt, mindre bakåt</text>
-    <text class="ql" x="${m.l + 4}" y="${m.t + 12}">Lite åt båda hållen</text>
-    <text class="ql" x="${W - m.r - 4}" y="${H - m.b - 6}" text-anchor="end">Mycket åt båda hållen</text>
-    <text class="ql" x="${m.l + 4}" y="${H - m.b - 6}">Mindre framåt, mer bakåt</text>
-    <text x="${(m.l + W - m.r) / 2}" y="${H - 8}" text-anchor="middle">HV71:s skottförsök per 60 min med honom på isen →</text>
-    <text x="12" y="${(m.t + H - m.b) / 2}" text-anchor="middle" transform="rotate(-90 12 ${(m.t + H - m.b) / 2})">↑ Färre skottförsök mot per 60</text>
-    ${dots}</svg></div>
-    <p class="hint">Varje prick är en ${g === 'F' ? 'forward' : 'back'} (tröjnummer). Strecken är SHL-snittet för ${g === 'F' ? 'forwards' : 'backar'}: ${nf(ax, 1)} för och ${nf(ay, 1)} emot per 60 min. Grön prick = HV71 har mer än hälften av skottförsöken med honom på isen. Tryck på en prick.</p>`;
-}
-function secCorsi(rows, idx) {
-  if (!P.league.cx) return '';
-  const g = F.pos === 'all' ? CX.g : F.pos, GN = g === 'F' ? 'forwards' : 'backar';
-  const one = idx.length === 1, gu = one ? G[idx[0]].uuid : null, gm = one ? (P.gcx || {})[gu] : null;
-  const seg = F.pos === 'all' ? `<div class="seg tlseg" role="group"><button type="button" data-cxg="F" aria-pressed="${g === 'F'}">Forwards</button><button type="button" data-cxg="D" aria-pressed="${g === 'D'}">Backar</button></div>` : '';
-  const intro = `<div class="cxi"><p><b>Vad är Corsi?</b> Alla skottförsök i 5 mot 5 räknas: mål, räddningar, skott utanför och skott som blockeras. Det lag som skjuter mest har oftast pucken i anfallszonen – därför visar Corsi vem som styr spelet, även när pucken inte går in.</p>
-    <p><b>Så läser du siffran:</b> 55 % betyder att HV71 har 55 av 100 skottförsök när spelaren är på isen, motståndarna 45. 50 % = jämnt.</p>
-    <div class="cxex"><span>HV71 55</span><span class="cxbar"><i style="width:55%"></i><b style="width:45%"></b></span><span>45 mot</span></div></div>`;
-  const last = G.length - 1, lastG = (P.gcx || {})[G[last].uuid];
-  let body;
-  if (one) {   // en match: SHL:s säsongssiffror före och efter matchen
-    const list = rows.filter(x => x.s.grp === g && gm && gm[x.pid] && gm[x.pid][0] + gm[x.pid][1] > 0).map(x => { const [f, a] = gm[x.pid]; return {x, f, a, on: cxPct(f, a)}; }).sort((a, b) => b.on - a.on || (b.f - b.a) - (a.f - a.a));
-    if (!gm) body = `<p class="limit">Skottförsök per spelare och match finns från HV71–Frölunda 19 december. Den här matchen saknar dem. Välj Hela säsongen för att se säsongens siffror.</p>`;
-    else if (!list.length) body = `<p class="limit">Inga skottförsök för ${GN} i den här matchen.</p>`;
-    else {
-      const t = list[0];
-      body = `<p class="say">Med <b>${esc(t.x.name)}</b> på isen hade HV71 ${t.f} skottförsök mot ${t.a} i matchen (${nf(t.on, 0)} %).</p>
-      <div class="blist">${list.map(o => `<button type="button" class="bi" data-p="${esc(o.x.pid)}"><span class="bt"><span class="bn">${nrOf(o.x.s)}${esc(o.x.name)}</span><span class="bv ${o.on >= 50 ? 'pos' : 'neg'}">${nf(o.on, 0)} %</span></span>
-        <span class="ck"><span class="con ${o.on >= 50 ? 'pos' : 'neg'}" style="${o.on >= 50 ? 'left:50%;width:' + (o.on - 50) : 'left:' + o.on + '%;width:' + (50 - o.on)}%"></span><span class="c50"></span></span>
-        <span class="bs"><span>${o.f} för – ${o.a} emot med honom på isen</span></span></button>`).join('')}</div>
-      <p class="limit">Matchens siffror = skillnaden i SHL:s säsongsstatistik före och efter matchen, 5 mot 5. Finns från 19 december.</p>`;
-    }
-  } else {
-    const list = SK.filter(s => s.grp === g && s.cx && s.cx.gp && s.cx.on != null).map(s => { const x = rows.find(r => r.pid === s.pid) || {s, pid: s.pid, name: s.name}; return {x, c: s.cx, ok: cxOk(s.cx)}; })
-      .sort((a, b) => (b.ok - a.ok) || b.c.on - a.c.on);
-    if (!list.length) return '';
-    const L = P.league.cx[g], t = list.find(o => o.ok) || list[0];
-    const row = o => { const c = o.c, rk = o.ok && c.rel != null ? rankHi(L.rel, c.rel) : null, lo = 35, hi = 65, pos = v => Math.max(0, Math.min(100, 100 * (v - lo) / (hi - lo)));
-      const lg = lastG && lastG[o.x.pid] && lastG[o.x.pid][0] + lastG[o.x.pid][1] > 0 ? lastG[o.x.pid] : null;
-      return `<button type="button" class="bi${o.ok ? '' : ' low'}" data-p="${esc(o.x.pid)}"><span class="bt"><span class="bn">${nrOf(o.x.s)}${esc(o.x.name)}</span><span class="bv ${c.on >= 50 ? 'pos' : 'neg'}">${nf(c.on, 1)} %</span></span>
-        <span class="ck"><span class="con ${c.on >= 50 ? 'pos' : 'neg'}" style="${c.on >= 50 ? `left:50%;width:${pos(c.on) - 50}` : `left:${pos(c.on)}%;width:${50 - pos(c.on)}`}%"></span><span class="c50"></span>${c.off != null ? `<span class="cof" style="left:${pos(c.off)}%" title="Utan honom"></span>` : ''}</span>
-        <span class="bs"><span>${c.cf}–${c.ca} · utan honom ${c.off == null ? '–' : nf(c.off, 1) + ' %'}${lg ? ` · senaste matchen ${lg[0]}–${lg[1]}` : ''}</span><span class="pl">${rk ? `plats ${rk.r} av ${rk.n}` : (o.ok ? '' : 'för lite istid')}</span></span></button>`; };
-    const diff = t.c.off != null ? t.c.on - t.c.off : null;
-    body = `<p class="say">Med <b>${esc(t.x.name)}</b> på isen har HV71 ${nf(t.c.on, 1)} % av skottförsöken i 5 mot 5${diff != null ? ` – utan honom ${nf(t.c.off, 1)} %` : ''}. Högst bland HV71:s ${GN}.</p>
-      ${cxScatter(list, g)}
-      <h3>Andel skottförsök med honom på isen</h3>
-      <div class="cxk"><span><i style="width:14px;height:8px;border-radius:4px;background:#8FD19E"></i>Över 50 %</span><span><i style="width:14px;height:8px;border-radius:4px;background:#F0A0A0"></i>Under 50 %</span><span><i style="width:3px;height:12px;background:var(--sage)"></i>Utan honom på isen</span></div>
-      <div class="blist">${list.map(row).join('')}</div>
-      <p class="limit">Siffrorna under namnet: HV71:s skottförsök–motståndarnas med honom på isen, hela säsongen. Plats = hur mycket bättre (eller sämre) det går för laget med honom på isen än utan, jämfört med SHL:s ${L.n} ${GN} med minst ${P.league.cx.min} minuter i lika styrka.${idx.length !== G.length ? ' Skottförsöken gäller alltid hela säsongen, oavsett urvalet ovan.' : ''}</p>
-      <p class="limit">Källa: SHL:s egen statistik, 5 mot 5. Corsi ser inte hur farliga skotten var – det visar chanserna (xG) under Forwards. Per 60 min räknas på istiden i lika styrka (där ingår även 4 mot 4), så det är en uppskattning.</p>`;
-  }
-  return `<section class="part" id="corsi"><h2>Skottförsök (Corsi)</h2>${seg}${intro}${body}</section>`;
-}
 /* ---------- Istid ---------- */
 const IT = {g: 'F', p: null};
 function secIstid(rows, idx) {
@@ -916,17 +852,17 @@ function secList(rows, idx) {
     {k: 'a', t: 'Ass', title: 'Assist', v: x => x.a1 + x.a2, f: x => x.a1 + x.a2},
     {k: 'sog', t: 'Skott', title: 'Skott på mål', f: x => x.sog},
     {k: 'ixg', t: 'Chanser', title: 'Förväntade mål på hans skott (ixG)', f: x => nf(x.ixg, 1)},
-    ...(cxMode() ? [{k: 'cx', t: 'Corsi', title: 'Andel av skottförsöken i 5 mot 5 som är HV71:s med honom på isen, hela säsongen', v: x => x.s.cx && x.s.cx.on != null ? x.s.cx.on : -1, f: x => x.s.cx && x.s.cx.on != null ? `<span class="${x.s.cx.on >= 50 ? 'pos' : 'neg'}">${nf(x.s.cx.on, 0)} %</span>` : '–'}]
+    ...(cxMode() ? [{k: 'cx', t: 'Corsi', title: 'Andel av skottförsöken i 5 mot 5 som är HV71:s med honom på isen, hela säsongen', v: x => x.s.cx && x.s.cx.on != null ? x.s.cx.on : -1, f: x => x.s.cx && x.s.cx.on != null ? `<span class="${andelKlass(x.s.cx.on)}">${nf(x.s.cx.on, 0)} %</span>` : '–'}]
       : (one && (P.gcx || {})[G[idx[0]].uuid]) ? [{k: 'cx', t: 'Skottf.', title: 'Skottförsök för–emot med honom på isen i matchen, 5 mot 5', v: x => { const c = P.gcx[G[idx[0]].uuid][x.pid]; return c ? c[0] - c[1] : -99; }, f: x => { const c = P.gcx[G[idx[0]].uuid][x.pid]; return c ? `${c[0]}–${c[1]}` : '–'; }}] : []),
-    {k: 'pm', t: '±', title: 'Mål för minus mål emot med honom på isen, 5 mot 5', v: x => x.gf5 - x.ga5, f: x => { const d = x.gf5 - x.ga5; return `<span class="${d > 0 ? 'pos' : d < 0 ? 'neg' : ''}">${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}</span>`; }}];
+    {k: 'pm', t: '±', title: 'Mål för minus mål emot med honom på isen, 5 mot 5', v: x => x.gf5 - x.ga5, f: x => { const d = x.gf5 - x.ga5; return `<span>${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}</span>`; }}];
   const col = cols.find(c => c.k === LS.k) || cols[2], val = x => col.v ? col.v(x) : x[col.k];
-  const r = [...rows].sort((a, b) => { const A = val(a), B = val(b); const c = typeof A === 'string' ? A.localeCompare(B, 'sv') : A - B; return (LS.asc ? c : -c) || b.toipg - a.toipg; });
+  const r = [...rows].sort((a, b) => { if (a.ok !== b.ok) return b.ok - a.ok; const A = val(a), B = val(b); const c = typeof A === 'string' ? A.localeCompare(B, 'sv') : A - B; return (LS.asc ? c : -c) || b.toipg - a.toipg; });
   const th = cols.map(c => `<th data-ls="${c.k}" class="${c.l ? 'l ' : ''}${c.k === LS.k ? 'on' + (LS.asc ? ' asc' : '') : ''}"${c.title ? ` title="${esc(c.title)}"` : ''}>${c.t}</th>`).join('');
   const tr = r.map(x => `<tr data-p="${esc(x.pid)}" tabindex="0" class="${x.ok ? '' : 'low'}">${cols.map(c => `<td class="${c.l ? 'l' : ''}">${c.f(x)}</td>`).join('')}<td class="go" aria-hidden="true">›</td></tr>`).join('');
   return `<section class="part" id="lista"><h2>Alla spelare</h2>
     <p class="hint">Tryck på en spelare för att se allt om honom: roll, istid och form över säsongen, chanser, tekningar och match för match. Tryck på en rubrik för att sortera.</p>
     <div class="tablewrap ltab"><table><thead><tr>${th}<th aria-hidden="true"></th></tr></thead><tbody>${tr}</tbody></table></div>
-    <p class="note">Istid = ${one ? 'i matchen' : 'per match'}. Chanser = förväntade mål på hans egna skott.${cxMode() ? ' Corsi = HV71:s andel av skottförsöken med honom på isen, 5 mot 5, hela säsongen (50 % = jämnt).' : ''} ± = mål för minus mål emot med honom på isen, 5 mot 5. Gråa: under ${CONFIG.minToi} minuters istid i urvalet.</p>
+    <p class="note">Istid = ${one ? 'i matchen' : 'per match'}. Chanser = förväntade mål på hans egna skott.${cxMode() ? ' Corsi = HV71:s andel av skottförsöken med honom på isen, 5 mot 5, hela säsongen (50 % = jämnt, färg först minst ${GR.andel_klart} procentenheter från 50).' : ''} ± = mål för minus mål emot med honom på isen, 5 mot 5. Gråa: under ${CONFIG.minToi} minuters istid i urvalet.</p>
     <p class="note"><a href="../malvakter/" style="color:var(--sun)">Målvakterna har en egen sida →</a></p>
   </section>`;
 }
