@@ -862,7 +862,7 @@ function secList(rows, idx) {
   return `<section class="part" id="lista"><h2>Alla spelare</h2>
     <p class="hint">Tryck på en spelare för att se allt om honom: roll, istid och form över säsongen, chanser, tekningar och match för match. Tryck på en rubrik för att sortera.</p>
     <div class="tablewrap ltab"><table><thead><tr>${th}<th aria-hidden="true"></th></tr></thead><tbody>${tr}</tbody></table></div>
-    <p class="note">Istid = ${one ? 'i matchen' : 'per match'}. Chanser = förväntade mål på hans egna skott.${cxMode() ? ' Corsi = HV71:s andel av skottförsöken med honom på isen, 5 mot 5, hela säsongen (50 % = jämnt, färg först minst ${GR.andel_klart} procentenheter från 50).' : ''} ± = mål för minus mål emot med honom på isen, 5 mot 5. Gråa: under ${CONFIG.minToi} minuters istid i urvalet.</p>
+    <p class="note">Istid = ${one ? 'i matchen' : 'per match'}. Chanser = förväntade mål på hans egna skott.${cxMode() ? ` Corsi = HV71:s andel av skottförsöken med honom på isen, 5 mot 5, hela säsongen (50 % = jämnt, färg först minst ${GR.andel_klart} procentenheter från 50).` : ''} ± = mål för minus mål emot med honom på isen, 5 mot 5. Gråa: under ${CONFIG.minToi} minuters istid i urvalet.</p>
     <p class="note"><a href="../malvakter/" style="color:var(--sun)">Målvakterna har en egen sida →</a></p>
   </section>`;
 }
