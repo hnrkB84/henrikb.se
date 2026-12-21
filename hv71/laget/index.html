@@ -228,6 +228,7 @@ body.noscroll{overflow:hidden}
 </style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="cd0d06e6-f0ce-4983-b0c0-fe91c9c150b5"></script>
 <script src="../meny.js" defer></script>
+<script src="../namn.js"></script>
 <script src="../granser.js"></script>
 </head>
 <body>
@@ -768,14 +769,14 @@ function sortable(id, rows, cols, defKey, rowCls, defAsc = false) {
   render();
 }
 const PL_COLS = [
-  {h: 'Spelare', k: 'name', l: 1, f: r => esc(r.name)}, {h: 'M', k: 'gp', hide: 1, t: 'Matcher', f: r => r.gp},
+  {h: 'Spelare', k: 'name', l: 1, f: r => esc(kortNamn(r.name))}, {h: 'M', k: 'gp', hide: 1, t: 'Matcher', f: r => r.gp},
   {h: 'Mål', k: 'g', f: r => r.g}, {h: 'Ass', k: 'a', f: r => r.a}, {h: 'P', k: 'pts', f: r => r.pts},
   {h: 'Skott', k: 'sog', hide: 1, t: 'Skott på mål', f: r => r.sog},
   {h: 'ixG', k: 'ixg', t: 'Förväntade mål på egna skott', f: r => nf(r.ixg, 1)},
   {h: 'Mål − ixG', k: 'gax', t: 'Mål (utan tom kasse) minus ixG', f: r => sg(r.gax, 1), cl: r => cls(r.gax)},
   {h: 'xG/skott', k: 'xps', hide: 1, t: 'Hur farliga skottförsöken är i snitt', f: r => nf(r.xps, 3)}];
 const GK_COLS = [
-  {h: 'Målvakt', k: 'name', l: 1, f: r => esc(r.name)}, {h: 'M', k: 'gp', f: r => r.gp},
+  {h: 'Målvakt', k: 'name', l: 1, f: r => esc(kortNamn(r.name))}, {h: 'M', k: 'gp', f: r => r.gp},
   {h: 'Skott', k: 'sa', t: 'Skott på mål mot', f: r => r.sa}, {h: 'Mål', k: 'ga', t: 'Insläppta', f: r => r.ga},
   {h: 'Rädd. %', k: 'svp', f: r => nf(r.svp, 1)},
   {h: '90 % intervall', hide: 1, f: r => r.ci[0] == null ? '–' : `${nf(r.ci[0], 1)}–${nf(r.ci[1], 1)}`},

@@ -418,6 +418,9 @@ details.more>summary{background:var(--raise);border-radius:12px;padding:14px 18p
 .ltab td.l{box-shadow:inset -1px 0 0 var(--line)}
 .ltab .lsn b{font-weight:600}
 .ltab .lsr{display:block;font-size:12.5px;color:var(--sage);margin-top:1px}
+.ltab .lsn .nr{font-size:17px;font-weight:700;min-width:28px;text-align:center}
+.ltab .lsn .ps{font-size:11.5px;color:var(--sage);font-weight:400}
+@media (max-width:640px){.ltab td.l{font-size:14px}.ltab th,.ltab td{padding:7px 5px}}
 .ltab td.go{color:var(--sage);font-size:20px;padding-left:2px;padding-right:12px}
 @media (max-width:640px){.ltab table{font-size:14px}.ltab th,.ltab td{padding:9px 6px}.ltab td.l,.ltab th.l{min-width:0;padding-left:12px}.ltab .lsr{white-space:nowrap}}
 
@@ -452,6 +455,7 @@ details.more>summary{background:var(--raise);border-radius:12px;padding:14px 18p
 </style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="cd0d06e6-f0ce-4983-b0c0-fe91c9c150b5"></script>
 <script src="../meny.js" defer></script>
+<script src="../namn.js"></script>
 <script src="../granser.js"></script>
 </head>
 <body>
@@ -758,7 +762,7 @@ function update() { renderFilters(); render(); writeHash(); }
 
 function tagOf(s) { return `<span class="tag ${s.grp}" title="${s.grp === 'F' ? 'Forward' : 'Back'}">${s.grp === 'F' ? 'F' : 'B'}</span>`; }
 function nrOf(s) { return s.nr ? `<span class="nr" title="Tröjnummer">${s.nr}</span>` : ''; }
-function nameBtn(s) { return `${nrOf(s)}<button class="namebtn" data-p="${esc(s.pid)}">${esc(s.name)}</button>`; }
+function nameBtn(s) { return `${nrOf(s)}<button class="namebtn" data-p="${esc(s.pid)}">${esc(kortNamn(s.name))}</button>`; }
 
 // Sorterbar tabell på dator, kort på mobil. cols: {k, t, f(row), v(row) för sortering, l (vänster), hs (dölj i tabell på mobil),
 // card (visas på kortet), ct (rubrik på kortet), cf (värde på kortet), title}
@@ -841,7 +845,7 @@ function barList(rows, k) {
   const li = o => { const m = o.m; let bar;
     if (m.div) { const w = 50 * Math.min(1, Math.abs(m.v) / mx); bar = `<i class="${m.v >= 0 ? 'pos' : 'neg'}" style="${m.v >= 0 ? 'left:50%' : `left:${50 - w}%`};width:${Math.max(1, w)}%"></i><b style="left:50%"></b>`; }
     else bar = `<i style="left:0;width:${Math.min(100, Math.max(2, 100 * m.v / mx))}%"></i>${m.avg ? `<b style="left:${100 * m.avg / mx}%" title="SHL-snitt"></b>` : ''}`;
-    return `<button type="button" class="bi${shown(o.x) ? '' : ' low'}" data-p="${esc(o.x.pid)}"><span class="bt"><span class="bn">${nrOf(o.x.s)}${esc(o.x.name)}</span><span class="bv">${m.show || m.f(m.v)}</span></span>
+    return `<button type="button" class="bi${shown(o.x) ? '' : ' low'}" data-p="${esc(o.x.pid)}"><span class="bt"><span class="bn">${nrOf(o.x.s)}${esc(kortNamn(o.x.name))}</span><span class="bv">${m.show || m.f(m.v)}</span></span>
       <span class="bk">${bar}</span><span class="bs"><span>${m.extra || ''}</span><span class="pl">${m.rk ? `plats ${m.rk.r} av ${m.rk.n}` : (shown(o.x) ? '' : 'för lite istid')}</span></span></button>`; };
   const top = it.find(o => shown(o.x));
   return {html: `<div class="blist">${it.map(li).join('')}</div>`, top};
@@ -905,7 +909,7 @@ function quad(rows) {
 }
 function cxRow(o, L) {
   const c = o.c, rk = o.ok && c.rel != null ? rankHi(L.rel, c.rel) : null, lo = 35, hi = 65, pos = v => Math.max(0, Math.min(100, 100 * (v - lo) / (hi - lo)));
-  return `<button type="button" class="bi${o.ok ? '' : ' low'}" data-p="${esc(o.x.pid)}"><span class="bt"><span class="bn">${nrOf(o.x.s)}${esc(o.x.name)}</span><span class="bv ${c.on >= 50 ? 'pos' : 'neg'}">${nf(c.on, 1)} %</span></span>
+  return `<button type="button" class="bi${o.ok ? '' : ' low'}" data-p="${esc(o.x.pid)}"><span class="bt"><span class="bn">${nrOf(o.x.s)}${esc(kortNamn(o.x.name))}</span><span class="bv ${c.on >= 50 ? 'pos' : 'neg'}">${nf(c.on, 1)} %</span></span>
     <span class="ck"><span class="con ${c.on >= 50 ? 'pos' : 'neg'}" style="${c.on >= 50 ? `left:50%;width:${pos(c.on) - 50}` : `left:${pos(c.on)}%;width:${50 - pos(c.on)}`}%"></span><span class="c50"></span>${c.off != null ? `<span class="cof" style="left:${pos(c.off)}%"></span>` : ''}</span>
     <span class="bs"><span>${c.cf}–${c.ca} · utan honom ${c.off == null ? '–' : nf(c.off, 1) + ' %'}</span><span class="pl">${rk ? `plats ${rk.r} av ${rk.n}` : (o.ok ? '' : 'för lite istid')}</span></span></button>`;
 }
@@ -1008,13 +1012,13 @@ function secIstid(rows, idx) {
   const chart = lineSvg([{name: 'Match', col: css('--sun'), pts, dots: true}, {name: 'Snitt senaste 5', col: css('--cream'), pts: roll}], labels, 'minuter per match', v => mmss(v * 60), all, {step: 2, ref: Math.round(seasonAvg(sel.s) / 60)});
   const f = formOf(sel.s, 5);
   const ch = f && f.toiSig ? `${f.toiSig > 0 ? 'Mer' : 'Mindre'} istid de senaste 5 matcherna: ${mmss(f.mR)} per match, tidigare ${mmss(f.mE)}.` : 'Ingen tydlig förändring i istid de senaste 5 matcherna.';
-  const chips = r.map(x => `<button type="button" data-itp="${esc(x.pid)}" aria-pressed="${x.pid === sel.pid}">${x.s.nr || ''} ${esc(shortN(x.name))}</button>`).join('');
+  const chips = r.map(x => `<button type="button" data-itp="${esc(x.pid)}" aria-pressed="${x.pid === sel.pid}">${x.s.nr || ''} ${esc(kortNamn(x.name))}</button>`).join('');
   const rowsH = r.map(x => {
     const fx = formOf(x.s, 5), sa = seasonAvg(x.s), d = x.toipg - sa;
     const chip = MODE.one ? `<span class="chip ${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '+' : '−'}${mmss(Math.abs(d))} mot snittet</span>`
       : (fx && fx.toiSig ? `<span class="chip ${fx.toiSig > 0 ? 'up' : 'down'}">${fx.toiSig > 0 ? '↑' : '↓'} ${mmss(fx.mR)} senaste 5</span>` : '');
     const sp = spark(x.s.log.map(q => [q[L.gi], q[L.toi]]), 5);
-    return `<button type="button" class="itr" data-p="${esc(x.pid)}"><span class="bn">${nrOf(x.s)}${esc(x.name)}</span><span class="isp">${sp}</span><span class="bv">${mmss(x.toipg)}</span>${chip ? `<span class="itc">${chip}</span>` : ''}</button>`;
+    return `<button type="button" class="itr" data-p="${esc(x.pid)}"><span class="bn">${nrOf(x.s)}${esc(kortNamn(x.name))}</span><span class="isp">${sp}</span><span class="bv">${mmss(x.toipg)}</span>${chip ? `<span class="itc">${chip}</span>` : ''}</button>`;
   }).join('');
   return `<section class="part" id="istid"><h2>Istid</h2>
     ${F.pos === 'all' ? `<div class="seg tlseg" role="group"><button type="button" data-itg="F" aria-pressed="${g === 'F'}">Forwards</button><button type="button" data-itg="D" aria-pressed="${g === 'D'}">Backar</button></div>` : ''}
@@ -1075,7 +1079,7 @@ function secList(rows, idx) {
   const one = idx.length === 1;
   const cols = [
     {k: 'name', t: 'Spelare', l: 1, v: x => x.name, f: x => {
-      return `<span class="lsn">${x.s.nr ? `<span class="nr">${x.s.nr}</span>` : ''}<b>${esc(x.name)}</b></span><span class="lsr">${esc((POSNAME[x.s.pos] || GRPNAME[x.s.grp]).replace(/^./, c => c.toUpperCase()))}</span>`; }},
+      return `<span class="lsn">${x.s.nr ? `<span class="nr">${x.s.nr}</span>` : ''}<b>${esc(kortNamn(x.name))}</b><span class="ps">${POSK[x.s.pos] || (x.s.grp === 'D' ? 'B' : 'F')}</span></span>`; }},
     {k: 'gp', t: 'M', title: 'Matcher', f: x => x.gp},
     {k: 'toipg', t: 'Istid', title: one ? 'Istid i matchen' : 'Istid per match', f: x => mmss(x.toipg)},
     {k: 'pts', t: 'P', title: 'Poäng', f: x => `<b>${x.pts}</b>`},
@@ -1113,8 +1117,8 @@ function measuringStick(rows) {
   const short = n => n ? n.split(' ').slice(-1)[0] : '';
   const row = (label, avg, best, hvb, fmt) => `<div class="msrow"><div class="msl">${label}</div>
     <div class="msc"><span class="dim">SHL-snitt</span><b>${fmt(avg)}</b></div>
-    <div class="msc"><span class="dim">Bäst i SHL</span><b>${best ? fmt(best.v) : '–'}</b><span class="msn">${best ? esc(short(best.name)) + ', ' + esc(best.team) : ''}</span></div>
-    <div class="msc"><span class="dim">Bäst i HV71</span><b>${hvb ? fmt(hvb.v) : '–'}</b><span class="msn">${hvb ? esc(short(hvb.name)) : ''}</span></div></div>`;
+    <div class="msc"><span class="dim">Bäst i SHL</span><b>${best ? fmt(best.v) : '–'}</b><span class="msn">${best ? esc(kortNamn(best.name)) + ', ' + esc(best.team) : ''}</span></div>
+    <div class="msc"><span class="dim">Bäst i HV71</span><b>${hvb ? fmt(hvb.v) : '–'}</b><span class="msn">${hvb ? esc(kortNamn(hvb.name)) : ''}</span></div></div>`;
   const seg = [['F', 'Forwards'], ['D', 'Backar']].map(([k, l]) => `<button type="button" data-ms="${k}" aria-pressed="${g === k}">${l}</button>`).join('');
   return `<div class="ms"><div class="mshead"><b>Snitt och bäst i år</b><span class="seg small" role="group" aria-label="Position">${seg}</span></div>
     ${row('Istid per match', tp.toi.avg, tp.toi.best, hvBest(a => a.toi / a.gp), mmss)}
@@ -1135,7 +1139,7 @@ function heatmap(rows, idx) {
   const head = `<tr><th>Spelare</th>${idx.map(i => `<th title="${esc(G[i].opp)}">${dShort(G[i].date).replace(' ', '<br>')}</th>`).join('')}</tr>`;
   const body = r.map(x => {
     const by = {}; x.rows.forEach(q => by[q[L.gi]] = q);
-    return `<tr><td class="nm">${nrOf(x.s)}<button class="namebtn" data-p="${esc(x.pid)}">${esc(x.name)}</button></td>${idx.map(i => {
+    return `<tr><td class="nm">${nrOf(x.s)}<button class="namebtn" data-p="${esc(x.pid)}">${esc(kortNamn(x.name))}</button></td>${idx.map(i => {
       const q = by[i];
       if (!q) return `<td title="Spelade inte"></td>`;
       const m = q[L.toi] / 60, a = Math.min(1, Math.max(0.08, (m - 4) / 22));
@@ -1167,7 +1171,7 @@ function scatterSvg(rows) {
     const cx = X(r.toipg / 60), cy = Y(r.ixg60);
     SC[r.pid] = {...r, cx, cy, rad};
     const col = r.s.grp === 'F' ? css('--c-hv') : css('--c-opp');
-    const t = `<b>${r.s.nr ? '#' + r.s.nr + ' ' : ''}${esc(r.name)}</b> (${GRPNAME[r.s.grp]})<br>${mmss(r.toipg)} per match · ixG/60 ${nf(r.ixg60, 2)}`;
+    const t = `<b>${r.s.nr ? '#' + r.s.nr + ' ' : ''}${esc(kortNamn(r.name))}</b> (${GRPNAME[r.s.grp]})<br>${mmss(r.toipg)} per match · ixG/60 ${nf(r.ixg60, 2)}`;
     return `<g data-sp="${esc(r.pid)}" data-ht="${esc(t)}" style="cursor:pointer" opacity="${r.ok ? 1 : .4}"><circle cx="${cx}" cy="${cy}" r="${rad + 8}" fill="transparent"/><circle class="dot" cx="${cx}" cy="${cy}" r="${rad}" fill="${col}" stroke="${css('--raise')}" stroke-width="2"/>` +
       `<text x="${cx}" y="${cy + 4}" text-anchor="middle" style="fill:${css('--night')};font-weight:700;font-size:${narrow ? 10 : 11}px;pointer-events:none">${r.s.nr || ''}</text></g>`;
   }).join('');
@@ -1181,7 +1185,7 @@ function scSelect(pid) {
   const near = Object.values(SC).filter(o => o.pid !== pid && Math.hypot(o.cx - r.cx, o.cy - r.cy) < r.rad * 2.2);
   document.querySelectorAll('#scatter [data-sp] .dot').forEach(c => c.setAttribute('stroke', css('--raise')));
   const d = document.querySelector(`#scatter [data-sp="${CSS.escape(pid)}"] .dot`); if (d) d.setAttribute('stroke', css('--cream'));
-  $('scInfo').innerHTML = `<div class="scrow">${nrOf(r.s)}<b>${esc(r.name)}</b>${tagOf(r.s)}</div>
+  $('scInfo').innerHTML = `<div class="scrow">${nrOf(r.s)}<b>${esc(kortNamn(r.name))}</b>${tagOf(r.s)}</div>
     <div class="scstats"><span>Istid <b>${mmss(r.toipg)}</b>/match</span><span>Målchanser <b>${nf(r.ixg / r.h, 2)}</b> per 60</span>${r.ok ? '' : '<span><i>under 100 min</i></span>'}</div>
     <button class="scbtn" data-p="${esc(r.pid)}">Visa allt om ${esc(r.name.split(' ')[0])} →</button>${near.length ? `<div class="scnear">Prickar nära: ${near.map(n => `<button type="button" data-near="${esc(n.pid)}">${n.s.nr ? n.s.nr + ' ' : ''}${esc(n.name.split(' ').slice(-1)[0])}</button>`).join('')}</div>` : ''}`;
   $('scInfo').querySelector('[data-p]').onclick = () => openPlayer(r.pid);
@@ -1212,7 +1216,7 @@ function secTopp(rows, idx) {
     const sp = sparkV(last10.map(gi => by[gi] ? d.m(by[gi]) : null));
     const w = 100 * Math.abs(x.tv) / mx;
     return `<button type="button" class="tl${x.ok ? '' : ' low'}" data-p="${esc(x.pid)}"><span class="tlr">${x.ok ? i + 1 : ''}</span>
-      <span class="tln">${nrOf(x.s)}${esc(x.name)}</span><span class="tlv">${d.f(x.tv)}</span>
+      <span class="tln">${nrOf(x.s)}${esc(kortNamn(x.name))}</span><span class="tlv">${d.f(x.tv)}</span>
       <span class="tlb"><i class="${x.tv < 0 ? 'neg' : ''}" style="width:${Math.max(2, w).toFixed(1)}%"></i></span><span class="tls">${sp}</span></button>`;
   };
   return `<section class="part" id="topplistor"><h2><span class="secnum">1</span>Topplistor</h2>
@@ -1240,9 +1244,9 @@ function secTekningar(rows, idx, one) {
   const pl = rows.map(r => {
     const n = r.fow + r.fol; return n ? {...r, n, p: r.fow / n, rk: foRank(r.fow, n), pg: n / r.gp} : null;
   }).filter(Boolean).sort((a, b) => b.n - a.n);
-  const prow = x => `<div class="fo${x.n >= F0.min ? '' : ' low'}"><button type="button" class="foname" data-p="${esc(x.pid)}">${nrOf(x.s)}${esc(x.name)}</button>
+  const prow = x => `<div class="fo${x.n >= F0.min ? '' : ' low'}"><button type="button" class="foname" data-p="${esc(x.pid)}">${nrOf(x.s)}${esc(kortNamn(x.name))}</button>
     ${rankBar(`${nf(100 * x.p, 1)} % vunna`, x.n >= F0.min ? x.rk : null, `${x.n} tekningar · ${nf(x.pg, 1)} per match${x.n >= F0.min ? '' : ` · för få för en placering (minst ${F0.min})`}`)}</div>`;
-  const best = F0.best ? `Bäst i SHL (minst 150 tekningar): ${esc(F0.best.name)}, ${esc(F0.best.team)}, ${nf(F0.best.v, 1)} %.` : '';
+  const best = F0.best ? `Bäst i SHL (minst 150 tekningar): ${esc(kortNamn(F0.best.name))}, ${esc(F0.best.team)}, ${nf(F0.best.v, 1)} %.` : '';
   return `<section class="part" id="tekningar"><h2><span class="secnum">3</span>Tekningar</h2>
     <div class="howto"><h3>Så läser du tekningarna</h3>
       <p><b>Procent vunna</b> = andel tekningar där det egna laget fick pucken. 50 % är jämnt. <b>Tekningar per match</b> visar vem tränaren skickar in i tekningscirkeln.</p>
@@ -1302,7 +1306,7 @@ function secForm() {
     f.s.grp === 'F' && f.xSig ? chance(f) : '', luck(f)].filter(Boolean).join('<br>');
   const upL = fm.filter(f => f.toiSig > 0).sort((a, b) => b.dToi - a.dToi), dnL = fm.filter(f => f.toiSig < 0).sort((a, b) => a.dToi - b.dToi);
   const chL = fm.filter(f => !f.toiSig && f.s.grp === 'F' && f.xSig);
-  const row = (f, t) => `<div class="frow2"><span class="who">${nrOf(f.s)}<button data-p="${esc(f.s.pid)}">${esc(f.s.name)}</button></span>${spark(f.spark, N)}<span class="why">${t}</span></div>`;
+  const row = (f, t) => `<div class="frow2"><span class="who">${nrOf(f.s)}<button data-p="${esc(f.s.pid)}">${esc(kortNamn(f.s.name))}</button></span>${spark(f.spark, N)}<span class="why">${t}</span></div>`;
   const card = (title, list, empty, t) => `<div class="fcard"><h3>${title}</h3>${list.length ? list.map(f => row(f, t(f))).join('') : `<p class="none">${empty}</p>`}</div>`;
   const chTxt = f => chance(f) + (f.xSig > 0 && f.pR <= f.pE ? '<br>Men inte fler poäng än tidigare' : '') + (luck(f) ? '<br>' + luck(f) : '');
   const seg = [5, 10].map(n => `<button type="button" data-form="${n}" aria-pressed="${n === N}">Senaste ${n}</button>`).join('');
@@ -1313,7 +1317,7 @@ function secForm() {
     <div class="seg" role="group" aria-label="Formfönster">${seg}</div>
     <div class="formgrid">${card('Mer istid ↑', upL, 'Ingen spelare får tydligt mer istid just nu.', why)}${card('Mindre istid ↓', dnL, 'Ingen spelare får tydligt mindre istid just nu.', why)}</div>
     ${chL.length ? `<div class="formgrid" style="margin-top:14px">${card('Samma istid, ändrade chanser', chL, '', chTxt)}<div></div></div>` : ''}
-    ${few.length ? `<p class="limit">Inte med: ${few.map(f => `${esc(f.s.name)} (${f.nR} av ${N} senaste, ${f.nE} av ${G.length - N} tidigare)`).join(', ')}. De har inte spelat tillräckligt många av matcherna för att jämföra – varför syns inte i datan.</p>` : ''}
+    ${few.length ? `<p class="limit">Inte med: ${few.map(f => `${esc(kortNamn(f.s.name))} (${f.nR} av ${N} senaste, ${f.nE} av ${G.length - N} tidigare)`).join(', ')}. De har inte spelat tillräckligt många av matcherna för att jämföra – varför syns inte i datan.</p>` : ''}
     ${readit(txt)}</section>`;
 }
 
@@ -1327,7 +1331,7 @@ function secMalvakter(idx, set) {
     const d = Math.round(Math.abs(x.gsax) * 10) / 10;
     const txt = Math.abs(x.gsax) < 0.05 ? 'lika många mål som förväntat' : `${nf(d, 1)} ${x.gsax > 0 ? 'färre' : 'fler'} mål än förväntat`;
     return `<div class="pcard static${x.ok ? '' : ' low'}">
-      <span class="phd">${nrOf(x.s)}<span class="pnm">${esc(x.name)}</span><span class="ppos">målvakt</span></span>
+      <span class="phd">${nrOf(x.s)}<span class="pnm">${esc(kortNamn(x.name))}</span><span class="ppos">målvakt</span></span>
       <span class="prow"><span class="pl">Roll</span><span>${plural(x.gp, 'match', 'matcher')} · ${Math.round(x.toi / 60)} min</span></span>
       <span class="prow"><span class="pl">Räddningar</span><span><b>${x.sa ? nf(100 - 100 * x.ga / x.sa, 1) + ' %' : '–'}</b> <span class="dim">förväntat ${x.sa ? nf(100 - 100 * x.xga / x.sa, 1) + ' %' : '–'}</span></span></span>
       ${x.ok && x.sa && ready(EB.G.sv) ? rankBar('Räddningar mot förväntat', rankOf(EB.G.rank, ebPost(EB.G.sv, 100 * (x.xga - x.ga) / x.sa, 1e4 * x.v / (x.sa * x.sa))), `bland SHL:s ${EB.G.sv.n} målvakter med minst ${CONFIG.minShotsGk} skott emot`) : ''}
@@ -1338,7 +1342,7 @@ function secMalvakter(idx, set) {
   }).join('');
   const ok = rs.filter(r => r.ok);
   const gs = TOP.G.sv;
-  const txt = `"Förväntat" är vad en snittmålvakt i SHL hade räddat på exakt samma skott. SHL-snittet är ${nf(gs.avg, 1)} %${gs.best ? `, bäst är ${esc(gs.best.name)} (${esc(gs.best.team)}) med ${nf(gs.best.v, 1)} %` : ''}.`;
+  const txt = `"Förväntat" är vad en snittmålvakt i SHL hade räddat på exakt samma skott. SHL-snittet är ${nf(gs.avg, 1)} %${gs.best ? `, bäst är ${esc(kortNamn(gs.best.name))} (${esc(gs.best.team)}) med ${nf(gs.best.v, 1)} %` : ''}.`;
   return `<section class="part" id="malvakter"><h2><span class="secnum">6</span>Målvakter</h2>
     <p class="lead">Rutnätet visar var målen gått in, <b style="color:var(--cream)">sett från skytten</b>, enligt SHL:s bedömning. Randiga rutor (mitten och uppe i mitten) använder SHL inte. Vit ram = klart fler mål där än SHL-snittet. Gäller hela säsongen.</p>
     <div class="pgrid">${cards}</div>

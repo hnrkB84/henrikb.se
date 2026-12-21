@@ -376,6 +376,7 @@ main section{padding:0 0 34px;margin:0}
 </style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="cd0d06e6-f0ce-4983-b0c0-fe91c9c150b5"></script>
 <script src="../meny.js" defer></script>
+<script src="../namn.js"></script>
 <script src="../granser.js"></script>
 </head>
 <body>
@@ -459,7 +460,7 @@ function detail(g, small) {
     ${g.net ? netGrid(g.net, D.net_league, small ? {small: true} : {verb: 'Flest insläppta'}) : '<p class="note">Inga mål med känd plats.</p>'}`;
 }
 function card(g) {
-  return `<div class="tb${g.hv ? ' hv' : ''}"><h3>${esc(g.name)}</h3>
+  return `<div class="tb${g.hv ? ' hv' : ''}"><h3>${esc(kortNamn(g.name))}</h3>
     <div class="big">${nf(g.svp)} %</div><div class="sm" style="margin-bottom:6px">räddade</div>
     ${detail(g, true)}</div>`;
 }
@@ -481,7 +482,7 @@ function render() {
     <p class="note" style="margin:0 0 10px">Tryck på en målvakt för att se var han släppt in. <span style="color:var(--sun)">Gul kant</span> = HV71, <span style="color:var(--c-opp)">blå kant</span> = nästa motståndare.</p>
     <ul class="gl">${rows.map((g, i) => `<li class="${g.hv ? 'hv' : N && g.tid === N.tid ? 'opp' : ''}${OPEN.has(g.pid) ? ' open' : ''}" data-p="${esc(g.pid)}">
       <button type="button" class="row" aria-expanded="${OPEN.has(g.pid)}"><span class="rk">${i + 1}</span>
-        <span class="nm">${esc(g.name)}<small>${esc(g.team)} · ${g.gp} ${g.gp === 1 ? 'match' : 'matcher'}</small></span>
+        <span class="nm">${esc(kortNamn(g.name))}<small>${esc(g.team)} · ${g.gp} ${g.gp === 1 ? 'match' : 'matcher'}</small></span>
         <span class="v${SORT === 'svp' ? ' on' : ''}">${nf(g.svp)} %<small>räddade</small></span>
         <span class="v${SORT === 'gsax' ? ' on' : ''}">${sg(g.gsax)}<small>xG +/−</small></span><span class="chev" aria-hidden="true">▾</span></button>
       <div class="det">${OPEN.has(g.pid) ? detail(g) : ''}</div></li>`).join('')}</ul></section>

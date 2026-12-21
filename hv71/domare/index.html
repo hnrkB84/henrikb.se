@@ -56,6 +56,7 @@ footer{border-top:1px solid var(--line);padding:24px 0 60px;color:var(--sage);fo
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <script src="../meny.js" defer></script>
+<script src="../namn.js"></script>
 </head>
 <body>
 <div class="stripes" aria-hidden="true"></div>
@@ -353,7 +354,7 @@ function render() {
   }).filter(r => r && (F.ref === 'all' || F.ref === 'shl' || F.ref === 'other' ? (F.ref === 'all' || grp(r.i) === F.ref) : true));
   const base = team ? cnt / n : leagueUpm, T = team ? esc(tName(team)) : '';
   const rcols = [
-    {k: 'name', t: 'Domare', l: 1, f: r => `${esc(r.name)}${tag(r.i)}`, fs: r => esc(r.name) + (tagS(r.i) ? `<span class="meta">${esc(tagS(r.i))}</span>` : '')},
+    {k: 'name', t: 'Domare', l: 1, f: r => `${esc(kortNamn(r.name))}${tag(r.i)}`, fs: r => esc(kortNamn(r.name)) + (tagS(r.i) ? `<span class="meta">${esc(tagS(r.i))}</span>` : '')},
     {k: 'm', t: 'Matcher'},
     ...(team ? [
       {k: 'upm', t: `${T} utvisas per match`, sh: T, f: r => `<b>${nf(r.upm, 2)}</b>`},
@@ -402,7 +403,7 @@ function render() {
   const pl = Object.values(byP).map(o => { const t = Object.entries(o.offs).sort((a, b) => b[1] - a[1])[0];
     return {...o, name: pName(o.pl), top: D.off[t[0]] || t[0], topn: t[1]}; });
   const pcols = [
-    {k: 'name', t: 'Spelare', l: 1, f: o => `${esc(o.name)}<span class="sub2">${esc(tName(o.team))}</span>`},
+    {k: 'name', t: 'Spelare', l: 1, f: o => `${esc(kortNamn(o.name))}<span class="sub2">${esc(tName(o.team))}</span>`},
     {k: 'n', t: 'Utvisningar', w: '5.4em', f: o => `<b>${o.n}</b>`},
     {k: 'min', t: 'Utvisningsminuter', sh: 'Minuter', mob: false},
     {k: 'top', t: 'Hans vanligaste', sh: 'Vanligast', nosort: 1, w: '8.6em', fs: o => esc(kort(o.top)), f: o => `${esc(o.top)}${o.n > 1 ? `<span class="lvl">${o.topn} av ${o.n}</span>` : ''}`}];

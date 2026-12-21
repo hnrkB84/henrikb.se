@@ -352,6 +352,7 @@ main section{padding:0 0 34px;margin:0}
 </style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="cd0d06e6-f0ce-4983-b0c0-fe91c9c150b5"></script>
 <script src="../meny.js" defer></script>
+<script src="../namn.js"></script>
 <script src="../granser.js"></script>
 </head>
 <body>
@@ -516,7 +517,7 @@ function render(D) {
     const list = t.goalies || (t.goalie ? [{...t.goalie, last: true}] : []);
     if (!list.length) return `<div class="tb${t === H ? ' hv' : ''}"><h3>${esc(t.name)}</h3><div class="sm">Ingen målvakt hittad.</div></div>`;
     return `<div class="tb${t === H ? ' hv' : ''}"><h3>${esc(t.name)}</h3>
-      ${list.map(g => `<div class="gkr"><div class="gkn">${esc(g.name)}${g.last ? ' <span class="lastb">stod senast</span>' : ''}</div>
+      ${list.map(g => `<div class="gkr"><div class="gkn">${esc(kortNamn(g.name))}${g.last ? ' <span class="lastb">stod senast</span>' : ''}</div>
         <div class="gks"><span><b>${g.svp == null ? '–' : nf(g.svp) + '\u00a0%'}</b> räddade · ${g.gp} ${g.gp === 1 ? 'match' : 'matcher'}</span>${xgRows(g)}</div>
         ${g.net && g.net.n && g.net.n.some(v => v) ? netGrid(g.net, D.net_league, {small: true, title: 'Här har pucken gått in'}) : ''}</div>`).join('')}
       ${t.gk_total ? `<div class="gkr tot"><div class="gkn">Laget totalt</div><div class="gks"><span><b>${nf(t.gk_total.svp)}\u00a0%</b> räddade</span>${xgRows(t.gk_total)}</div></div>` : ''}</div>`;
@@ -528,7 +529,7 @@ function render(D) {
     <div class="box2">${gkBox(H)}${gkBox(O)}</div></section>`;
 
   // 6. Skyttarna
-  const shBox = t => `<div class="tb${t === H ? ' hv' : ''}"><h3>${esc(t.name)}</h3>${t.shooters.map(x => `<div class="pl"><b>${esc(x.name)}</b><span>${x.g} mål · ${nf(x.ixg)} förväntade</span>${x.net && x.g ? netGrid(x.net, D.net_league, {small: true}) : ''}</div>`).join('')}</div>`;
+  const shBox = t => `<div class="tb${t === H ? ' hv' : ''}"><h3>${esc(kortNamn(t.name))}</h3>${t.shooters.map(x => `<div class="pl"><b>${esc(kortNamn(x.name))}</b><span>${x.g} mål · ${nf(x.ixg)} förväntade</span>${x.net && x.g ? netGrid(x.net, D.net_league, {small: true}) : ''}</div>`).join('')}</div>`;
   const sh = `<section><h2>Farligaste skyttarna</h2>
     <p class="lead">De som skapat mest egna chanser. "Förväntade" = hur många mål chanserna borde ha gett. Ligger någon långt under kan det vara otur, men också svaga avslut. Rutnätet visar var skytten satt sina mål, sett från skytten.</p>
     <div class="box2">${shBox(H)}${shBox(O)}</div></section>`;
@@ -540,13 +541,13 @@ function render(D) {
     <p class="lead">Alla skott som inte blockerats, hela säsongen. <b style="color:var(--cream)">Borde gå in</b> är hur ofta skott från de platserna brukar bli mål enligt modellen. <b style="color:var(--cream)">Gick in</b> är hur ofta de faktiskt blev det. ${legend}</p>
     <div class="cmp" style="padding:4px 16px">${cmpRows(D.quality)}</div></section>` : '';
   const hotBox = (t, h) => `<div class="tb${t === H ? ' hv' : ''}"><h3>${esc(t.name)}</h3>${!h || !h.players.length ? '<div class="sm">Ingen har gjort poäng de senaste matcherna.</div>' :
-    h.players.map(x => `<div class="pl"><b>${esc(x.name)}${x.nr != null ? ` <span>#${x.nr}</span>` : ''}</b>
+    h.players.map(x => `<div class="pl"><b>${esc(kortNamn(x.name))}${x.nr != null ? ` <span>#${x.nr}</span>` : ''}</b>
       <span class="ln"><b style="color:var(--cream);display:inline">${x.p} poäng</b> på ${x.gp} ${x.gp === 1 ? 'match' : 'matcher'} (${x.g}+${x.a})</span>
       <span class="ln">Säsongen: ${nf(x.season_ppg, 2)} per match</span></div>`).join('')}</div>`;
   const hot = D.hot && (D.hot[0] || D.hot[1]) ? `<section><h2>Spelarna i form</h2>
     <p class="lead">Flest poäng de senaste ${(D.hot[0] || D.hot[1]).n} matcherna, enligt SHL:s egen statistik. (2+1) betyder två mål och en assist. Säsongen = poäng per match hela säsongen, så att du ser vem som går bättre än vanligt just nu. Fem matcher är kort tid, så siffrorna säger mer om formen just nu än om hur bra spelaren är.</p>
     <div class="box2">${hotBox(H, D.hot[0])}${hotBox(O, D.hot[1])}</div></section>` : '';
-  const toiList = (l, up) => l.length ? l.map(x => `<div class="pl"><b>${esc(x.name)}${x.nr != null ? ` <span>#${x.nr}, ${POS[x.pos] || ''}</span>` : ''}</b>
+  const toiList = (l, up) => l.length ? l.map(x => `<div class="pl"><b>${esc(kortNamn(x.name))}${x.nr != null ? ` <span>#${x.nr}, ${POS[x.pos] || ''}</span>` : ''}</b>
       <span class="ln">${mmss(x.before)} → <b style="display:inline;color:${up ? 'var(--sun)' : 'var(--cream)'}">${mmss(x.last)}</b> per match (${up ? '+' : '−'}${mmss(Math.abs(x.diff))})</span></div>`).join('')
     : '<div class="sm">Ingen med så stor skillnad.</div>';
   const toi = D.toi && (D.toi.up.length || D.toi.down.length) ? `<section><h2>Ändrad istid i HV71</h2>
