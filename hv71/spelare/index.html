@@ -530,8 +530,8 @@ const CONFIG = {
   minToi: 100,        // minuter: under det gråas en utespelare och bedöms inte
   minShotsGk: 150,    // skott på mål emot: under det gråas en målvakt
   prior: 100,         // krympning: så många minuter "genomsnittsspel" läggs till varje spelare
-  formMinRecent: 3,   // minst så många matcher i formfönstret
-  formMinEarlier: 5,  // och så många matcher före
+  formMissRecent: 1,  // högst så många missade matcher i formfönstret
+  formShareEarlier: 0.75,  // och spelat minst så stor andel av matcherna före
   boot: 1000          // bootstrap-dragningar för intervallen
 };
 /* ================================================== */
@@ -1263,7 +1263,7 @@ function foChart() {
 function formOf(s, N) {
   const all = G.map((g, i) => i), rec = new Set(all.slice(-N));
   const R = s.log.filter(r => rec.has(r[L.gi])), E = s.log.filter(r => !rec.has(r[L.gi]));
-  if (R.length < CONFIG.formMinRecent || E.length < CONFIG.formMinEarlier) return null;
+  if (R.length < N - CONFIG.formMissRecent || E.length < CONFIG.formShareEarlier * (G.length - N)) return {s, few: true, nR: R.length, nE: E.length};
   const mean = a => a.reduce((t, x) => t + x, 0) / a.length;
   const vr = (a, m) => a.reduce((t, x) => t + (x - m) ** 2, 0) / Math.max(1, a.length - 1);
   const tR = R.map(r => r[L.toi]), tE = E.map(r => r[L.toi]), mR = mean(tR), mE = mean(tE);
@@ -1285,7 +1285,7 @@ function formOf(s, N) {
   return {s, n: R.length, mR, mE, dToi, toiSig, xR, xE, xSig, xCi: [lo, hi], recGx, recIxg, recPts: pts(R), pR, pE,
           hot: tl.ge < 0.05, cold: tl.le < 0.05, spark: s.log.map(r => [r[L.gi], r[L.toi]])};
 }
-function formAll() { return SK.filter(s => F.pos === 'all' || s.grp === F.pos).map(s => formOf(s, F.form)).filter(Boolean); }
+function formAll() { return SK.filter(s => (F.pos === 'all' || s.grp === F.pos) && s.log.length).map(s => formOf(s, F.form)); }
 function spark(pts, N) {
   const W = 110, H = 28, n = G.length, v = pts.map(p => p[1] / 60);
   const lo = Math.max(0, Math.min(...v) - 1), hi = Math.max(...v) + 1;
@@ -1295,31 +1295,25 @@ function spark(pts, N) {
   return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><rect x="${x0}" y="0" width="${W - x0}" height="${H}" fill="rgba(252,210,19,.16)"/><line x1="${x0}" x2="${x0}" y1="0" y2="${H}" stroke="rgba(252,210,19,.6)"/><path d="${d}" fill="none" stroke="${css('--cream')}" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
 }
 function secForm() {
-  const N = F.form, fm = formAll();
-  const arrow = v => v > 0 ? '↑' : '↓';
-  const reason = f => {
-    const w = [];
-    if (f.toiSig) w.push(`${arrow(f.toiSig)} ${f.toiSig > 0 ? 'mer' : 'mindre'} istid: ${mmss(f.mR)} per match, tidigare ${mmss(f.mE)}`);
-    if (f.xSig) w.push(`${arrow(f.xSig)} ${f.xSig > 0 ? 'fler' : 'färre'} egna chanser: ${nf(f.xR, 2)} per 60 min, tidigare ${nf(f.xE, 2)}`);
-    let t = w.join('<br>');
-    if (f.xSig > 0 && f.pR <= f.pE) t += `<br><b>Het men osynlig:</b> fler chanser men inte fler poäng än tidigare`;
-    if (f.cold) t += `${t ? '<br>' : ''}Färre mål än chanserna säger, mer än slumpen brukar ge (${f.recGx} mål på ${nf(f.recIxg, 1)} förväntade) – kan vara otur eller avsluten`;
-    if (f.hot) t += `${t ? '<br>' : ''}Fler mål än chanserna motiverar (${f.recGx} på ${nf(f.recIxg, 1)} förväntade) – kan vara flyt eller avsluten`;
-    return t;
-  };
-  const score = f => f.toiSig + f.xSig;
-  const upL = fm.filter(f => score(f) > 0 || (score(f) === 0 && !f.toiSig && !f.xSig && f.cold));
-  const dnL = fm.filter(f => score(f) < 0 || (score(f) === 0 && !f.toiSig && !f.xSig && f.hot));
-  const mixL = fm.filter(f => score(f) === 0 && f.toiSig && f.xSig);
-  const card = (title, list, empty) => `<div class="fcard"><h3>${title}</h3>${list.length ? list.map(f => `<div class="frow2"><span class="who">${nrOf(f.s)}<button data-p="${esc(f.s.pid)}">${esc(f.s.name)}</button></span>${spark(f.spark, N)}<span class="why">${reason(f)}</span></div>`).join('') : `<p class="none">${empty}</p>`}</div>`;
-  const rest = fm.length - upL.length - dnL.length - mixL.length;
+  const N = F.form, all = formAll(), fm = all.filter(f => !f.few), few = all.filter(f => f.few);
+  const chance = f => `${f.xSig > 0 ? '↑ fler' : '↓ färre'} egna chanser: ${nf(f.xR, 2)} per 60 min, tidigare ${nf(f.xE, 2)}`;
+  const luck = f => f.cold ? `Färre mål än chanserna säger (${f.recGx} mål på ${nf(f.recIxg, 1)} förväntade)` : f.hot ? `Fler mål än chanserna säger (${f.recGx} mål på ${nf(f.recIxg, 1)} förväntade)` : '';
+  const why = f => [`${f.toiSig > 0 ? '↑ mer' : '↓ mindre'} istid: ${mmss(f.mR)} per match, tidigare ${mmss(f.mE)}`,
+    f.s.grp === 'F' && f.xSig ? chance(f) : '', luck(f)].filter(Boolean).join('<br>');
+  const upL = fm.filter(f => f.toiSig > 0).sort((a, b) => b.dToi - a.dToi), dnL = fm.filter(f => f.toiSig < 0).sort((a, b) => a.dToi - b.dToi);
+  const chL = fm.filter(f => !f.toiSig && f.s.grp === 'F' && f.xSig);
+  const row = (f, t) => `<div class="frow2"><span class="who">${nrOf(f.s)}<button data-p="${esc(f.s.pid)}">${esc(f.s.name)}</button></span>${spark(f.spark, N)}<span class="why">${t}</span></div>`;
+  const card = (title, list, empty, t) => `<div class="fcard"><h3>${title}</h3>${list.length ? list.map(f => row(f, t(f))).join('') : `<p class="none">${empty}</p>`}</div>`;
+  const chTxt = f => chance(f) + (f.xSig > 0 && f.pR <= f.pE ? '<br>Men inte fler poäng än tidigare' : '') + (luck(f) ? '<br>' + luck(f) : '');
   const seg = [5, 10].map(n => `<button type="button" data-form="${n}" aria-pressed="${n === N}">Senaste ${n}</button>`).join('');
-  const txt = `Här står bara förändringar som är för stora för att vara slump. ${rest > 0 ? `${rest} spelare har ingen tydlig förändring.` : ''} Linjen är istiden match för match, det gula fältet är de senaste matcherna.`;
-  return `<section class="part" id="form"><h2>Form: vem är på väg upp eller ner?</h2>
-    <p class="lead">Vem får mer eller mindre istid, och vem skapar mer eller mindre än tidigare? De senaste matcherna mot resten av säsongen.</p>
+  const rest = fm.length - upL.length - dnL.length - chL.length;
+  const txt = `Upp eller ner avgörs bara av istiden – den visar hur mycket Niklas Eriksson använder spelaren. Bara förändringar som är för stora för att vara slump och minst en minut per match räknas. ${rest > 0 ? `${rest} spelare har ingen tydlig förändring.` : ''} Linjen är istiden match för match, det gula fältet är de senaste matcherna.`;
+  return `<section class="part" id="form"><h2>Form</h2>
+    <p class="lead">Vem får mer eller mindre istid nu än tidigare under säsongen?</p>
     <div class="seg" role="group" aria-label="Formfönster">${seg}</div>
-    <div class="formgrid">${card('På gång ↑', upL, 'Ingen spelare ökar tydligt just nu.')}${card('På väg ner ↓', dnL, 'Ingen spelare minskar tydligt just nu.')}</div>
-    ${mixL.length ? `<div class="formgrid" style="margin-top:14px">${card('Blandade signaler ↕', mixL, '')}<div></div></div>` : ''}
+    <div class="formgrid">${card('Mer istid ↑', upL, 'Ingen spelare får tydligt mer istid just nu.', why)}${card('Mindre istid ↓', dnL, 'Ingen spelare får tydligt mindre istid just nu.', why)}</div>
+    ${chL.length ? `<div class="formgrid" style="margin-top:14px">${card('Samma istid, ändrade chanser', chL, '', chTxt)}<div></div></div>` : ''}
+    ${few.length ? `<p class="limit">Inte med: ${few.map(f => `${esc(f.s.name)} (${f.nR} av ${N} senaste, ${f.nE} av ${G.length - N} tidigare)`).join(', ')}. De har inte spelat tillräckligt många av matcherna för att jämföra – varför syns inte i datan.</p>` : ''}
     ${readit(txt)}</section>`;
 }
 
@@ -1471,7 +1465,7 @@ function openPlayer(pid, push = true) {
   const say = [];
   if (ro) say.push(`Istid de senaste ${ro.n} matcherna: <b>${mmss(ro.toi)}</b> per match.${special.length ? ` Per match spelar han ${special.join(' och ')}.` : ''}`);
   if (f && f.toiSig) say.push(`Istiden har ${f.toiSig > 0 ? 'ökat' : 'minskat'} tydligt: ${mmss(f.mR)} per match de senaste 5, mot ${mmss(f.mE)} innan.`);
-  if (f) say.push(`Senaste 5 matcherna: ${f.recPts} ${f.recPts === 1 ? 'poäng' : 'poäng'} och skott värda ${nf(f.recIxg, 1)} mål.`);
+  if (f && !f.few) say.push(`Senaste 5 matcherna: ${f.recPts} ${f.recPts === 1 ? 'poäng' : 'poäng'} och skott värda ${nf(f.recIxg, 1)} mål.`);
   const cc = P.league.cx && s.cx && s.cx.gp ? s.cx : null, cok = cc && cc.gp * cc.es / 60 >= P.league.cx.min;
   if (cc && cc.pdo != null && cc.gp >= 10 && Math.abs(cc.pdo - 100) >= GR.pdo_spelare)
     say.push(`Med honom på isen har HV71 haft ${cc.pdo < 100 ? 'låg' : 'hög'} utdelning i 5 mot 5: ${nf(cc.oig, 1)} % av skotten har gått in och målvakten har räddat ${nf(cc.sv, 1)} %. Det kan vara ${cc.pdo < 100 ? 'otur' : 'flyt'}, men också avslut eller målvaktsspel.`);

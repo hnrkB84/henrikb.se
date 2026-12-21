@@ -198,7 +198,7 @@ def toi_change(ctx, team, n_show=3):
                 p[key].append(r['toi'])
     ch = []
     for p in agg.values():
-        if len(p['b']) < 5 or len(p['l']) < FORM_N - 1:      # måste ha spelat både före och nu
+        if len(p['b']) < 0.75 * len(before) or len(p['l']) < FORM_N - 1:   # ordinarie: minst 3/4 av matcherna före och alla utom en nu (samma regel som spelarsidan)
             continue
         b, l_ = sum(p['b']) / len(p['b']), sum(p['l']) / len(p['l'])
         if abs(l_ - b) >= TOI_MIN_DIFF:
