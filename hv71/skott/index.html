@@ -66,6 +66,23 @@
 .netlead{font-size:14.5px;color:var(--cream);margin-top:8px;line-height:1.45}
 .netn{font-size:12.5px;color:var(--sage);margin-top:3px;line-height:1.4}
 .net.sm .netn{font-size:12px}
+/* Powerplay och boxplay */
+.pbtop{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.pbtop .seg{margin:0}
+.pbtop select{font:500 14.5px/1.2 var(--sans);color:var(--cream);background:var(--raise);border:1px solid var(--line);border-radius:8px;padding:7px 10px;color-scheme:dark;min-height:38px}
+.pbkey{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 10px}
+.pbkey button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;font-size:14px;color:var(--cream)}
+.pbkey button[aria-pressed="false"]{opacity:.45;text-decoration:line-through}
+.pbkey button:focus-visible{outline:2px solid var(--sun)}
+.pbkey svg{width:16px;height:16px;flex:none}
+.pbtiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 0}
+.pbtiles .tile{padding:12px 14px}
+.pbtiles .val{font-size:28px}
+.pbstack{display:flex;gap:2px;height:14px;margin-top:8px}
+.pbstack i{display:block;height:100%;border-radius:2px}
+.pbleg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--sage);margin:0 0 10px}
+.pbleg i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+@media (max-width:640px){.pbkey,.pbtiles{grid-template-columns:1fr 1fr}}
 </style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="cd0d06e6-f0ce-4983-b0c0-fe91c9c150b5"></script>
 <script src="../meny.js" defer></script>
@@ -270,13 +287,13 @@ function drawDots(list, col) {
     pickShot(best);
   });
 }
-function pickShot(e) {
+function pickShot(e, box = 'pick') {
   const gm = G[e[0]], t = e[1], p = perOf(t), rel = t - (p - 1) * 1200;
   const who = e[2] ? (e[8] >= 0 ? NAMES[e[8]] : 'HV71') : gm.opp;
   const res = e[4] & GOAL ? 'Mål' : e[4] & BLK ? 'Blockerat' : e[4] & ONG ? 'Räddat' : 'Utanför';
   const st = e[5] === 1 ? ' · powerplay' : e[5] === 2 ? ' · boxplay' : '';
   const sc = {1: 'HV71 ledde', 0: 'oavgjort', '-1': 'HV71 låg under'}[e[13]];
-  $('pick').innerHTML = `<div class="pkhead"><b>${res}</b> · ${esc(who)}${e[4] & REB ? ' · retur' : ''}</div>
+  $(box).innerHTML = `<div class="pkhead"><b>${res}</b> · ${esc(who)}${e[4] & REB ? ' · retur' : ''}</div>
     <div class="pkbody">${dShort(gm.date)} ${gm.home ? 'hemma mot' : 'borta mot'} ${esc(gm.opp)} · ${String(Math.floor(rel / 60)).padStart(2, '0')}:${String(rel % 60).padStart(2, '0')} i ${p === 4 ? 'övertid' : p + (p === 3 ? ':e' : ':a') + ' perioden'} · ${sc}${st}<br>
     ${nf(Math.hypot(e[6], e[7]), 0)} m från mål · ${e[4] & BLK ? 'blockerade skott får ingen xG' : `chans att bli mål: <b>${nf(e[3] * 100, 0)} %</b> (xG ${nf(e[3], 2)})`}</div>
     <a class="pkbtn" href="../live/?match=${encodeURIComponent(gm.uuid)}">Öppna matchen →</a>`;
@@ -380,6 +397,73 @@ function render() {
   $('read').innerHTML = readit(readText(list, stats, idx.length));
 }
 
+/* ===================== POWERPLAY OCH BOXPLAY =====================
+   Alla skottförsök i numerärt överläge: HV71:s i powerplay (pp) eller motståndarnas när HV71 är i boxplay (bp).
+   Straffar och skott mot tom kasse räknas inte. Filtren för skottkartan högst upp påverkar inte den här delen. */
+const P = {side: 'pp', period: 'all', on: [true, true, true, true]};
+const PB_NAME = ['Mål', 'Räddade', 'Utanför', 'Blockerade'];
+const pbKind = e => e[4] & GOAL ? 0 : e[4] & BLK ? 3 : e[4] & ONG ? 1 : 2;
+const pbCol = () => P.side === 'pp' ? css('--sun') : '#7FA9EE';
+function pbMark(k, x, y, r) {
+  const c = pbCol(), gray = css('--sage');
+  if (k === 0) return S('circle', {cx: x, cy: y, r: r * 1.15, fill: c, stroke: css('--night'), 'stroke-width': r * .2});
+  if (k === 1) return S('circle', {cx: x, cy: y, r: r * .85, fill: 'none', stroke: c, 'stroke-width': r * .3});
+  if (k === 2) return S('circle', {cx: x, cy: y, r: r * .85, fill: 'none', stroke: gray, 'stroke-width': r * .25, 'stroke-dasharray': `${r * .5} ${r * .4}`});
+  const d = r * .75;
+  return S('path', {d: `M${x - d},${y - d}L${x + d},${y + d}M${x + d},${y - d}L${x - d},${y + d}`, stroke: css('--cream'), 'stroke-width': r * .35, 'stroke-linecap': 'round'});
+}
+function renderPB() {
+  const pp = P.side === 'pp', who = pp ? 'HV71' : 'Motståndarna';
+  const idx = P.period === 'all' ? G.map((g, i) => i) : G.map((g, i) => i).slice(-Number(P.period)), set = new Set(idx);
+  const list = EV.filter(e => set.has(e[0]) && e[2] === (pp ? 1 : 0) && e[5] === 1 && !(e[4] & (EN | PS)) && e[6] != null);
+  const n = [0, 0, 0, 0]; list.forEach(e => n[pbKind(e)]++);
+  const tot = list.length, opps = idx.reduce((t, i) => t + (pp ? G[i].ppo : G[i].ppoa), 0);
+  const L = ZL.pp, LT = L ? L.n.reduce((a, b) => a + b, 0) : 0;
+  const pc = (a, b) => b ? `${nf(100 * a / b, 0)} %` : '–';
+  const seg = [['pp', 'Powerplay'], ['bp', 'Boxplay']].map(([v, t]) => `<button type="button" data-pb="${v}" aria-pressed="${P.side === v}">${t}</button>`).join('');
+  const per = [['all', 'Hela säsongen'], ['10', 'Senaste 10'], ['5', 'Senaste 5']].map(([v, t]) => `<option value="${v}"${P.period === v ? ' selected' : ''}>${t}</option>`).join('');
+  const tile = (lbl, a, extra, lg) => `<div class="tile"><div class="lbl">${lbl}</div><div class="val">${a}<small>${pc(a, tot)}</small></div><div class="sub">${extra}${L ? `SHL-snitt ${pc(lg, LT)}` : ''}</div></div>`;
+  const far = list.filter(e => e[6] > RK.Lmax).length;
+  // Zon för zon
+  const cOn = pbCol(), cMiss = css('--sage'), cBlk = '#5B6F95';
+  const zs = ZONES.map((z, k) => { const c = [0, 0, 0, 0]; list.forEach(e => { if (e[11] === k) c[pbKind(e)]++; }); return {name: z.name, on: c[0] + c[1], g: c[0], miss: c[2], blk: c[3], n: c[0] + c[1] + c[2] + c[3]}; });
+  const mx = Math.max(1, ...zs.map(z => z.n));
+  const rows = zs.filter(z => z.n).map(z => `<div class="zrow"><div class="zn">${esc(z.name)} <span class="dim">· ${z.n} försök</span></div>
+    <div class="pbstack" style="width:${(100 * z.n / mx).toFixed(1)}%" aria-hidden="true">${[[z.on, cOn], [z.miss, cMiss], [z.blk, cBlk]].filter(q => q[0]).map(q => `<i style="flex:${q[0]} 0 0;background:${q[1]}"></i>`).join('')}</div>
+    <div class="zs"><b>${z.on}</b> på mål (${z.g} mål) · <b>${z.miss}</b> utanför · <b>${z.blk}</b> blockerade</div></div>`).join('');
+  $('pb').innerHTML = `<div class="pbtop"><div class="seg" role="group" aria-label="Spelläge">${seg}</div><select id="pbper" aria-label="Matcher">${per}</select></div>
+    <p class="scope">Visar: <b>${pp ? 'HV71:s skottförsök i powerplay' : 'motståndarnas skottförsök när HV71 är i boxplay'}</b> · ${idx.length} matcher · <b>${tot}</b> försök</p>
+    <div class="pbtiles">${tile('På mål', n[0] + n[1], `varav ${n[0]} mål<br>`, L ? L.n[0] + L.n[1] : 0)}${tile('Utanför', n[2], '', L ? L.n[2] : 0)}${tile('Blockerade', n[3], '', L ? L.n[3] : 0)}
+      <div class="tile"><div class="lbl">Försök per ${pp ? 'powerplay' : 'boxplay'}</div><div class="val">${opps ? nf(tot / opps, 1) : '–'}</div><div class="sub">${opps} ${pp ? 'powerplay' : 'boxplay'}${L ? `<br>SHL-snitt ${nf(LT / L.opps, 1)}` : ''}</div></div></div>
+    <h3>Alla skottförsök på kartan</h3>
+    <div class="chart"><div class="pbkey" role="group" aria-label="Visa eller dölj">${PB_NAME.map((t, k) => `<button type="button" data-pk="${k}" aria-pressed="${P.on[k]}"><svg viewBox="0 0 16 16" aria-hidden="true">${pbMark(k, 8, 8, 6)}</svg>${t} ${n[k]}</button>`).join('')}</div>
+      <div class="bigrink" id="pbmap"></div><div class="pick" id="pbpick" aria-live="polite"><span class="hint">Tryck på ett skott för att se det. Knapparna ovanför visar eller döljer en sort.</span></div></div>
+    ${far ? `<p class="note">${far} försök längre ut än ${RK.Lmax} m syns inte på kartan men är med i siffrorna.</p>` : ''}
+    <h3>Varifrån ${pp ? 'HV71' : 'motståndarna'} skjuter</h3>
+    <div class="pbleg"><span><i style="background:${cOn}"></i>På mål</span><span><i style="background:${cMiss}"></i>Utanför</span><span><i style="background:${cBlk}"></i>Blockerade</span></div>
+    <div class="zlist" style="margin-top:0">${rows || '<p class="empty">Inga skottförsök i urvalet.</p>'}</div>
+    <p class="note">Ett blockerat skott ligger där det sköts, inte där det blockerades. Längre stapel = fler försök. ${pp ? 'Motståndarnas' : 'HV71:s'} skott i undertal är inte med.</p>`;
+  drawPB(list);
+  document.querySelectorAll('[data-pb]').forEach(b => b.onclick = () => { P.side = b.dataset.pb; renderPB(); });
+  document.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { P.on[b.dataset.pk] = !P.on[b.dataset.pk]; renderPB(); });
+  $('pbper').onchange = ev => { P.period = ev.target.value; renderPB(); };
+}
+function drawPB(list) {
+  const vis = list.filter(e => P.on[pbKind(e)] && e[6] <= RK.Lmax && e[6] >= -4).sort((a, b) => pbKind(b) - pbKind(a));   // målen överst
+  const ring = S('circle', {class: 'sel', cx: -50, cy: -50, r: 18, fill: 'none', stroke: css('--cream'), 'stroke-width': 4, opacity: 0});
+  $('pbmap').innerHTML = S('svg', {viewBox: `-4 0 ${RK.W * 20 + 8} ${(RK.Lmax + RK.pad) * 20}`, role: 'img', 'aria-label': 'Skottkarta powerplay och boxplay'},
+    rinkBase() + vis.map(e => pbMark(pbKind(e), +sx(e[7]).toFixed(1), +sy(e[6]).toFixed(1), 10)).join('') + ring);
+  const svg = $('pbmap').querySelector('svg');
+  svg.addEventListener('click', ev => {
+    const p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; const q = p.matrixTransform(svg.getScreenCTM().inverse());
+    let best = null, bd = 40;
+    vis.forEach(e => { const d = Math.hypot(sx(e[7]) - q.x, sy(e[6]) - q.y); if (d < bd) { bd = d; best = e; } });
+    if (!best) return;
+    const r = svg.querySelector('.sel'); r.setAttribute('cx', sx(best[7])); r.setAttribute('cy', sy(best[6])); r.setAttribute('opacity', 1);
+    pickShot(best, 'pbpick');
+  });
+}
+
 fetch(CONFIG.dataUrl + '?v=' + Date.now(), {cache: 'no-store'}).then(r => r.json()).then(d => {
   D = d; G = d.hv.games; EV = d.hv.events || []; NAMES = d.hv.names || []; ZL = d.shotzones; ZONES = ZL ? ZL.zones : [];
   if (!ZL || !EV.length || EV[0].length < 12) { $('main').innerHTML = '<p class="empty">Skottdatan uppdateras. Titta in igen om en stund.</p>'; return; }
@@ -396,6 +480,7 @@ fetch(CONFIG.dataUrl + '?v=' + Date.now(), {cache: 'no-store'}).then(r => r.json
       <div id="read"></div>
       <div id="zones"></div>
     </section>
+    <section id="ppbp"><h2>Powerplay och boxplay</h2><div id="pb"></div></section>
     <section id="kassen"><h2>Var i kassen</h2><div id="netbox"></div></section>
     <details class="glossary" style="margin-top:34px"><summary>Vad betyder orden?</summary><dl class="colkey">
       <div><dt>Skott</dt><dd>Skott som inte blockerades: på mål (räddade eller mål) och utanför. Skott mot tom kasse och straffar räknas inte. Blockerade skott kan väljas för sig.</dd></div>
@@ -408,7 +493,7 @@ fetch(CONFIG.dataUrl + '?v=' + Date.now(), {cache: 'no-store'}).then(r => r.json
       <div><dt>SHL-snittet</dt><dd>Hur många skott ett genomsnittligt SHL-lag har per match från zonen, i samma spelläge. Räknat på alla ligans matcher den här säsongen.</dd></div>
       <div><dt>Positionen</dt><dd>Var på isen SHL har registrerat skottet. Sett mot målet som skjuts på, så HV71:s skott och skotten mot HV71 ritas på samma halva.</dd></div>
     </dl></details>`;
-  render();
+  render(); renderPB();
 }).catch(e => { $('main').innerHTML = `<p class="empty">Skottdatan kunde inte hämtas (${esc(e.message)}).</p>`; });
 </script>
 </body>

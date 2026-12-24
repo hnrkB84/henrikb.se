@@ -725,6 +725,18 @@ ZONES = [
 ]
 
 
+def pp_attempts(att_lists, opps):
+    """Ligans skottförsök i powerplay: [mål, räddade, utanför, blockerade] och antal powerplaylägen (skottsidan).
+    Samma urval som sidan: inte straff, inte tom kasse, bara skott med position."""
+    n = [0, 0, 0, 0]
+    for al in att_lists:
+        for a in al:
+            if a['st'] != 'PP' or not a['has_loc'] or a['en'] or a['ps'] or a['p'] > 4:
+                continue
+            n[0 if a['goal'] else 3 if a['blocked'] else 1 if a['on_goal'] else 2] += 1
+    return {'n': n, 'opps': opps}
+
+
 def zone_of(x, y):
     ay = abs(y)
     if x < 0:
@@ -1200,7 +1212,8 @@ def main():
             c[1] += a['goal']
             c[2] += a.get('xg', 0.0)
     shotzones = {'zones': ZONES, 'team_games': 2 * len(att_by_game),
-                 'league': [[[c[0], c[1], round(c[2], 2)] for c in z] for z in zl]}
+                 'league': [[[c[0], c[1], round(c[2], 2)] for c in z] for z in zl],
+                 'pp': pp_attempts(att_by_game.values(), sum(sum(g['pp_opps'].values()) for g in games if g['uuid'] in att_by_game))}
 
     # --- Modellutvärdering på den här säsongen (osedd data)
     model_eval = evaluate(eval_pred, eval_y, base_rate)
