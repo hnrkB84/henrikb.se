@@ -454,17 +454,20 @@ def build_attempts(g):
     cuts = [c for c in cuts if 0 <= c <= end_T]
     pp_opps = {'h': 0, 'a': 0}
     pp_starts = []
+    pp_time = {'h': 0, 'a': 0}        # sekunder i numerärt överläge
     prev_adv = {'h': False, 'a': False}
     for c0, c1 in zip(cuts, cuts[1:]):
         mid = (c0 + c1) / 2
         nh, na = len(active('h', mid)), len(active('a', mid))
         for side, adv in (('h', na > nh), ('a', nh > na)):
+            pp_time[side] += (c1 - c0) if adv else 0
             if adv and not prev_adv[side]:
                 pp_opps[side] += 1
                 pp_starts.append([c0, side])
             prev_adv[side] = adv
     g['pp_opps'] = pp_opps
     g['pp_starts'] = pp_starts
+    g['pp_time'] = pp_time
     return out
 
 
@@ -725,16 +728,43 @@ ZONES = [
 ]
 
 
-def pp_attempts(att_lists, opps):
-    """Ligans skottförsök i powerplay: [mål, räddade, utanför, blockerade] och antal powerplaylägen (skottsidan).
-    Samma urval som sidan: inte straff, inte tom kasse, bara skott med position."""
-    n = [0, 0, 0, 0]
-    for al in att_lists:
-        for a in al:
-            if a['st'] != 'PP' or not a['has_loc'] or a['en'] or a['ps'] or a['p'] > 4:
-                continue
-            n[0 if a['goal'] else 3 if a['blocked'] else 1 if a['on_goal'] else 2] += 1
-    return {'n': n, 'opps': opps}
+def pp_attempts(games, att_by_game):
+    """Powerplay ('for') och boxplay ('ag') för alla lag, till delen Powerplay och boxplay på skottsidan.
+    Räknas om vid varje körning. Per lag: opp = antal powerplaylägen, t = sekunder, g = alla mål utom straffar
+    (även i tom kasse), resten utan tom kasse: n = skottförsök, on = på mål, gn = mål, blk = blockerade,
+    xg = förväntade mål, near = oblockerade skott närmare än 6 m."""
+    keys = ('gp', 'opp', 't', 'g', 'n', 'on', 'gn', 'blk', 'xg', 'near')
+    out = {}
+    for g in games:
+        al = att_by_game.get(g['uuid'])
+        if al is None:
+            continue
+        ref = {'h': g['home'], 'a': g['away']}
+        for side, o in (('h', 'a'), ('a', 'h')):
+            m = dict.fromkeys(keys, 0)
+            m.update(gp=1, opp=g['pp_opps'][side], t=g['pp_time'][side])
+            for a in al:
+                if a['side'] != side or a['st'] != 'PP' or a['ps'] or a['p'] > 4:
+                    continue
+                m['g'] += a['goal']
+                if a['en'] or not a['has_loc']:
+                    continue
+                m['n'] += 1
+                m['on'] += a['on_goal']
+                m['gn'] += a['goal']
+                m['blk'] += a['blocked']
+                if not a['blocked']:
+                    m['xg'] += a.get('xg', 0.0)
+                    m['near'] += a['dist'] < 6
+            for tm, lab in ((ref[side], 'for'), (ref[o], 'ag')):
+                t = out.setdefault(tm['uuid'], {'name': tm['name'], 'code': tm['code'],
+                                                'for': dict.fromkeys(keys, 0), 'ag': dict.fromkeys(keys, 0)})
+                for k in keys:
+                    t[lab][k] += m[k]
+    for t in out.values():
+        for lab in ('for', 'ag'):
+            t[lab]['xg'] = round(t[lab]['xg'], 3)
+    return list(out.values())
 
 
 def zone_of(x, y):
@@ -1152,6 +1182,7 @@ def main():
                 'p_win': round(fw + ft / 2, 3), 'p_reg_win': round(fw, 3),
                 'p_tie': round(ft, 3), 'xpts': round(3 * fw + 1.5 * ft, 3),
                 'ppo': g['pp_opps'][side], 'ppoa': g['pp_opps'][o],
+                'ppt': g['pp_time'][side], 'ppta': g['pp_time'][o],
                 'pps': [[T, 1 if sd == side else 0] for T, sd in g.get('pp_starts', [])],
             })
             gi = len(hv_games) - 1
@@ -1213,7 +1244,7 @@ def main():
             c[2] += a.get('xg', 0.0)
     shotzones = {'zones': ZONES, 'team_games': 2 * len(att_by_game),
                  'league': [[[c[0], c[1], round(c[2], 2)] for c in z] for z in zl],
-                 'pp': pp_attempts(att_by_game.values(), sum(sum(g['pp_opps'].values()) for g in games if g['uuid'] in att_by_game))}
+                 'pp': pp_attempts(games, att_by_game)}
 
     # --- Modellutvärdering på den här säsongen (osedd data)
     model_eval = evaluate(eval_pred, eval_y, base_rate)
