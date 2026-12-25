@@ -26,7 +26,7 @@ MONTHS = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'august
           'september', 'oktober', 'november', 'december']
 SITE = 'https://henrikb.se/hv71/'
 PUBLISH_HOUR = 7    # nya inför-genomgångar släpps tidigast kl. 07 dagen efter HV71:s match
-FORMAT = 5          # ändras när inläggets upplägg ändras, så att befintliga inför-inlägg skrivs om
+FORMAT = 6          # ändras när inläggets upplägg ändras, så att befintliga inför-inlägg skrivs om
 FORM_N = 5          # "spelarna i form" och "ändrad istid": de senaste så här många matcherna
 TOI_MIN_DIFF = GR['istid_andring']   # ändrad istid: minst så här många sekunder per match (hv71/granser.js), plus slumptest som spelarsidan
 Z90 = 1.645
@@ -302,7 +302,9 @@ def compute(out, ctx, up, log=print):
     for r in table:
         r['_ppg'] = r['pts'] / r['gp'] if r['gp'] else None
         r['_gk'] = gk_all[r['uuid']]
-    mean = lambda k: sum(r[k] for r in table if r.get(k) is not None) / max(1, sum(1 for r in table if r.get(k) is not None))  # noqa: E731
+    # Powerplay/boxplay: ligans alla mål delat med alla lägen (samma snitt som på skottsidan), övrigt snittet av lagen
+    spc = {k: v for k, v in (out.get('special') or {}).items() if k in ('ppp', 'pkp') and v is not None}
+    mean = lambda k: spc[k] if k in spc else sum(r[k] for r in table if r.get(k) is not None) / max(1, sum(1 for r in table if r.get(k) is not None))  # noqa: E731
 
     def team(r, t):
         f = form(tg[t])

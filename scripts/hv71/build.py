@@ -728,7 +728,69 @@ ZONES = [
 ]
 
 
-def pp_attempts(games, att_by_game):
+def shl_special(teams_ref, T):
+    """SHL:s egna säsongssiffror för powerplay och boxplay (samma som shl.se/statistik):
+    antal lägen, mål och speltid per lag. None om något saknas eller inte gäller samma matcher som våra."""
+    try:
+        ssgt = (get('/sports-v2/season-series-game-types-filter') or {}).get('ssgtUuid')
+        rows = {}
+        for lab, cat, ks in (('for', 'teams_powerplay', ('PPOpp', 'PPG', 'PPTime')),
+                             ('ag', 'teams_penaltyKilling', ('PKOpp', 'PPGA', 'PKTime'))):
+            d = get('/statistics-v2/stats-info/' + cat, {'ssgtUuid': ssgt, 'count': 100})
+            for x in (d or [{}])[0].get('stats') or []:
+                info = x.get('info') or {}
+                sec = 0
+                for q in str(x[ks[2]]).split(':'):
+                    sec = sec * 60 + int(q)
+                rows.setdefault(info.get('teamCode') or info.get('code'), {'gp': int(x['GP'])})[lab] = \
+                    {'opp': int(x[ks[0]]), 'g': int(x[ks[1]]), 't': sec}
+        out = {}
+        for u, v in T.items():
+            q = rows.get(teams_ref[u]['code'])
+            if not q or 'for' not in q or 'ag' not in q or q['gp'] != int(v['gp']) or not q['for']['opp'] or not q['ag']['opp']:
+                raise ValueError(f"{teams_ref[u]['code']}: saknas eller gäller andra matcher")
+            out[u] = q
+        return out
+    except Exception as e:  # noqa: BLE001
+        log('SHL:s powerplaystatistik kunde inte användas, räknar ur utvisningarna i stället:', type(e).__name__, e)
+        return None
+
+
+def shl_match_pp(g, side, season_code):
+    """SHL:s egna antal powerplay och boxplay i en match: [[period, pp, bp], ...], period 0 = hela matchen.
+    Sparas i cachen; nyss spelade matcher hämtas om. None om det saknas."""
+    path = os.path.join(ROOT, CONFIG['cache_dir'], season_code, 'pp_match.json')
+    try:
+        with open(path, encoding='utf-8') as f:
+            saved = json.load(f)
+    except Exception:  # noqa: BLE001
+        saved = {}
+    age = 1e9
+    try:
+        age = (dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(g['start'].replace('Z', '+00:00'))).total_seconds()
+    except Exception:  # noqa: BLE001
+        pass
+    if g['uuid'] in saved and age > CONFIG['refetch_hours'] * 3600:
+        return saved[g['uuid']]
+    try:
+        d = get('/gameday/team-stats/' + g['uuid'], tries=2)
+        rows = []
+        for st in d['home' if side == 'h' else 'away']['statistics']:
+            v = {k['key']: k['value'] for k in st['parsedTotalStatistics']}
+            if int(st['period']) <= 4 and 'NumPP' in v and 'NumSH' in v:
+                rows.append([int(st['period']), int(v['NumPP']), int(v['NumSH'])])
+        rows.sort()
+        if not rows or rows[0][0] != 0:
+            raise ValueError('hela matchen saknas')
+    except Exception as e:  # noqa: BLE001
+        log('  SHL:s powerplay saknas för', g['uuid'], type(e).__name__, e)
+        return saved.get(g['uuid'])
+    saved[g['uuid']] = rows
+    save_json(path, saved, compact=True)
+    return rows
+
+
+def pp_attempts(games, att_by_game, shl=None):
     """Powerplay ('for') och boxplay ('ag') för alla lag, till delen Powerplay och boxplay på skottsidan.
     Räknas om vid varje körning. Per lag: opp = antal powerplaylägen, t = sekunder, g = alla mål utom straffar
     (även i tom kasse), resten utan tom kasse: n = skottförsök, on = på mål, gn = mål, blk = blockerade,
@@ -761,9 +823,12 @@ def pp_attempts(games, att_by_game):
                                                 'for': dict.fromkeys(keys, 0), 'ag': dict.fromkeys(keys, 0)})
                 for k in keys:
                     t[lab][k] += m[k]
-    for t in out.values():
+    for u, t in out.items():
         for lab in ('for', 'ag'):
             t[lab]['xg'] = round(t[lab]['xg'], 3)
+            t[lab]['en'] = t[lab]['g'] - t[lab]['gn']      # mål i tom kasse
+            if shl:                                        # SHL:s egna lägen, mål och speltid
+                t[lab].update(shl[u][lab])
     return list(out.values())
 
 
@@ -1087,7 +1152,7 @@ def main():
                                 ('gf5', 'ga5', 'g5'), ('xgf5', 'xga5', 'xg5')):
                 t[k1] += m[src]
                 t[k2] += th[src]
-            # powerplay ur matchhändelserna (SHL:s egen summering är bara pålitlig för hemmalaget)
+            # powerplay ur matchhändelserna – byts mot SHL:s egna säsongssiffror längre ner (shl_special)
             t['ppg'] += m['ppg']
             t['ppo'] += g['pp_opps'][side]
             t['ppga'] += th['ppg']
@@ -1186,6 +1251,9 @@ def main():
                 'pps': [[T, 1 if sd == side else 0] for T, sd in g.get('pp_starts', [])],
             })
             gi = len(hv_games) - 1
+            shl_m = shl_match_pp(g, side, cur['code'])      # SHL:s egna antal, annars vårt ur utvisningarna
+            if shl_m:
+                hv_games[gi].update(ppo=shl_m[0][1], ppoa=shl_m[0][2], ppshl=shl_m[1:])
             hv_ctx_games.append({'g': g, 'att': att, 'side': side})
             for a in att:
                 events.append(event_row(gi, a, side, nidx))
@@ -1242,9 +1310,17 @@ def main():
             c[0] += 1
             c[1] += a['goal']
             c[2] += a.get('xg', 0.0)
+    # Powerplay och boxplay för säsongen: SHL:s egna tal, så att det är samma som på shl.se (Henrik 25 dec 2026)
+    shl_pp = shl_special(teams_ref, T)
+    if shl_pp:
+        for u, q in shl_pp.items():
+            T[u].update(ppg=q['for']['g'], ppo=q['for']['opp'], ppga=q['ag']['g'], ppoa=q['ag']['opp'])
+    pp_sum = {k: sum(T[t][k] for t in teams) for k in ('ppg', 'ppo', 'ppga', 'ppoa')}
+    special = {'shl': bool(shl_pp), 'ppp': pct(pp_sum['ppg'], pp_sum['ppo']),
+               'pkp': r(100 - 100 * pp_sum['ppga'] / pp_sum['ppoa'], 1) if pp_sum['ppoa'] else None}
     shotzones = {'zones': ZONES, 'team_games': 2 * len(att_by_game),
                  'league': [[[c[0], c[1], round(c[2], 2)] for c in z] for z in zl],
-                 'pp': pp_attempts(games, att_by_game)}
+                 'pp': pp_attempts(games, att_by_game, shl_pp)}
 
     # --- Modellutvärdering på den här säsongen (osedd data)
     model_eval = evaluate(eval_pred, eval_y, base_rate)
@@ -1398,7 +1474,7 @@ def main():
         },
         'ratings': {'home_adv': r(math.exp(b[1]), 3), 'mu': r(math.exp(b[0]), 3), 'prior_sd': CONFIG['prior_sd'],
                     'goal_weight': CONFIG['goal_weight']},
-        'table': table, 'shotzones': shotzones,
+        'table': table, 'shotzones': shotzones, 'special': special,
         'net': {'league': net['league'], 'hv': net['team'][hv]},
         'hv': {
             'summary': summary, 'games': hv_games, 'rolling': rolling, 'upcoming': upcoming,

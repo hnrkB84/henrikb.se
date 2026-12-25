@@ -438,10 +438,10 @@ function pbLeague(pp) {
 function pbSummary(pp, L) {
   const M = [[pp ? 'Powerplay som gav mål' : 'Boxplay med insläppt mål', 'goal', 1, ' %'], [pp ? 'Skottförsök per 2 min' : 'Skottförsök emot per 2 min', 'att', 1, ''],
     ['Chans att ett skott blir mål', 'chance', 1, ' %'], ['Skott närmare än 6 m', 'near', 0, ' %']];
-  const h = L.hv, en = h.g - h.gn;
+  const h = L.hv, en = h.en != null ? h.en : h.g - h.gn;
   return `<h3>Hela säsongen mot SHL</h3><div class="pbbox"><table class="pbt"><thead><tr><th></th><th>HV71</th><th>SHL-snitt</th><th>Plats</th></tr></thead><tbody>
     ${M.map(([t, k, d, u]) => `<tr><td>${t}</td><td class="hvv">${nf(PB_M[k](h), d)}${u}</td><td>${nf(PB_M[k](L.sum), d)}${u}</td><td>${plats(L.T.map(q => PB_M[k](q[L.lab])), PB_M[k](h), pp)}<small> av ${L.T.length}</small></td></tr>`).join('')}</tbody></table></div>
-    <p class="note">Plats 1 = ${pp ? 'högst siffra' : 'lägst siffra'}. ${h.g} ${pp ? 'mål' : 'insläppta mål'} på ${h.opp} ${pp ? 'powerplay' : 'boxplay'}${en ? `, varav ${en} i tom kasse` : ''}. Chansen att ett skott blir mål är modellens snitt på skotten som inte blockerades.</p>`;
+    <p class="note">Plats 1 = ${pp ? 'högst siffra' : 'lägst siffra'}. ${h.g} ${pp ? 'mål' : 'insläppta mål'} på ${h.opp} ${pp ? 'powerplay' : 'boxplay'}${en ? `, varav ${en} i tom kasse` : ''}. Chansen att ett skott blir mål är modellens snitt på skotten som inte blockerades.${D.special && D.special.shl ? ' Antal, mål och speltid är SHL:s egna siffror.' : ''}</p>`;
 }
 function pbTeams(pp, L) {
   const pts = L.T.map(t => ({c: t.code, x: PB_M.att(t[L.lab]), y: PB_M.chance(t[L.lab])}));
@@ -520,8 +520,8 @@ function renderPB() {
   const idx = P.period === 'all' ? G.map((g, i) => i) : G.map((g, i) => i).slice(-Number(P.period)), set = new Set(idx);
   const list = EV.filter(e => set.has(e[0]) && e[2] === (pp ? 1 : 0) && e[5] === 1 && !(e[4] & (EN | PS)) && e[6] != null);
   const n = [0, 0, 0, 0]; list.forEach(e => n[pbKind(e)]++);
-  const tot = list.length, sec = idx.reduce((t, i) => t + ((pp ? G[i].ppt : G[i].ppta) || 0), 0);
-  const L = pbLeague(pp), Q = L && L.sum, LT = Q ? Q.n : 0;
+  const tot = list.length, L = pbLeague(pp), sec = P.period === 'all' && L ? L.hv.t : idx.reduce((t, i) => t + ((pp ? G[i].ppt : G[i].ppta) || 0), 0);
+  const Q = L && L.sum, LT = Q ? Q.n : 0;
   const pc = (a, b) => b ? `${nf(100 * a / b, 0)} %` : '–';
   const seg = [['pp', 'Powerplay'], ['bp', 'Boxplay']].map(([v, t]) => `<button type="button" data-pb="${v}" aria-pressed="${P.side === v}">${t}</button>`).join('');
   const per = [['all', 'Hela säsongen'], ['10', 'Senaste 10'], ['5', 'Senaste 5']].map(([v, t]) => `<option value="${v}"${P.period === v ? ' selected' : ''}>${t}</option>`).join('');

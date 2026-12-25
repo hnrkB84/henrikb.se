@@ -167,7 +167,7 @@ function fromStats(d, gi, status) {
   const ev = (d.hv.events || []).filter(e => e[0] === gi).map(e => e.slice(1));
   const pens = (d.hv.pens || []).filter(e => e[0] === gi).map(e => e.slice(1));
   return {uuid: g.uuid, home: g.home, opp: g.opp, date: g.date, status, score: [g.gf, g.ga], res: g.res,
-          events: ev, pens, pps: g.pps || null, names: d.hv.names || [], done: ev.some(e => e[T] > 3600) || /ÖT|SL/.test(g.res) ? 4 : 3,
+          events: ev, pens, pps: g.pps || null, ppshl: g.ppshl ? [[0, g.ppo, g.ppoa], ...g.ppshl] : null, names: d.hv.names || [], done: ev.some(e => e[T] > 3600) || /ÖT|SL/.test(g.res) ? 4 : 3,
           pre: null, now: null, fo: null, hasPens: !!d.hv.pens};
 }
 function fromLive(L) {
@@ -272,7 +272,9 @@ function render() {
   const xg = [mine.reduce((t, e) => t + e[XG], 0), them.reduce((t, e) => t + e[XG], 0)];
   const cf = [mine.length, them.length];   // Corsi: alla skottförsök
   const pps = M.pps ? sel(M.pps) : null;
-  const ppo = pps ? [pps.filter(p => p[1]).length, pps.filter(p => !p[1]).length] : null;
+  // SHL:s egna antal när matchen är färdigräknad, annars räknat ur utvisningarna
+  const shlPP = M.ppshl && M.ppshl.find(q => q[0] === (SEL === 'all' ? 0 : SEL));
+  const ppo = shlPP ? [shlPP[1], shlPP[2]] : pps ? [pps.filter(p => p[1]).length, pps.filter(p => !p[1]).length] : null;
   const ppg = [cnt(mine, e => e[FL] & GOAL && e[ST] === 1), cnt(them, e => e[FL] & GOAL && e[ST] === 1)];
   const label = SEL === 'all' ? (M.status === 'live' ? 'hittills' : 'hela matchen') : `i ${perName(SEL)}`;
 
