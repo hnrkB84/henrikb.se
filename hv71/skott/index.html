@@ -445,25 +445,32 @@ function pbSummary(pp, L) {
 }
 function pbTeams(pp, L) {
   const pts = L.T.map(t => ({c: t.code, x: PB_M.att(t[L.lab]), y: PB_M.chance(t[L.lab])}));
-  const W = 360, H = 300, l = 34, r = 14, t = 14, b = 40, ax = PB_M.att(L.sum), ay = PB_M.chance(L.sum);
+  const W = 360, H = 330, l = 34, r = 14, t = 14, b = 40, ax = PB_M.att(L.sum), ay = PB_M.chance(L.sum);
   const ext = (k, m) => { const v = pts.map(q => q[k]), a = Math.min(...v), z = Math.max(...v), p = (z - a || 1) * m; return [a - p, z + p]; };
-  const [x0, x1] = ext('x', .1), [y0, y1] = ext('y', .1), X = v => l + (v - x0) / (x1 - x0) * (W - l - r), Y = v => H - b - (v - y0) / (y1 - y0) * (H - t - b);
+  const [x0, x1] = ext('x', .14), [y0, y1] = ext('y', .27), X = v => l + (v - x0) / (x1 - x0) * (W - l - r), Y = v => H - b - (v - y0) / (y1 - y0) * (H - t - b);
   const tx = (x, y, s, a = {}) => S('text', {x: x.toFixed(1), y: y.toFixed(1), ...a}, s);
   let g = '';
   for (let v = Math.ceil(y0); v <= y1; v++) g += S('line', {x1: l, x2: W - r, y1: Y(v), y2: Y(v), stroke: css('--grid')}) + tx(l - 5, Y(v) + 4, `${v} %`, {'text-anchor': 'end', style: 'font-size:11px'});
   for (let v = Math.ceil(x0 * 2) / 2; v <= x1; v += .5) g += tx(X(v), H - b + 16, nf(v, 1), {'text-anchor': 'middle', style: 'font-size:11px'});
   g += S('line', {x1: X(ax), x2: X(ax), y1: t, y2: H - b, stroke: css('--sage'), 'stroke-dasharray': '4 4', 'stroke-opacity': .7}) + S('line', {x1: l, x2: W - r, y1: Y(ay), y2: Y(ay), stroke: css('--sage'), 'stroke-dasharray': '4 4', 'stroke-opacity': .7});
-  g += tx((l + W - r) / 2, H - 6, pp ? 'Skottförsök per 2 min →' : 'Skottförsök emot per 2 min →', {'text-anchor': 'middle'});
+  g += tx((l + W - r) / 2, H - 6, pp ? 'Skottförsök per 2 min' : 'Skottförsök emot per 2 min', {'text-anchor': 'middle'});
+  // Hörnen säger i klartext vad platsen i diagrammet betyder
+  const few = pp ? 'Få skott' : 'Få skott emot', many = pp ? 'Många skott' : 'Många skott emot', cs = 'font-size:11.5px;font-weight:600;fill:' + css('--sage');
+  g += S('rect', {x: l, y: t, width: W - l - r, height: H - t - b, fill: 'none', stroke: css('--line')});
+  [[l + 6, t + 14, 'start', few, 'bra lägen'], [W - r - 6, t + 14, 'end', many, 'bra lägen'], [l + 6, H - b - 20, 'start', few, 'sämre lägen'], [W - r - 6, H - b - 20, 'end', many, 'sämre lägen']].forEach(([x, y, a, q, z]) => {
+    g += tx(x, y, q, {'text-anchor': a, style: cs}) + tx(x, y + 13, z, {'text-anchor': a, style: cs});
+  });
   // Etiketterna läggs där de inte krockar med punkter eller andra etiketter
-  const used = pts.map(q => [X(q.x) - 5, Y(q.y) - 5, X(q.x) + 5, Y(q.y) + 5]), hit = q => used.reduce((n, u) => n + (q[0] < u[2] && q[2] > u[0] && q[1] < u[3] && q[3] > u[1] ? 1 : 0), 0) + (q[0] < l || q[2] > W - 1 || q[1] < 2 || q[3] > H - b ? 5 : 0);
+  const used = [...pts.map(q => [X(q.x) - 5, Y(q.y) - 5, X(q.x) + 5, Y(q.y) + 5]), ...[t + 2, H - b - 32].flatMap(y => [[l, y, l + 6 + few.length * 6.5, y + 28], [W - r - 6 - many.length * 6.5, y, W - r, y + 28]])], hit = q => used.reduce((n, u) => n + (q[0] < u[2] && q[2] > u[0] && q[1] < u[3] && q[3] > u[1] ? 1 : 0), 0) + (q[0] < l || q[2] > W - r - 2 || q[1] < 2 || q[3] > H - b ? 5 : 0);
   pts.sort((a, z) => (z.c === 'HV71') - (a.c === 'HV71')).forEach(q => {
     const me = q.c === 'HV71', w = q.c.length * 7.5, px = X(q.x), py = Y(q.y);
     const c = [[px + (me ? 11 : 8), py - 6], [px - 8 - w, py - 6], [px - w / 2, py - 20], [px - w / 2, py + 8], [px + 6, py - 17], [px - 6 - w, py - 17], [px + 6, py + 6], [px - 6 - w, py + 6]].map(([x, y]) => [x, y, x + w, y + 12]).reduce((m, z) => hit(z) < hit(m) ? z : m);
     used.push(c);
     g += S('circle', {cx: px.toFixed(1), cy: py.toFixed(1), r: me ? 7 : 4.5, fill: me ? css('--sun') : css('--sage')}) + tx(c[0], c[1] + 10.5, q.c, {style: `font-size:${me ? 13 : 11}px;font-weight:${me ? 700 : 400};fill:${me ? css('--sun') : css('--cream')}`});
   });
-  return `<h3>Alla lag: hur ofta och från hur bra lägen</h3><div class="chart"><p class="note" style="margin:0 0 4px">Uppåt = större chans att ett skott blir mål</p><div style="max-width:560px;margin:0 auto">${S('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Alla SHL-lag: skottförsök per två minuter och chans per skott'}, g)}</div></div>
-    <p class="note">Streckade linjer = SHL-snittet. Hela säsongen. ${pp ? 'Uppe till höger = många skott från bra lägen.' : 'Nere till vänster = få skott emot, från sämre lägen.'}</p>`;
+  return `<h3>${pp ? 'Hur ofta skjuter lagen, och från hur bra lägen?' : 'Hur mycket släpper lagen till, och från hur bra lägen?'}</h3><div class="chart"><p class="note" style="margin:0 0 4px">Chans att ett skott blir mål (höjden)</p><div style="max-width:560px;margin:0 auto">${S('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Alla SHL-lag: skottförsök per två minuter och chans per skott'}, g)}</div></div>
+    <p class="readit"><b>HV71:</b> ${nf(PB_M.att(L.hv), 1)} skottförsök ${pp ? '' : 'emot '}per 2 min (snitt ${nf(ax, 1)}), och varje skott har i snitt ${nf(PB_M.chance(L.hv), 1)} % chans att bli mål (snitt ${nf(ay, 1)} %).</p>
+    <p class="note">Diagrammet visar skotten, inte hur många mål det blev. Streckade linjer = SHL-snittet. Hela säsongen.</p>`;
 }
 function pbFlow(pp) {
   const ev = EV.filter(e => e[2] === (pp ? 1 : 0) && e[5] === 1 && !(e[4] & (EN | PS)));
