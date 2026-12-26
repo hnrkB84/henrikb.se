@@ -1,5 +1,20 @@
 [
   {
+    "id": "hv71-match-zfqaz94i2h",
+    "kind": "inlagg",
+    "tags": [
+      "HV71"
+    ],
+    "title": "LIVE: HV71–Rögle, nedsläpp 18.00",
+    "date": "2026-12-26",
+    "text": "HV71 möter Rögle hemma i kväll, nedsläpp kl. 18.00. Statistiken laddas efter varje period, och en hel sammanfattning kommer när matchen är slut.\n\n**[Följ matchen på live-sidan: skottkartan, perioderna och alla siffror →](https://henrikb.se/hv71/live/)**\n\nFöre matchen vinner HV71 i 53 % av fallen. Hela genomgången av motståndet finns på [inför-sidan](https://henrikb.se/hv71/infor/).",
+    "auto": {
+      "game": "zfqaz94i2h",
+      "stage": "pre",
+      "hash": "0f1a208e5f85"
+    }
+  },
+  {
     "id": "hv71-infor-zfqaz94i2h",
     "kind": "inlagg",
     "tags": [
