@@ -474,13 +474,37 @@ def build_attempts(g):
 # ---------------------------------------------------------------- xG-modell
 
 FEATURES = ['avstånd', 'log(avstånd)', 'vinkel', 'vinkel²', 'bakom mål', 'retur', 'powerplay', 'boxplay']
+N_BASE = 1 + len(FEATURES)      # konstanten + de vanliga uppgifterna; därefter kommer rutnätet
+
+# Rutnät avstånd (m) x vinkel (grader). Varje skott delas mellan de närmaste punkterna, så övergångarna
+# blir mjuka. Behövs för att närmare mål inte alltid är farligare i SHL:s data: 2026/27 registreras många
+# räddade skott 0-2 m från mål, och de går sällan in. Samma tal finns i hv71/xg/index.html (prob).
+GRID_D = [1.5, 2.5, 3.5, 5, 7, 10, 14, 18]
+GRID_A = [0, 25, 55, 90]
+FEATURES += [f'rutnät {d} m, {v}°' for d in GRID_D for v in GRID_A]
+
+
+def grid_weights(v, knots):
+    """Vikt per punkt: ett värde mellan två punkter delas mellan dem, utanför hamnar allt på den yttersta."""
+    w = [0.0] * len(knots)
+    if v <= knots[0]:
+        w[0] = 1.0
+    elif v >= knots[-1]:
+        w[-1] = 1.0
+    else:
+        i = next(i for i in range(len(knots) - 1) if knots[i] <= v < knots[i + 1])
+        w[i + 1] = (v - knots[i]) / (knots[i + 1] - knots[i])
+        w[i] = 1.0 - w[i + 1]
+    return w
 
 
 def feats(a):
     ang = a['ang'] / 90.0
+    wd, wa = grid_weights(a['dist'], GRID_D), grid_weights(a['ang'], GRID_A)
     return [1.0, a['dist'], math.log(a['dist']), ang, ang * ang,
             1.0 if a['x'] < 0 else 0.0, 1.0 if a['reb'] else 0.0,
-            1.0 if a['st'] == 'PP' else 0.0, 1.0 if a['st'] == 'SH' else 0.0]
+            1.0 if a['st'] == 'PP' else 0.0, 1.0 if a['st'] == 'SH' else 0.0] \
+        + [d * v for d in wd for v in wa]
 
 
 def model_shot(a):
@@ -522,40 +546,42 @@ def sigmoid(z):
     return ez / (1 + ez)
 
 
-def fit_logistic(X, y, ridge=1e-3):
+def fit_logistic(X, y, ridge=1e-3, grid_ridge=1.0):
+    """Logistisk regression. Rutnätet hålls tillbaka (grid_ridge) så att enstaka mål inte styr en punkt."""
     k = len(X[0])
     # standardisera kontinuerliga kolumner för stabil anpassning
     mean = [0.0] * k
     sd = [1.0] * k
-    for j in range(1, k):
+    for j in range(1, min(k, N_BASE)):
         col = [r[j] for r in X]
         if len(set(col)) > 2:
             m = sum(col) / len(col)
             s = math.sqrt(sum((c - m) ** 2 for c in col) / len(col)) or 1.0
             mean[j], sd[j] = m, s
     Z = [[(r[j] - mean[j]) / sd[j] if j else 1.0 for j in range(k)] for r in X]
+    nz = [[(j, v) for j, v in enumerate(z) if v] for z in Z]      # hoppa över nollorna, går mycket fortare
     b = [0.0] * k
     b[0] = math.log((sum(y) + 0.5) / (len(y) - sum(y) + 0.5))
     for _ in range(50):
         H = [[0.0] * k for _ in range(k)]
         g = [0.0] * k
-        for z, yy in zip(Z, y):
-            p = sigmoid(sum(bj * zj for bj, zj in zip(b, z)))
+        for z, yy in zip(nz, y):
+            p = sigmoid(sum(b[j] * v for j, v in z))
             w = p * (1 - p)
             r = yy - p
-            for i in range(k):
-                zi = z[i]
+            for n, (i, zi) in enumerate(z):
                 g[i] += zi * r
                 wz = w * zi
                 Hi = H[i]
-                for j in range(i, k):
-                    Hi[j] += wz * z[j]
+                for j, zj in z[n:]:
+                    Hi[j] += wz * zj
         for i in range(k):
             for j in range(i):
                 H[i][j] = H[j][i]
             if i:
-                H[i][i] += ridge
-                g[i] -= ridge * b[i]
+                rg = ridge if i < N_BASE else grid_ridge
+                H[i][i] += rg
+                g[i] -= rg * b[i]
         step = solve(H, g)
         b = [bi + si for bi, si in zip(b, step)]
         if max(abs(s) for s in step) < 1e-9:
