@@ -1553,6 +1553,8 @@ def main():
     try:
         import databas
         databas.run(sys.modules[__name__], {'season_code': cur['code'], 'teams_ref': teams_ref, 'T': T,
+                                            'left': [[g['uuid'], g['start'], g['home']['code'], g['away']['code']]
+                                                     for g in sorted(remaining, key=lambda g: g['start'] or '')],
                                             'league': [{'g': g, 'att': att_by_game[g['uuid']]} for g in played if g['uuid'] in att_by_game]}, out, log)
     except Exception as e:  # noqa: BLE001  (statistiken ska uppdateras även om datorsidan strular)
         log('Datorsidan kunde inte byggas:', type(e).__name__, e)

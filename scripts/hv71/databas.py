@@ -10,6 +10,7 @@ Fil (kompakt, listor i fast ordning – ordningen står också i filen under "co
   teams   {kod: namn}
   games   [uuid, datum, omgång, hemma, borta, mål h, mål b, 0 ordinarie/1 övertid/2 straffar, [lagsiffror h], [lagsiffror b], [målen]]
   skaters [{pid, name, nr, pos, log: [[match, 0 hemma/1 borta, ...]], sea: {SHL:s säsongssiffror}}]
+  left    [[uuid, start (UTC), hemma, borta]] – matcher kvar i grundserien
   goalies [{pid, name, nr, log: [[match, 0/1, ...]], sea: {SHL:s säsongssiffror}}]
 Mål, assist och skott på mål per spelare är SHL:s officiella (player-stats). xG är modellens.
 """
@@ -266,7 +267,7 @@ def run(B, ctx, out, log):
         log('Datorsidan: skotten kunde inte sparas:', type(e).__name__, e)
     res = {'season': out['season'], 'code': int(ctx['season_code']), 'hv': B.CONFIG['team_code'], 'missing': missing,
            'cols': {'team': TEAM_COLS, 'sk': SK_COLS, 'gk': GK_COLS},
-           'teams': teams, 'special': special, 'fo': team_faceoffs(B, log) or old.get('fo') or {}, 'games': games, 'skaters': skaters,
+           'teams': teams, 'left': ctx.get('left') or [], 'special': special, 'fo': team_faceoffs(B, log) or old.get('fo') or {}, 'games': games, 'skaters': skaters,
            'goalies': goalies}
     if {k: v for k, v in old.items() if k != 'updated'} == json.loads(json.dumps(res)):
         log('Datorsidan: inga förändringar.')
