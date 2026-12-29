@@ -1533,6 +1533,14 @@ def main():
     except Exception as e:  # noqa: BLE001  (statistiksidan ska uppdateras även om spelarsidan strular)
         log('Spelarsidan kunde inte byggas:', type(e).__name__, e)
 
+    # --- Datorsidan /hv71/data/: data/hv71/databas.json (hela SHL match för match)
+    try:
+        import databas
+        databas.run(sys.modules[__name__], {'season_code': cur['code'], 'teams_ref': teams_ref, 'T': T,
+                                            'league': [{'g': g, 'att': att_by_game[g['uuid']]} for g in played if g['uuid'] in att_by_game]}, out, log)
+    except Exception as e:  # noqa: BLE001  (statistiken ska uppdateras även om datorsidan strular)
+        log('Datorsidan kunde inte byggas:', type(e).__name__, e)
+
     # --- Inför nästa match: inlägg i data/posts.json (efter spelarsidan, så att senaste matchens spelarstatistik finns)
     try:
         import matchup
