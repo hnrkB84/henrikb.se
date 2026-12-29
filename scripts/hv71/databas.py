@@ -39,7 +39,22 @@ def norm(n):
     return ' '.join(''.join(c for c in n if not unicodedata.combining(c)).lower().split())
 
 
-def team_line(B, g, att, side, pd):
+def penalties(B):
+    """Antal utvisningar per match ur domarsidans fil, så att det är samma tal överallt: {uuid: {'h': n, 'a': n}}.
+    Där är även rena matchstraff med (de saknar tid i cachen). Matcher som inte finns där räknas ur händelserna."""
+    try:
+        with open(os.path.join(B.ROOT, 'data', 'hv71', 'domare.json'), encoding='utf-8') as f:
+            d = json.load(f)
+        n = [{'h': 0, 'a': 0} for _ in d['games']]
+        for p in d['pens']:
+            if p[3] != 'P-SHOT':
+                n[p[0]]['ha'[p[1]]] += 1
+        return {g[9]: n[i] for i, g in enumerate(d['games'])}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def team_line(B, g, att, side, pd, pens):
     """Lagets siffror i en match. Samma regler som i build.py (straffar bara i skott och xG, tom kasse inte i 5 mot 5)."""
     m = dict.fromkeys(TEAM_COLS, 0)
     for a in att:
@@ -62,6 +77,8 @@ def team_line(B, g, att, side, pd):
         m['fow'] += r['fow']
         m['fol'] += r['fol']
     m['pen'] = sum(1 for e in g['data']['ev'] if e['k'] == 'P' and e['s'] == side and (e['mi'] or e['dm'] or e['ma'] or e['be'] or e['mp']))
+    if g['uuid'] in pens:
+        m['pen'] = pens[g['uuid']][side]
     m['ppn'], m['ppt'] = g['pp_opps'][side], g['pp_time'][side]      # powerplay ur utvisningarna (bara för urval av matcher)
     return [round(m[k], 3) if isinstance(m[k], float) else int(m[k]) for k in TEAM_COLS]
 
@@ -178,6 +195,7 @@ def run(B, ctx, out, log):
         old = {}
     teams = {t['code']: t['name'] for t in ctx['teams_ref'].values()}
     games, sk, gk, missing = [], {}, {}, 0
+    pens = penalties(B)
     for item in ctx['league']:
         g, att = item['g'], item['att']
         try:
@@ -189,7 +207,7 @@ def run(B, ctx, out, log):
         gi = len(games)
         games.append([g['uuid'], g['start'][:10], g.get('round'), g['home']['code'], g['away']['code'], g['hs'], g['as'],
                       2 if g['so'] else 1 if g['ot'] else 0,
-                      team_line(B, g, att, 'h', pd), team_line(B, g, att, 'a', pd), goals(g['data']['ev'])])
+                      team_line(B, g, att, 'h', pd, pens), team_line(B, g, att, 'a', pd, pens), goals(g['data']['ev'])])
         if not pd:
             continue
         for si, side in enumerate('ha'):
