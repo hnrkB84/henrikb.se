@@ -1,5 +1,24 @@
 [
   {
+    "id": "hv71-infor-t2t3zvxcym",
+    "kind": "inlagg",
+    "tags": [
+      "HV71"
+    ],
+    "title": "Inför HV71–Örebro",
+    "date": "2026-12-29",
+    "text": "HV71 tar emot Örebro onsdag 30 december kl. 19.00. HV71 är favorit och vinner i 56 % av fallen enligt modellen.\n\n**[Se hela genomgången: lagen mot varandra, spelarna i form, skottkvaliteten, målvakterna och tekningarna →](https://henrikb.se/hv71/infor/)**\n\n## Var matchen avgörs\n- HV71:s powerplay har haft det tungt (13,6 %, snittet är 21,3 %) men Örebros boxplay släpper in mycket (68,7 %, snittet är 78,7 %).\n- Målvakterna: HV71:s har släppt in 15,1 mål fler än förväntat och Örebros har släppt in 5,0 mål färre än förväntat, räknat på skotten de mött.\n- HV71 har gjort färre mål och släppt in fler än chanserna säger (PDO 95,7, snittet är 100). Det kan vara otur, men också svaga avslut eller svagt målvaktsspel.\n- HV71 har klart större del av chanserna 5 mot 5 än Örebro (52,6 % mot 45,5 %, 50 % är jämnt).\n\nHV71 är favorit och vinner ungefär sex av tio sådana matcher, men i hockey kan ett enda mål vända allt.\n\n*Siffrorna är automatiskt framräknade ur SHL:s matchdata. Under matchen: följ den på [Matchen](https://henrikb.se/hv71/live/).*",
+    "auto": {
+      "game": "t2t3zvxcym",
+      "sig": [
+        26,
+        26
+      ],
+      "v": 6,
+      "hash": "2fc873ccac10"
+    }
+  },
+  {
     "id": "hv71-match-gofxw5am9j",
     "kind": "inlagg",
     "tags": [
