@@ -953,7 +953,7 @@ function viewPP() {
   <label>Matcher<select data-f="n">${opts([[0, 'Hela säsongen'], [10, 'Senaste 10'], [5, 'Senaste 5']], f.n)}</select></label>
   <label>Hemma/borta<select data-f="ha">${opts([['', 'Alla'], ['h', 'Hemma'], ['b', 'Borta']], f.ha)}</select></label>${actions}</div>
   <p class="showing">Visar: <b>${one ? esc(tName(one.code)) + ' i ' + W : W[0].toUpperCase() + W.slice(1) + ', alla lag'}, ${esc(selLabel(f))} ${esc(DB.season)}</b>.</p>`;
-  const foot = `<p class="note">${whole ? 'Antal, mål och tid är SHL:s egna.' : `Antal och tid är räknade ur utvisningarna för valda matcher och kan skilja något från SHL:s.`} Skotten är utan straffar och tom kasse.</p>`;
+  const foot = `<p class="note">${whole && (DB.special[HV] || []).length > 4 ? 'Antal, mål och tid är SHL:s egna.' : `Antal och tid är räknade ur utvisningarna för valda matcher och kan skilja något från SHL:s.`} Skotten är utan straffar och tom kasse.</p>`;
   if (!one) {
     const sort = cols.includes(S.sort) ? S.sort : 'pct', asc = S.dir === 'asc', v = {}; cols.forEach(k => v[k] = avg(k));
     const rows = L.map(A => { const q = {}; cols.forEach(k => q[k] = D[k].f(A)); return {html: `<a href="#" data-pp="${esc(A.code)}">${esc(tName(A.code))}</a>`, plain: tName(A.code), v: q, me: A.code === HV, rank: tRank(D[sort], A, L)}; });
