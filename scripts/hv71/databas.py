@@ -19,7 +19,7 @@ import unicodedata
 
 import players as P
 
-TEAM_COLS = ['c', 'f', 's', 'xg', 'c5', 's5', 'g5', 'xg5', 'q', 'qx', 'qg', 'fow', 'fol', 'pen']
+TEAM_COLS = ['c', 'f', 's', 'xg', 'c5', 's5', 'g5', 'xg5', 'q', 'qx', 'qg', 'fow', 'fol', 'pen', 'ppn', 'ppt']
 SK_COLS = ['m', 'side', 'toi', 'g', 'a', 'a1', 'c', 'sog', 'xg', 'gx', 'sx', 'hits', 'bks', 'fow', 'fol', 'pim', 'gf5', 'ga5']
 GK_COLS = ['m', 'side', 'toi', 'fa', 'sa', 'ga', 'xga', 'ga5', 'xga5', 'gabp', 'xgabp']
 SEASON = {   # SHL:s kategori -> {vårt namn: SHL:s kolumn}
@@ -62,6 +62,7 @@ def team_line(B, g, att, side, pd):
         m['fow'] += r['fow']
         m['fol'] += r['fol']
     m['pen'] = sum(1 for e in g['data']['ev'] if e['k'] == 'P' and e['s'] == side and (e['mi'] or e['dm'] or e['ma'] or e['be'] or e['mp']))
+    m['ppn'], m['ppt'] = g['pp_opps'][side], g['pp_time'][side]      # powerplay ur utvisningarna (bara för urval av matcher)
     return [round(m[k], 3) if isinstance(m[k], float) else int(m[k]) for k in TEAM_COLS]
 
 
@@ -87,6 +88,51 @@ def gk_split(att, side):
             x[i] += int(a['goal'])
             x[i + 1] += a['xg']
     return out
+
+
+def shots(B, league, path, log):
+    """data/hv71/skott.json: varje skottförsök i SHL i år, till Skott och Powerplay/boxplay på datorsidan.
+    s: [match, 0/1 hemma/borta, skytt (index i p, -1 okänd), målvakt (index i k, -1 ingen/okänd), x dm, y dm, xG i tusendelar,
+        flaggor (1 mål, 2 på mål, 4 blockerat, 8 tom kasse, 16 straff, 32 retur), spelläge (0 5v5, 1 PP, 2 BP, 3 annat), sekund i matchen]
+    Skott utan position är inte med (antalet står i 'utan')."""
+    ps, ks, out, miss = [], [], [], 0
+    pi, ki = {}, {}
+
+    def ix(lst, d, v):
+        if v not in d:
+            d[v] = len(lst)
+            lst.append(v)
+        return d[v]
+    for gi, item in enumerate(league):
+        for a in item['att']:
+            if not a['has_loc']:
+                miss += 1
+                continue
+            gk = a['gk'][0] if a['gk'] and a['gk'][0] != '?' and not a['en'] else None
+            fl = (int(a['goal']) | 2 * int(a['on_goal']) | 4 * int(a['blocked']) | 8 * int(a['en']) | 16 * int(a['ps']) | 32 * int(a['reb']))
+            out.append([gi, 0 if a['side'] == 'h' else 1, ix(ps, pi, str(a['pid'])) if a['pid'] else -1, ix(ks, ki, str(gk)) if gk else -1,
+                        round(a['x'] * 10), round(a['y'] * 10), round(1000 * a['xg']), fl, {'5v5': 0, 'PP': 1, 'SH': 2}.get(a['st'], 3), a['T']])
+    res = {'p': ps, 'k': ks, 'utan': miss, 'zones': [z['name'] for z in B.ZONES], 's': out}
+    try:
+        with open(path, encoding='utf-8') as f:
+            if json.load(f) == res:
+                return
+    except Exception:  # noqa: BLE001
+        pass
+    B.save_json(path, res)
+    log(f'Datorsidan: {len(out)} skott ({miss} utan position)')
+
+
+def team_faceoffs(B, log):
+    """SHL:s egna tekningar per lag och zon: {lagkod: [vunna, förlorade, off vunna, off förl, def vunna, def förl]}."""
+    try:
+        ssgt = B.get('/sports-v2/season-series-game-types-filter').get('ssgtUuid')
+        rows = (B.get('/statistics-v2/stats-info/teams_faceoff', {'ssgtUuid': ssgt, 'count': 100}) or [{}])[0].get('stats') or []
+        out = {r['info']['teamCode']: [P.num(r.get(k)) for k in ('FOW', 'FOL', 'OFOW', 'OFOL', 'DFOW', 'DFOL')] for r in rows}
+        return out or None
+    except Exception as e:  # noqa: BLE001
+        log('  datorsidan: SHL:s tekningar per zon saknas:', type(e).__name__, e)
+        return None
 
 
 def season_stats(B, skaters, log, cats=SEASON):
@@ -191,9 +237,18 @@ def run(B, ctx, out, log):
     special = {}
     for u, t in ctx['T'].items():       # SHL:s egna powerplay-/boxplaytal (shl_special i build.py)
         special[ctx['teams_ref'][u]['code']] = [int(t[k]) for k in ('ppg', 'ppo', 'ppga', 'ppoa')]
+    # Speltid i powerplay och boxplay, bara när den är SHL:s egen (annars räknar sidan på utvisningarna)
+    if (out.get('special') or {}).get('shl'):
+        for t in out['shotzones']['pp']:
+            if t['code'] in special:
+                special[t['code']] += [int(t['for']['t']), int(t['ag']['t'])]
+    try:
+        shots(B, ctx['league'], os.path.join(B.ROOT, 'data', 'hv71', 'skott.json'), log)
+    except Exception as e:  # noqa: BLE001
+        log('Datorsidan: skotten kunde inte sparas:', type(e).__name__, e)
     res = {'season': out['season'], 'code': int(ctx['season_code']), 'hv': B.CONFIG['team_code'], 'missing': missing,
            'cols': {'team': TEAM_COLS, 'sk': SK_COLS, 'gk': GK_COLS},
-           'teams': teams, 'special': special, 'games': games, 'skaters': skaters,
+           'teams': teams, 'special': special, 'fo': team_faceoffs(B, log) or old.get('fo') or {}, 'games': games, 'skaters': skaters,
            'goalies': goalies}
     if {k: v for k, v in old.items() if k != 'updated'} == json.loads(json.dumps(res)):
         log('Datorsidan: inga förändringar.')
