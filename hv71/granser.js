@@ -13,6 +13,8 @@ window.GR = {
 // ===== Vem räknas med (Henrik 21 dec 2026: samma regel överallt) =====
 // Utespelare: minst så många minuters istid för att få plats/nivå och inte gråas.
 "min_istid": 100,
+// Målvakter: minst så många skott på mål emot för plats.
+"min_skott_mv": 150,
 // Tekningar: minst så många för plats i SHL.
 "min_tekningar": 30,
 // Form/ändrad istid: ordinarie = högst form_miss missade matcher i fönstret och minst form_andel av matcherna före.

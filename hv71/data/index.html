@@ -50,6 +50,8 @@ h2{font-size:20px;margin:30px 0 2px}
 .tw th,.tw td{padding:6px 10px;line-height:1.3}
 .tw th{vertical-align:bottom;z-index:3;font-size:12.5px;line-height:1.2;box-shadow:inset 0 -1px 0 var(--line)}
 .tw th button{all:unset;cursor:pointer}
+.tw th{white-space:normal}.tw th.l,.tw th.rk{white-space:nowrap}
+.vs .tw th,.vs .tw td{padding:5px 5px}.vs .tw td.l,.vs .tw th.l{padding-left:10px}.vs .tw table{font-size:13.5px}.vs .tw th{font-size:12px}
 .tw th button:hover{color:var(--cream)}
 .tw th button:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
 .tw th[aria-sort]{color:var(--sun)}
@@ -76,6 +78,16 @@ h2{font-size:20px;margin:30px 0 2px}
 .legend i.pt{width:9px;height:9px;border-radius:50%}
 .spk{width:120px;height:26px;display:block}
 .tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--cream);white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
+.chip{display:inline-flex;align-items:center;gap:8px;background:var(--raise);border-radius:9px;padding:7px 8px 7px 12px;font-weight:600}
+.chip i{width:14px;height:4px;border-radius:2px}
+.chip button{all:unset;cursor:pointer;color:var(--sage);padding:2px 7px;border-radius:6px;font-size:16px;line-height:1}
+.chip button:hover{color:var(--cream);background:var(--raise2)}.chip button:focus-visible{outline:2px solid var(--sun)}
+.add{position:relative;width:270px}
+.add input{width:100%;font:400 15px/1.2 var(--sans);color:var(--cream);background:var(--night);border:1px solid var(--sun);border-radius:9px;padding:9px 12px}
+.netw{max-width:300px}.netw svg{display:block;width:100%;height:auto}
+.vs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.tw small{color:var(--sage);font-size:12px;margin-left:6px;font-weight:400}
 .head{display:flex;align-items:center;gap:14px;margin:0 0 14px}
 .head .nr{font-size:22px;line-height:34px;min-width:44px;margin:0}
 .head p{margin:0;color:var(--sage)}
@@ -83,7 +95,7 @@ h2{font-size:20px;margin:30px 0 2px}
 .how p{margin:0 0 8px;max-width:95ch;color:var(--sage)}
 .how b{color:var(--cream)}
 .tw .none,.none{color:var(--sage);padding:14px 16px;margin:0;text-align:left}
-@media (max-width:1000px){.app{display:block}.side{position:static;height:auto}.main{padding:16px}.grid2{grid-template-columns:1fr}}
+@media (max-width:1000px){.vs{grid-template-columns:1fr}.app{display:block}.side{position:static;height:auto}.main{padding:16px}.grid2{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -91,7 +103,7 @@ h2{font-size:20px;margin:30px 0 2px}
 <nav class="side" id="side" aria-label="Delar"></nav>
 <main class="main">
   <div class="topbar">
-    <div class="find"><input id="q" type="search" placeholder="Sök spelare eller lag" aria-label="Sök spelare eller lag" autocomplete="off" spellcheck="false"><div class="hits" id="hits" hidden></div></div>
+    <div class="find"><input id="q" type="search" placeholder="Sök spelare, målvakt, lag eller match" aria-label="Sök" autocomplete="off" spellcheck="false"><div class="hits" id="hits" hidden></div></div>
     <div class="upd" id="upd"></div>
   </div>
   <div id="view"><p class="empty">Hämtar siffrorna …</p></div>
@@ -109,8 +121,11 @@ const CONFIG = {
   roll: 5,            // glidande snitt i graferna (matcher)
   boot: 1000,         // samma som på spelarsidan
   z: 1.645,           // 90 %, samma som på spelarsidan
-  views: [['trender', 'Trender'], ['spelare', 'Spelare'], ['lag', 'Lag'], ['', 'Målvakter'], ['', 'Matcher'], ['', 'Skott'],
-          ['', 'Powerplay och boxplay'], ['', 'Tekningar'], ['', 'Domare och utvisningar'], ['', 'Jämför']],
+  views: [['trender', 'Trender'], ['spelare', 'Spelare'], ['malvakter', 'Målvakter'], ['lag', 'Lag'], ['matcher', 'Matcher'], ['jamfor', 'Jämför'],
+          ['', 'Skott'], ['', 'Powerplay och boxplay'], ['', 'Tekningar'], ['', 'Domare och utvisningar']],
+  goalies: '../../data/hv71/goalies.json',   // var i kassen, samma fil som målvaktssidan
+  refs: '../../data/hv71/domare.json',       // publik, domare och äldre resultat, samma fil som domarsidan
+  colors: ['--c-hv', '--c-opp', '--cream', '#C75B7A'],   // Jämför, fast ordning (kontrollerade för färgblindhet)
   oldNames: {LIF: 'Leksand', MODO: 'MoDo', IKO: 'Oskarshamn'}
 };
 /* ===================== HJÄLP ===================== */
@@ -136,23 +151,24 @@ const grpOf = p => ['LD', 'RD', 'D'].includes(p) ? 'D' : 'F';
 const GRP = {F: 'forwards', D: 'backar'};
 
 /* ===================== DATA ===================== */
-let DB, OLD = {}, SK, GAMES, HV, TG = {}, K = {}, KT = {};
+let DB, OLD = {}, SK, GK, GAMES, HV, TG = {}, K = {}, KT = {}, KG = {}, NETS = null, REFS = null;
 const tName = c => (DB.teams[c] || CONFIG.oldNames[c] || c);
 function prepare(d) {
   DB = d; HV = d.hv;
   d.cols.sk.forEach((k, i) => K[k] = i);
   d.cols.team.forEach((k, i) => KT[k] = i);
-  GAMES = d.games.map((g, i) => ({i, id: g[0], date: g[1], round: g[2], h: g[3], a: g[4], gh: g[5], ga: g[6], ext: g[7], s: [g[8], g[9]]}));
+  d.cols.gk.forEach((k, i) => KG[k] = i);
+  GAMES = d.games.map((g, i) => ({i, id: g[0], date: g[1], round: g[2], h: g[3], a: g[4], gh: g[5], ga: g[6], ext: g[7], s: [g[8], g[9]], goals: g[10] || []}));
   Object.keys(d.teams).forEach(c => TG[c] = []);
   GAMES.forEach(g => [g.h, g.a].forEach((c, side) => {
     const gf = side ? g.ga : g.gh, ga = side ? g.gh : g.ga;
     TG[c].push({g, side, opp: side ? g.h : g.a, gf, ga, win: gf > ga, ext: g.ext, f: g.s[side], e: g.s[1 - side]});
   }));
-  SK = d.skaters.map(s => {
-    const log = s.log.map(r => ({r, gi: r[K.m], side: r[K.side], team: r[K.side] ? GAMES[r[K.m]].a : GAMES[r[K.m]].h}));
-    const teams = [...new Set(log.map(x => x.team))];
-    return {...s, log, grp: grpOf(s.pos), team: log[log.length - 1].team, teams};
-  });
+  const mk = grp => s => {
+    const log = s.log.map(r => ({r, gi: r[0], side: r[1], team: r[1] ? GAMES[r[0]].a : GAMES[r[0]].h}));
+    return {...s, log, grp: grp || grpOf(s.pos), team: log[log.length - 1].team, teams: [...new Set(log.map(x => x.team))]};
+  };
+  SK = d.skaters.map(mk('')); GK = d.goalies.map(mk('G')); GK.forEach(k => k.pos = 'GK');
 }
 /* Lagets matcher i urvalet: först hemma/borta, sedan de senaste N */
 function gameSet(code, f) {
@@ -203,8 +219,12 @@ async function loadOld(y) {
       pp: o.pp == null ? null : o.pp * o.gp, bp: o.bp == null ? null : o.bp * o.gp, ppp: o.ppp, ow: o.ow, ol: o.ol, dw: o.dw, dl: o.dl, cf: o.cf, ca: o.ca};
     return {s: {pid: `${y}-${i}`, old: true, name: o.name, nr: o.nr, pos: o.pos, grp: grpOf(o.pos), team: o.team, teams: [o.team]}, A};
   });
+  const gc = d.cols.gk, gks = d.goalies.map((v, i) => {
+    const o = {}; gc.forEach((k, j) => o[k] = v[j]);
+    return {s: {pid: `${y}-g${i}`, old: true, name: o.name, nr: o.nr, pos: 'GK', grp: 'G', team: o.team, teams: [o.team]}, A: {n: o.gp, toi: o.toi, w: o.w, l: o.l, so: o.so, ga: o.ga, sa: o.ga + o.svs}};
+  });
   const teams = d.teams.map(v => { const o = {}; t.forEach((k, j) => o[k] = v[j]); return o; });
-  return OLD[y] = {rows, teams, season: d.season};
+  return OLD[y] = {rows, teams, gks, season: d.season};
 }
 
 /* ===================== KOLUMNER: SPELARE =====================
@@ -256,7 +276,7 @@ const PG = {
   tekn:     ['Tekningar', ['n', 'fow', 'fol', 'fop', 'fz', 'dz']],
   fysiskt:  ['Tacklingar, block, utvisningar', ['n', 'toi', 'hits', 'h60', 'bks', 'b60', 'pim']]
 };
-const fmt = (c, v) => c.t === 'm' ? mmss(v) : c.t === 's' ? sf(v, c.dec || 0) : nf(v, c.dec || 0) + (c.t === 'p' && ok(v) ? ' %' : '');
+const fmt = (c, v) => c.t === 'd' ? (ok(v) ? dDate(v) : '–') : c.t === 'm' ? mmss(v) : c.t === 's' ? sf(v, c.dec || 0) : nf(v, c.dec || 0) + (c.t === 'p' && ok(v) ? ' %' : '');
 const elig = (c, x) => x.ok && (!c.min || c.min(x.A));
 function average(c, L) {
   L = L.filter(x => elig(c, x) && ok(c.f(x.A)));
@@ -270,6 +290,47 @@ function rank(c, x, L) {
   const r = L.filter(y => y.s.grp === x.s.grp && elig(c, y) && ok(c.f(y.A)));
   return [1 + r.filter(y => y.s !== x.s && (c.low ? c.f(y.A) < v - 1e-9 : c.f(y.A) > v + 1e-9)).length, r.length];
 }
+
+/* ===================== KOLUMNER: MÅLVAKTER =====================
+   Hela säsongen: räddningar, insläppta, vinster och nollor är SHL:s egna. Mot förväntat är modellens (utan straffar och tom kasse). */
+function sumGk(rows) {
+  const A = {n: rows.length};
+  ['toi', 'sa', 'ga', 'xga', 'ga5', 'xga5', 'gabp', 'xgabp'].forEach(k => { A[k] = 0; rows.forEach(x => A[k] += x.r[KG[k]]); });
+  A.mga = A.ga; return A;      // mga = målen som modellen räknar på
+}
+function aggGk(s, f, Z, team) {
+  let rows = s.log.filter(x => Z[x.team].has(x.gi));
+  if (team) rows = rows.filter(x => x.team === team); else if (f.n) rows = rows.filter(x => x.team === s.team);
+  if (!rows.length) return null;
+  const A = sumGk(rows), q = s.sea;
+  if (!f.n && !f.ha && rows.length === s.log.length && q && ok(q.svs)) { A.sa = q.svs + q.ga; A.ga = q.ga; A.toi = q.toi; A.w = q.w; A.l = q.l; A.so = q.so; }
+  return A;
+}
+function gkPool(f) {
+  const key = ['g', f.y, f.n, f.ha].join('|'); if (cache[key]) return cache[key];
+  let L;
+  if (f.y !== DB.code) L = OLD[f.y].gks; else { const Z = sets(f); L = GK.map(s => ({s, A: aggGk(s, f, Z)})).filter(x => x.A); }
+  L.forEach(x => x.ok = !f.n && !f.ha && x.A.sa >= GR.min_skott_mv);
+  return cache[key] = L;
+}
+const gx = (a, b) => ok(a) && ok(b) ? a - b : null;
+const GC = {
+  n:   {l: 'M', d: 'Matcher med speltid', f: A => A.n, plain: 1},
+  w:   {l: 'V', d: 'Vinster', sea: 1, f: A => A.w},
+  l:   {l: 'F', d: 'Förluster', sea: 1, low: 1, f: A => A.l},
+  so:  {l: 'Nollor', d: 'Matcher utan insläppt mål', sea: 1, f: A => A.so},
+  sa:  {l: 'Skott emot', d: 'Skott på mål emot', f: A => A.sa},
+  sa60:{l: 'Skott emot/60', d: 'Skott på mål emot per 60 minuter', dec: 1, f: A => h60(A.sa, A), avg: 'pool'},
+  ga:  {l: 'Insläppta', d: 'Insläppta mål', low: 1, f: A => A.ga},
+  gaa: {l: 'Insl./60', d: 'Insläppta mål per 60 minuter', dec: 2, low: 1, f: A => h60(A.ga, A), avg: 'pool'},
+  svp: {l: 'Räddn. %', d: 'Räddningsprocent: andel av skotten på mål som räddats', t: 'p', dec: 1, f: A => A.sa ? 100 - 100 * A.ga / A.sa : null, avg: 'pool'},
+  xga: {l: 'Förv. insläppta', d: 'Förväntade insläppta mål på skotten han mött, enligt modellen. Straffar och blockerade skott är inte med', dec: 1, f: A => A.xga},
+  gsax:{l: 'xG +/−', d: 'Förväntade insläppta minus insläppta. Plus = färre insläppta än skotten borde ha gett', t: 's', dec: 1, f: A => gx(A.xga, A.mga)},
+  gs60:{l: 'xG +/− per 60', d: 'Samma sak per 60 minuter', t: 's', dec: 2, f: A => ok(A.xga) ? h60(A.xga - A.mga, A) : null, avg: 'pool'},
+  g5:  {l: 'xG +/− 5 mot 5', d: 'xG +/− i 5 mot 5', t: 's', dec: 1, f: A => gx(A.xga5, A.ga5)},
+  gbp: {l: 'xG +/− boxplay', d: 'xG +/− i boxplay', t: 's', dec: 1, f: A => gx(A.xgabp, A.gabp)}
+};
+const GCOLS = ['n', 'w', 'l', 'so', 'sa', 'sa60', 'ga', 'gaa', 'svp', 'xga', 'gsax', 'gs60', 'g5', 'gbp'];
 
 /* ===================== KOLUMNER: LAG ===================== */
 function aggTeam(code, f) {
@@ -323,7 +384,7 @@ const TC = {
   g5:  {l: 'Mål för', d: 'Gjorda mål i 5 mot 5', f: A => A.g5},
   g5e: {l: 'Mål emot', d: 'Insläppta mål i 5 mot 5', low: 1, f: A => A.g5_e},
   sh5: {l: 'Skott-%', d: 'Andel av de egna skotten på mål i 5 mot 5 som gått in', t: 'p', dec: 1, f: A => A.s5 ? 100 * A.g5 / A.s5 : null},
-  sv5: {l: 'Räddn.-%', d: 'Andel av motståndarnas skott på mål i 5 mot 5 som räddats', t: 'p', dec: 1, f: A => A.s5_e ? 100 - 100 * A.g5_e / A.s5_e : null},
+  sv5: {l: 'Räddn. %', d: 'Andel av motståndarnas skott på mål i 5 mot 5 som räddats', t: 'p', dec: 1, f: A => A.s5_e ? 100 - 100 * A.g5_e / A.s5_e : null},
   pdo: {l: 'PDO', d: 'Skottprocent plus räddningsprocent i 5 mot 5. Snittet är 100', dec: 1, f: A => A.s5 && A.s5_e ? 100 + 100 * A.g5 / A.s5 - 100 * A.g5_e / A.s5_e : null},
   ppp: {l: 'PP %', d: 'Andel powerplay som gav mål (SHL:s egna tal)', t: 'p', dec: 1, sea: 1, f: A => A.ppo ? 100 * A.ppg / A.ppo : null},
   ppg: {l: 'PP-mål', d: 'Mål i powerplay', sea: 1, f: A => A.ppg},
@@ -352,7 +413,7 @@ function tAverage(c, L) {
 function tRank(c, A, L) { const v = c.f(A); if (c.plain || !ok(v)) return null; const r = L.map(c.f).filter(ok); return [1 + r.filter(x => c.low ? x < v - 1e-9 : x > v + 1e-9).length, r.length]; }
 
 /* ===================== LÄGE (ligger i adressen, så bokmärken och bakåtknappen fungerar) ===================== */
-const DEF = {v: 'trender', y: '', lag: '', pos: 'alla', n: '0', ha: '', grp: '', sort: '', dir: '', id: '', mot: '', m: '', tn: '10', vem: 'hv'};
+const DEF = {v: 'trender', y: '', lag: '', pos: 'alla', n: '0', ha: '', grp: '', sort: '', dir: '', id: '', mot: '', m: '', tn: '10', vem: 'hv', mo: '', res: '', typ: '', ids: ''};
 let S = {...DEF};
 function readHash() { S = {...DEF, ...Object.fromEntries(new URLSearchParams(location.hash.slice(1)))}; if (!CONFIG.views.some(x => x[0] && x[0] === S.v)) S.v = 'trender'; }
 function go(ch, replace) {
@@ -360,7 +421,7 @@ function go(ch, replace) {
   const p = new URLSearchParams(); Object.keys(DEF).forEach(k => { if (S[k] !== DEF[k] && S[k] !== '') p.set(k, S[k]); });
   if (!p.has('v')) p.set('v', S.v);
   history[replace ? 'replaceState' : 'pushState'](null, '', '#' + p);
-  render(!replace);
+  return render(!replace);
 }
 const open = (v, id) => go({...DEF, v, id, y: '', lag: S.v === v ? S.lag : ''});
 function filt() {
@@ -370,6 +431,8 @@ function filt() {
 const seasonOpts = () => [[DB.code, DB.season], ...CONFIG.oldSeasons.map(y => [y, `${y}/${y + 1}`])];
 const selLabel = f => (f.n ? `lagens senaste ${f.n} matcher` : 'hela säsongen') + (f.ha === 'h' ? ', bara hemma' : f.ha === 'b' ? ', bara borta' : '');
 
+const isoOf = v => { const x = String(Math.floor(v)); return `${x.slice(0, 4)}-${x.slice(4, 6)}-${x.slice(6, 8)}`; };
+const dDate = v => dShort(isoOf(v));
 /* ===================== TABELL ===================== */
 let EXPORT = null;
 function table({cols, defs, rows, avgs, sort, asc, first, firstLabel, name, rk, team, tall}) {
@@ -383,15 +446,15 @@ function table({cols, defs, rows, avgs, sort, asc, first, firstLabel, name, rk, 
   });
   const arrow = asc ? '▴' : '▾';
   const th = cols.map(k => `<th scope="col" title="${esc(defs[k].d)}"${k === sort ? ` aria-sort="${asc ? 'ascending' : 'descending'}"` : ''}><button data-sort="${k}">${esc(defs[k].l)}${k === sort ? ' ' + arrow : ''}</button></th>${k === sort && rk ? '<th class="rk" scope="col" title="Plats i hela SHL för kolumnen du sorterat på">Plats i SHL</th>' : ''}`).join('');
-  const cell = (k, v, extra = '') => { const d = defs[k], cl = [k === sort ? 'srt' : '', d.cls && ok(v) ? d.cls(v) : ''].filter(Boolean).join(' '); return `<td${cl ? ` class="${cl}"` : ''}>${fmt(d, v)}</td>${extra}`; };
-  const av = (avgs || []).map(a => `<tr class="avg"><td class="l">${esc(a.name)}</td>${team ? '<td class="t"></td>' : ''}${cols.map(k => cell(k, defs[k].plain ? null : a.v[k], k === sort && rk ? '<td class="rk"></td>' : '').replace('–', defs[k].plain ? '' : '–')).join('')}</tr>`).join('');
+  const cell = (k, v, extra = '', isAvg) => { const d = isAvg ? {...defs[k], dec: defs[k].dec ?? 1} : defs[k], cl = [k === sort ? 'srt' : '', d.cls && ok(v) ? d.cls(v) : ''].filter(Boolean).join(' '); return `<td${cl ? ` class="${cl}"` : ''}>${fmt(d, v)}</td>${extra}`; };
+  const av = (avgs || []).map(a => `<tr class="avg"><td class="l">${esc(a.name)}</td>${team ? '<td class="t"></td>' : ''}${cols.map(k => cell(k, defs[k].plain ? null : a.v[k], k === sort && rk ? '<td class="rk"></td>' : '', 1).replace('–', defs[k].plain ? '' : '–')).join('')}</tr>`).join('');
   EXPORT = {name, head: [firstLabel, ...(team ? ['Lag'] : []), ...cols.flatMap(k => k === sort && rk ? [defs[k].l.replace(/\u00ad/g, ''), 'Plats i SHL'] : [defs[k].l.replace(/\u00ad/g, '')])],
     rows: [...rows.map(r => [r.plain, ...(team ? [r.team] : []), ...cols.flatMap(k => { const q = expVal(defs[k], r.v[k]); return k === sort && rk ? [q, r.rank ? r.rank[0] : ''] : [q]; })]),
-      ...(avgs || []).map(a => [a.name, ...(team ? [''] : []), ...cols.flatMap(k => { const q = defs[k].plain ? '' : expVal(defs[k], a.v[k]); return k === sort && rk ? [q, ''] : [q]; })])]};
+      ...(avgs || []).map(a => [a.name, ...(team ? [''] : []), ...cols.flatMap(k => { const q = defs[k].plain ? '' : expVal({...defs[k], dec: defs[k].dec ?? 1}, a.v[k]); return k === sort && rk ? [q, ''] : [q]; })])]};
   return `<div class="tw${tall ? ' tall' : ''}"><table><thead><tr><th class="l" scope="col">${esc(firstLabel)}</th>${team ? '<th class="t" scope="col">Lag</th>' : ''}${th}</tr></thead><tbody>${av}${rows.map(r =>
     `<tr class="${r.low ? 'low' : ''}${r.me ? ' me' : ''}"><td class="l">${r.html}</td>${team ? `<td class="t">${esc(r.team)}</td>` : ''}${cols.map(k => cell(k, r.v[k], k === sort && rk ? `<td class="rk">${r.rank ? `${r.rank[0]} av ${r.rank[1]}` : '–'}</td>` : '')).join('')}</tr>`).join('') || `<tr><td class="none" colspan="20">Inga i urvalet.</td></tr>`}</tbody></table></div>`;
 }
-const expVal = (c, v) => !ok(v) ? '' : c.t === 'm' ? mmss(v) : String(Number(v.toFixed(c.dec || 0))).replace('.', ',');
+const expVal = (c, v) => !ok(v) ? '' : c.t === 'd' ? isoOf(v) : c.t === 'm' ? mmss(v) : String(Number(v.toFixed(c.dec || 0))).replace('.', ',');
 const actions = '<div class="act"><button data-act="copy">Kopiera tabellen</button><button data-act="csv">Ladda ner till Excel</button></div>';
 const safe = v => /^[=+@]/.test(v) || /^-[^\d]/.test(v) ? "'" + v : v;     // text som Excel annars skulle tolka som formel
 function exportText(sep) { return [EXPORT.head, ...EXPORT.rows].map(r => r.map(v => { v = safe(String(v)); return sep === ';' && /[;"\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; }).join(sep)).join('\r\n'); }
@@ -409,7 +472,7 @@ async function act(b) {
 /* ===================== GRAF ===================== */
 let CH = [];
 function chart(labels, series, c, o = {}) {
-  const W = 860, H = o.h || 270, L = 52, R = 14, T = 12, B = 28, n = labels.length, id = 'c' + CH.length;
+  const W = 860, H = o.h || 270, L = 52, R = o.ends ? 110 : 14, T = 12, B = 28, n = labels.length, id = 'c' + CH.length;
   const all = series.flatMap(s => s.pts).filter(ok).concat(ok(o.ref) ? [o.ref] : []);
   if (!all.length) return '<p class="none">Inget att visa.</p>';
   let lo = Math.min(...all), hi = Math.max(...all);
@@ -430,6 +493,12 @@ function chart(labels, series, c, o = {}) {
     if (s.dots) s.pts.forEach((v, i) => { if (ok(v)) g += `<circle cx="${X(i)}" cy="${Y(v)}" r="4" fill="${s.col}" fill-opacity=".6"/>`; });
     else { let d = '', pen = false; s.pts.forEach((v, i) => { if (!ok(v)) { pen = false; return; } d += `${pen ? 'L' : 'M'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`; pen = true; }); g += `<path d="${d}" fill="none" stroke="${s.col}" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round"/>`; }
   });
+  if (o.ends) {      // namn vid linjens slut, isär om de krockar
+    const e = series.map(s => { let i = s.pts.length - 1; while (i >= 0 && !ok(s.pts[i])) i--; return i < 0 ? null : {s, x: X(i), y0: Y(s.pts[i]), y: Y(s.pts[i])}; }).filter(Boolean).sort((a, b) => a.y - b.y);
+    e.forEach((q, i) => { if (i) q.y = Math.max(q.y, e[i - 1].y + 16); });
+    const over = e.length ? e[e.length - 1].y - (H - B) : 0; if (over > 0) e.forEach(q => q.y -= over);
+    e.forEach(q => { g += `<path d="M${q.x + 3},${q.y0} L${W - R + 5},${q.y}" stroke="${q.s.col}" stroke-opacity=".5" fill="none"/><text x="${W - R + 9}" y="${q.y + 4}" style="fill:${css('--cream')}">${esc(q.s.name)}</text>`; });
+  }
   CH.push({id, labels: o.tips || labels, series, c, X, W, n});
   const leg = series.map(s => `<span><i class="${s.dots ? 'pt' : ''}" style="background:${s.col}"></i>${esc(s.name)}</span>`).join('') + (ok(o.ref) ? `<span><i class="dash"></i>${esc(o.refName)} ${fmt(c, o.ref)}</span>` : '');
   return `<div class="legend">${leg}</div><div style="position:relative"><svg id="${id}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.alt || c.d)}">${g}<line class="xh" y1="${T}" y2="${H - B}" stroke="${css('--sage')}" visibility="hidden"/></svg><div class="tip"></div></div>`;
@@ -460,6 +529,7 @@ function spark(v, N) {
 const rolling = (n, N, calc) => Array.from({length: n}, (_, i) => i < N - 1 ? null : calc(i - N + 1, i + 1));
 
 /* ===================== SPELARE ===================== */
+const gLink = s => `${s.team === HV && !s.old ? `<span class="nr">${s.nr || ''}</span>` : ''}${s.old && !GK.some(x => norm(x.name) === norm(s.name)) ? `<b>${esc(kortNamn(s.name))}</b>` : `<a href="#" data-g="${esc(s.old ? GK.find(x => norm(x.name) === norm(s.name)).pid : s.pid)}">${esc(kortNamn(s.name))}</a>`}`;
 const pLink = s => `${s.team === HV && !s.old ? `<span class="nr">${s.nr || ''}</span>` : ''}<a href="#" data-p="${esc(s.pid)}">${esc(kortNamn(s.name))}</a><span class="ps">${esc(POSK[s.pos] || (s.pos === 'D' ? 'B' : 'F'))}</span>`;
 function viewPlayers() {
   if (S.id) return viewPlayer();
@@ -518,13 +588,13 @@ function viewPlayer() {
   EXPORT = {name: `${s.name.replace(/\s+/g, '-')}-match-for-match`, head: ['Datum', 'Match', 'Resultat', ...lc.map(k => PC[k].l.replace(/\u00ad/g, ''))],
     rows: lr.map(q => [q.g.date, `${q.r.side ? 'i' : 'mot'} ${tName(q.r.side ? q.g.h : q.g.a)}`, `${q.my}–${q.th}`, ...lc.map(k => expVal(k === 'xg' ? {...PC.xg, dec: 2} : PC[k], PC[k].f(q.A)))])};
   return `<button class="back" data-back>‹ Alla spelare</button>
-  <div class="head" style="margin-top:16px"><span class="nr">${s.nr || '–'}</span><div><h1>${esc(s.name)}</h1><p>${esc({CE: 'Center', LW: 'Vänsterforward', RW: 'Högerforward', LD: 'Back', RD: 'Back'}[s.pos] || s.pos)}, ${esc(s.teams.map(tName).join(' och '))}, ${n} matcher ${esc(DB.season)}</p></div></div>
+  <div class="head" style="margin-top:16px"><span class="nr">${s.nr || '–'}</span><div><h1>${esc(s.name)}</h1><p>${esc({CE: 'Center', LW: 'Vänsterforward', RW: 'Högerforward', LD: 'Back', RD: 'Back'}[s.pos] || s.pos)}, ${esc(s.teams.map(tName).join(' och '))}, ${n} matcher ${esc(DB.season)}. <button class="lnk" data-cmp="${esc(s.pid)}" data-typ="spelare">Jämför med andra ›</button></p></div></div>
   <div class="grid2"><div><div class="tw"><table><thead><tr><th class="l">Hela säsongen</th><th>Siffra</th><th>SHL-snitt</th><th class="rk">Plats</th></tr></thead><tbody>${keys.map(k => `<tr><td class="l" title="${esc(PC[k].d)}">${esc(SP[k] || PC[k].d.split(/[.:]/)[0])}</td><td class="srt">${fmt(PC[k], PC[k].f(x.A))}</td><td>${fmt({...PC[k], dec: PC[k].avg || PC[k].dec ? PC[k].dec : 1}, average(PC[k], same))}</td><td class="rk">${rk(k)}</td></tr>`).join('')}</tbody></table></div>
   <p class="note">${x.ok ? `Snitt och plats bland SHL:s ${GRP[s.grp]} med minst ${GR.min_istid} minuters istid. För insläppta mål är plats 1 lägst, annars högst.` : `Under ${GR.min_istid} minuters istid, därför ingen plats.`}</p></div>
   <div><div class="chart"><div class="frow"><label>Utveckling match för match<select data-f="m">${opts(mets.map(k => [k, SP[k] || PC[k].d.split(/[.:]/)[0]]), m)}</select></label></div>${ch}</div>
   <h2>Säsong för säsong</h2><div id="years"><p class="none">Hämtar …</p></div></div></div>
   <div class="frow" style="margin-top:28px;align-items:center"><h2 style="margin:0">Match för match</h2>${actions}</div>
-  <div class="tw tall"><table><thead><tr><th class="l">Datum</th><th class="t">Match</th><th>Resultat</th>${lc.map(k => `<th title="${esc(PC[k].d)}">${esc(k === 'toi' ? 'Istid' : PC[k].l)}</th>`).join('')}</tr></thead><tbody>${lr.map(q => `<tr><td class="l">${dShort(q.g.date)}</td><td class="t">${q.r.team === HV ? `<a class="lnk" href="../live/?match=${encodeURIComponent(q.g.id)}">` : ''}${q.r.side ? 'i' : 'mot'} ${esc(tName(q.r.side ? q.g.h : q.g.a))}${q.r.team === HV ? '</a>' : ''}</td><td>${q.my}–${q.th}${['', ' ÖT', ' SL'][q.g.ext]}</td>${lc.map(k => `<td>${k === 'xg' ? nf(q.A.xg, 2) : fmt(PC[k], PC[k].f(q.A))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  <div class="tw tall"><table><thead><tr><th class="l">Datum</th><th class="t">Match</th><th>Resultat</th>${lc.map(k => `<th title="${esc(PC[k].d)}">${esc(k === 'toi' ? 'Istid' : PC[k].l)}</th>`).join('')}</tr></thead><tbody>${lr.map(q => `<tr><td class="l">${dShort(q.g.date)}</td><td class="t"><a class="lnk" href="#" data-m="${esc(q.g.id)}">${q.r.side ? 'i' : 'mot'} ${esc(tName(q.r.side ? q.g.h : q.g.a))}</a></td><td>${q.my}–${q.th}${['', ' ÖT', ' SL'][q.g.ext]}</td>${lc.map(k => `<td>${k === 'xg' ? nf(q.A.xg, 2) : fmt(PC[k], PC[k].f(q.A))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 async function fillYears() {
   const el = $('#years'), s = SK.find(x => x.pid === S.id); if (!el || !s) return;
@@ -582,15 +652,221 @@ function viewTeam() {
   const lr = [...l].reverse();
   EXPORT = {name: `${tName(code)}-match-for-match`, head: ['Datum', 'Match', 'Resultat', 'Skott för', 'Skott emot', 'xG för', 'xG emot', 'Corsi %', 'xG %', 'Tekn. %', 'Utvisningar', 'Motst. utvisningar'],
     rows: lr.map(x => { const q = sumTeam([x]); return [x.g.date, `${x.side ? 'i' : 'mot'} ${tName(x.opp)}`, `${x.gf}–${x.ga}`, q.s, q.s_e, expVal({dec: 2}, q.xg), expVal({dec: 2}, q.xg_e), expVal(TC.cfp, TC.cfp.f(q)), expVal(TC.xgp, TC.xgp.f(q)), expVal(TC.fop, TC.fop.f(q)), q.pen, q.pen_e]; })};
-  return `<button class="back" data-back>‹ Alla lag</button><div class="head" style="margin-top:16px"><div><h1>${esc(tName(code))}</h1><p>Plats ${A.pos} av ${L.length}, ${A.pts} poäng på ${A.n} matcher ${esc(DB.season)}. <button class="lnk" data-squad="${esc(code)}">Visa spelarna ›</button></p></div></div>
+  return `<button class="back" data-back>‹ Alla lag</button><div class="head" style="margin-top:16px"><div><h1>${esc(tName(code))}</h1><p>Plats ${A.pos} av ${L.length}, ${A.pts} poäng på ${A.n} matcher ${esc(DB.season)}. <button class="lnk" data-squad="${esc(code)}">Visa spelarna ›</button> &nbsp; <button class="lnk" data-cmp="${esc(code)}" data-typ="lag">Jämför med flera ›</button></p></div></div>
   <div class="frow"><label>Jämför med<select data-f="mot">${opts([['', 'SHL-snittet'], ...Object.keys(DB.teams).filter(x => x !== code).map(x => [x, tName(x)]).sort((a, b) => a[1].localeCompare(b[1], 'sv'))], mot)}</select></label></div>
   <div class="grid2"><div><div class="tw"><table><thead><tr><th class="l">Hela säsongen</th><th>${esc(tName(code))}</th><th class="rk">Plats</th>${mot ? `<th>${esc(tName(mot))}</th><th class="rk">Plats</th>` : ''}<th>SHL-snitt</th></tr></thead><tbody>${ks.map(k => `<tr><td class="l" title="${esc(TC[k].d)}">${esc(shortD[k] || TC[k].d.split(/[.:(]/)[0])}</td><td class="srt">${fmt(TC[k], TC[k].f(A))}</td><td class="rk">${rk(k, A)}</td>${mot ? `<td>${fmt(TC[k], TC[k].f(M))}</td><td class="rk">${rk(k, M)}</td>` : ''}<td>${fmt({...TC[k], dec: TC[k].dec ?? 1}, tAverage(TC[k], L))}</td></tr>`).join('')}</tbody></table></div><p class="note">Plats 1 är bäst för laget. Skottprocent, räddningsprocent och PDO: plats 1 = högst.</p></div>
   <div class="chart"><div class="frow"><label>Utveckling<select data-f="m">${opts(Object.keys(TM).map(k => [k, TMC[k].d.split(/[.:]/)[0]]), m)}</select></label></div>${chart(labels, ser, c, {ref: c.t === 'p' ? 50 : tAverage(c, L), refName: c.t === 'p' ? 'Jämnt' : 'SHL-snitt', tips, h: 320})}</div></div>
   <div class="frow" style="margin-top:28px;align-items:center"><h2 style="margin:0">Match för match</h2>${actions}</div>
-  <div class="tw tall"><table><thead><tr><th class="l">Datum</th><th class="t">Match</th><th>Resultat</th><th>Skott</th><th title="Förväntade mål för och emot">Förv. mål (xG)</th><th title="${esc(TC.cfp.d)}">Corsi %</th><th title="${esc(TC.xgp.d)}">xG %</th><th title="${esc(TC.fop.d)}">Tekn. %</th><th title="Egna och motståndarnas utvisningar">Utvisningar</th></tr></thead><tbody>${lr.map(x => { const q = sumTeam([x]), hv = code === HV || x.opp === HV; return `<tr><td class="l">${dShort(x.g.date)}</td><td class="t">${hv ? `<a class="lnk" href="../live/?match=${encodeURIComponent(x.g.id)}">` : ''}${x.side ? 'i' : 'mot'} ${esc(tName(x.opp))}${hv ? '</a>' : ''}</td><td><span class="res ${x.win ? 'V' : 'F'}">${x.gf}–${x.ga}${['', ' ÖT', ' SL'][x.ext]}</span></td><td>${q.s}–${q.s_e}</td><td>${nf(q.xg, 2)}–${nf(q.xg_e, 2)}</td><td>${fmt(TC.cfp, TC.cfp.f(q))}</td><td>${fmt(TC.xgp, TC.xgp.f(q))}</td><td>${fmt(TC.fop, TC.fop.f(q))}</td><td>${q.pen}–${q.pen_e}</td></tr>`; }).join('')}</tbody></table></div>`;
+  <div class="tw tall"><table><thead><tr><th class="l">Datum</th><th class="t">Match</th><th>Resultat</th><th>Skott</th><th title="Förväntade mål för och emot">Förv. mål (xG)</th><th title="${esc(TC.cfp.d)}">Corsi %</th><th title="${esc(TC.xgp.d)}">xG %</th><th title="${esc(TC.fop.d)}">Tekn. %</th><th title="Egna och motståndarnas utvisningar">Utvisningar</th></tr></thead><tbody>${lr.map(x => { const q = sumTeam([x]); return `<tr><td class="l">${dShort(x.g.date)}</td><td class="t"><a class="lnk" href="#" data-m="${esc(x.g.id)}">${x.side ? 'i' : 'mot'} ${esc(tName(x.opp))}</a></td><td><span class="res ${x.win ? 'V' : 'F'}">${x.gf}–${x.ga}${['', ' ÖT', ' SL'][x.ext]}</span></td><td>${q.s}–${q.s_e}</td><td>${nf(q.xg, 2)}–${nf(q.xg_e, 2)}</td><td>${fmt(TC.cfp, TC.cfp.f(q))}</td><td>${fmt(TC.xgp, TC.xgp.f(q))}</td><td>${fmt(TC.fop, TC.fop.f(q))}</td><td>${q.pen}–${q.pen_e}</td></tr>`; }).join('')}</tbody></table></div>`;
 }
 const shortD = {gax: 'Gjorda mål mot förväntat', gaa: 'Insläppta mål mot förväntat', xs: 'Egna skott: borde gå in', gs: 'Egna skott: gick in', xse: 'Motståndarnas skott: borde gå in', gse: 'Motståndarnas skott: gick in',
   sh5: 'Skottprocent i 5 mot 5', sv5: 'Räddningsprocent i 5 mot 5', pdo: 'PDO i 5 mot 5', cfp: 'Andel av skottförsöken i 5 mot 5 (Corsi)', xgp: 'Andel av förväntade mål i 5 mot 5', ppp: 'Powerplay: gav mål', pkp: 'Boxplay: utan insläppt mål', pen: 'Egna utvisningar per match'};
+
+/* ===================== MÅLVAKTER ===================== */
+function viewGoalies() {
+  if (S.id) return viewGoalie();
+  const f = filt(), L = gkPool(f), lag = S.lag || 'alla', old = f.y !== DB.code;
+  let R;
+  if (lag === 'alla') R = L; else if (old) R = L.filter(x => x.s.team === lag);
+  else { const Z = sets(f); R = GK.filter(s => s.teams.includes(lag)).map(s => { const A = aggGk(s, f, Z, lag); return A && {s, A, ok: !f.n && !f.ha && A.sa >= GR.min_skott_mv}; }).filter(Boolean); }
+  const cols = GCOLS.filter(k => L.some(x => ok(GC[k].f(x.A)))), whole = !f.n && !f.ha;
+  const sort = cols.includes(S.sort) ? S.sort : cols.includes('gsax') ? 'gsax' : 'svp', c = GC[sort], asc = S.dir === 'asc';
+  const rows = R.map(x => { const v = {}; cols.forEach(k => v[k] = GC[k].f(x.A)); return {html: gLink(x.s), plain: x.s.name, team: tName(lag === 'alla' ? x.s.team : lag), v, low: whole && !x.ok && !c.plain, me: lag === 'alla' && x.s.team === HV, rank: rank(c, x, L)}; });
+  const v = {}; cols.forEach(k => v[k] = average(GC[k], whole ? L : L.map(x => ({...x, ok: true}))));
+  const codes = old ? OLD[f.y].teams.map(t => t.code) : Object.keys(DB.teams);
+  const gone = GCOLS.filter(k => !cols.includes(k));
+  return `<h1>Målvakter</h1><p class="what">Alla målvakter i SHL. Klicka på en rubrik för att sortera och på ett namn för att se allt om målvakten. Håll musen över en rubrik så förklaras den.</p>
+  <div class="frow"><label>Säsong<select data-f="y">${opts(seasonOpts(), f.y)}</select></label>
+  <label>Lag<select data-f="lag">${opts([['alla', 'Hela SHL'], ...codes.map(x => [x, tName(x)]).sort((a, b) => (b[0] === HV) - (a[0] === HV) || a[1].localeCompare(b[1], 'sv'))], lag)}</select></label>
+  ${old ? '' : `<label>Matcher<select data-f="n">${opts([[0, 'Hela säsongen'], [10, 'Senaste 10'], [5, 'Senaste 5']], f.n)}</select></label>
+  <label>Hemma/borta<select data-f="ha">${opts([['', 'Alla'], ['h', 'Hemma'], ['b', 'Borta']], f.ha)}</select></label>`}${actions}</div>
+  <p class="showing">Visar: <b>${esc(lag === 'alla' ? 'Hela SHL' : tName(lag))}, ${esc(selLabel(f))} ${esc(seasonOpts().find(x => x[0] === f.y)[1])}</b>, ${rows.length} målvakter, sorterat på ${esc(c.l)}.</p>
+  ${table({cols, defs: GC, rows, avgs: [{name: 'SHL-snitt', v}], sort, asc, firstLabel: 'Målvakt', name: `malvakter-${lag}-${f.y}`, rk: whole && !c.plain, team: lag === 'alla', tall: rows.length > 20})}
+  <p class="note">${whole ? `Gråa och sist: under ${GR.min_skott_mv} skott på mål emot. De har ingen plats och räknas inte i snittet. Plats 1 = ${c.low ? 'lägst' : 'högst'}.` : 'Plats i SHL visas bara för hela säsongen, urvalet är för litet annars.'}${gone.length ? ` ${old ? 'Finns inte för den här säsongen' : 'Finns bara för hela säsongen, hemma och borta ihop'}: ${esc(gone.map(k => GC[k].l).join(', '))}.` : ''}</p>`;
+}
+const GM = {svp: ['Räddningsprocent', 1], cum: ['xG +/− summerat över säsongen', 0], gsax: ['xG +/− per match', 1], sa: ['Skott på mål emot per match', 1], xga: ['Förväntade insläppta per match', 1], ga: ['Insläppta per match', 1]};
+function viewGoalie() {
+  const s = GK.find(x => x.pid === S.id);
+  if (!s) return `<button class="back" data-back>‹ Alla målvakter</button><p class="none">Målvakten finns inte i årets data.</p>`;
+  const f = {y: DB.code, n: 0, ha: ''}, L = gkPool(f), x = L.find(q => q.s === s), n = s.log.length, m = S.m in GM ? S.m : 'svp';
+  const keys = GCOLS.filter(k => ok(GC[k].f(x.A)));
+  const labels = s.log.map(r => dShort(GAMES[r.gi].date)), tips = s.log.map(r => { const g = GAMES[r.gi]; return `${dShort(g.date)} ${r.side ? 'i' : 'mot'} ${tName(r.side ? g.h : g.a)}`; });
+  let ch;
+  if (m === 'cum') { let t = 0; ch = chart(labels, [{name: 'Summa så långt', col: css('--c-hv'), pts: s.log.map(r => t += r.r[KG.xga] - r.r[KG.ga])}], {t: 's', dec: 1, d: GM.cum[0]}, {ref: 0, refName: 'Som förväntat', tips}); }
+  else {
+    const c = {...GC[m], dec: m === 'svp' ? 1 : 2}, calc = (a, b) => { const v = c.f(sumGk(s.log.slice(a, b))); return m === 'svp' ? v : v / (b - a); };
+    const okL = L.filter(q => q.ok), ref = m === 'svp' ? average(GC.svp, L) : m === 'gsax' ? 0 : mean(okL.map(q => c.f(sumGk(q.s.log)) / q.s.log.length));
+    ch = chart(labels, [{name: 'Match', col: css('--c-hv'), dots: true, pts: s.log.map((_, i) => calc(i, i + 1))}, {name: `Senaste ${CONFIG.roll} ihop`, col: css('--cream'), pts: rolling(n, CONFIG.roll, calc)}], c, {ref, refName: m === 'gsax' ? 'Som förväntat' : 'SHL-snitt', tips});
+  }
+  const lc = ['sa', 'ga', 'svp', 'xga', 'gsax'], LD = {...GC, xga: {...GC.xga, dec: 2}, gsax: {...GC.gsax, dec: 2}};
+  const lr = s.log.map(r => { const g = GAMES[r.gi]; return {g, r, A: sumGk([r]), my: r.side ? g.ga : g.gh, th: r.side ? g.gh : g.ga}; }).reverse();
+  EXPORT = {name: `${s.name.replace(/\s+/g, '-')}-match-for-match`, head: ['Datum', 'Match', 'Resultat', 'Speltid', ...lc.map(k => GC[k].l)], rows: lr.map(q => [q.g.date, `${q.r.side ? 'i' : 'mot'} ${tName(q.r.side ? q.g.h : q.g.a)}`, `${q.my}–${q.th}`, mmss(q.A.toi), ...lc.map(k => expVal(LD[k], LD[k].f(q.A)))])};
+  return `<button class="back" data-back>‹ Alla målvakter</button>
+  <div class="head" style="margin-top:16px"><span class="nr">${s.nr || '–'}</span><div><h1>${esc(s.name)}</h1><p>Målvakt, ${esc(s.teams.map(tName).join(' och '))}, ${n} matcher ${esc(DB.season)}. <button class="lnk" data-cmp="${esc(s.pid)}" data-typ="malvakter">Jämför med andra ›</button></p></div></div>
+  <div class="grid2"><div><div class="tw"><table><thead><tr><th class="l">Hela säsongen</th><th>Siffra</th><th>SHL-snitt</th><th class="rk">Plats</th></tr></thead><tbody>${keys.map(k => { const r = rank(GC[k], x, L); return `<tr><td class="l" title="${esc(GC[k].d)}">${esc(GD[k] || GC[k].d.split(/[.:]/)[0])}</td><td class="srt">${fmt(GC[k], GC[k].f(x.A))}</td><td>${GC[k].plain ? '' : fmt({...GC[k], dec: GC[k].dec ?? 1}, average(GC[k], L))}</td><td class="rk">${GC[k].plain ? '' : r ? `${r[0]} av ${r[1]}` : '–'}</td></tr>`; }).join('')}</tbody></table></div>
+  <p class="note">${x.ok ? `Snitt och plats bland målvakter med minst ${GR.min_skott_mv} skott på mål emot. Plats 1 = lägst för förluster och insläppta, annars högst.` : `Under ${GR.min_skott_mv} skott på mål emot, därför ingen plats.`} xG +/− räknas utan straffar och kan därför skilja något från insläppta mål. SHL:s säsongssumma kan också skilja något från matcherna ihop.</p>
+  <h2>Var i kassen målen gått in</h2><div id="net"><p class="none">Hämtar …</p></div></div>
+  <div><div class="chart"><div class="frow"><label>Utveckling match för match<select data-f="m">${opts(Object.entries(GM).map(([k, v]) => [k, v[0]]), m)}</select></label></div>${ch}</div>
+  <h2>Säsong för säsong</h2><div id="years"><p class="none">Hämtar …</p></div></div></div>
+  <div class="frow" style="margin-top:28px;align-items:center"><h2 style="margin:0">Match för match</h2>${actions}</div>
+  <div class="tw tall"><table><thead><tr><th class="l">Datum</th><th class="t">Match</th><th>Resultat</th><th>Speltid</th>${lc.map(k => `<th title="${esc(GC[k].d)}">${esc(GC[k].l)}</th>`).join('')}</tr></thead><tbody>${lr.map(q => `<tr><td class="l">${dShort(q.g.date)}</td><td class="t"><a class="lnk" href="#" data-m="${esc(q.g.id)}">${q.r.side ? 'i' : 'mot'} ${esc(tName(q.r.side ? q.g.h : q.g.a))}</a></td><td>${q.my}–${q.th}${EXT[q.g.ext]}</td><td>${mmss(q.A.toi)}</td>${lc.map(k => `<td>${fmt(LD[k], LD[k].f(q.A))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+const EXT = ['', ' ÖT', ' SL'];
+const GD = {n: 'Matcher', gsax: 'xG +/−, alla lägen', gs60: 'xG +/− per 60 min', xga: 'Förväntade insläppta', gaa: 'Insläppta per 60 min', sa60: 'Skott på mål emot per 60 min', svp: 'Räddningsprocent', so: 'Hållna nollor'};
+function netSvg(net, league) {      // samma uppritning som på målvaktssidan: 7 8 9 uppe, 4 5 6 mitten, 1 2 3 nere, sett från skytten
+  const n = net.n, tot = n.reduce((a, b) => a + b, 0), lt = league.reduce((a, b) => a + b, 0), mx = Math.max(1, ...n), W = 300, H = 186, pad = 15, cw = 90, ch = 57;
+  let g = '';
+  [[7, 8, 9], [4, 5, 6], [1, 2, 3]].forEach((row, ri) => row.forEach((sec, ci) => {
+    const x = pad + ci * cw, y = pad + ri * ch, k = n[sec - 1];
+    if (sec === 5 || sec === 8) { g += `<rect x="${x + 1}" y="${y + 1}" width="${cw - 2}" height="${ch - 2}" rx="3" fill="url(#hatch)" opacity=".5"/>`; return; }
+    const sh = tot ? k / tot : 0, hot = k >= GR.net_mal && sh - league[sec - 1] / lt >= GR.net_andel, dark = k / mx > .55;
+    g += `<rect x="${x + 1}" y="${y + 1}" width="${cw - 2}" height="${ch - 2}" rx="3" fill="rgba(252,210,19,${(.08 + .8 * k / mx).toFixed(2)})"${hot ? ' stroke="#F4F6FA" stroke-width="2.5"' : ''}/><text x="${x + cw / 2}" y="${y + ch / 2 + 2}" text-anchor="middle" style="font:600 20px var(--sans);fill:${dark ? '#0B1E3D' : '#F4F6FA'}">${k}</text><text x="${x + cw / 2}" y="${y + ch / 2 + 20}" text-anchor="middle" style="font:500 12px var(--sans);fill:${dark ? '#0B1E3D' : '#A9B6CC'}">${nf(100 * sh)} %</text>`;
+  }));
+  return `<div class="netw"><svg viewBox="0 0 ${W} ${H + 2}" role="img" aria-label="Var målen gått in, sett från skytten"><defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="rgba(169,182,204,.35)" stroke-width="2"/></pattern></defs>${g}<path d="M12,${H} V12 H288 V${H}" fill="none" stroke="#E5484D" stroke-width="5" stroke-linejoin="round"/></svg></div>
+  <p class="note">Sett från skytten. Bygger på ${tot} mål${net.x ? `, ${net.x} med målvakten ur position är inte med` : ''}. Vit ram = klart större andel än SHL-snittet där.</p>`;
+}
+async function fillGoalie() {
+  const id = S.id, s = GK.find(x => x.pid === id); if (!s) return;
+  const rows = [{y: DB.season, team: s.teams.map(tName).join(', '), A: gkPool({y: DB.code, n: 0, ha: ''}).find(q => q.s === s).A}];
+  let miss = false;
+  for (const y of CONFIG.oldSeasons) { try { (await loadOld(y)).gks.filter(r => norm(r.s.name) === norm(s.name)).forEach(r => rows.push({y: `${y}/${y + 1}`, team: tName(r.s.team), A: r.A})); } catch (e) { miss = true; } }
+  if (!NETS) { try { const r = await fetch(CONFIG.goalies, {cache: 'no-cache'}); if (!r.ok) throw 0; NETS = await r.json(); } catch (e) { /* visas nedan */ } }
+  if (S.id !== id || !$('#years') || !$('#net')) return;
+  const ks = ['n', 'w', 'l', 'so', 'sa', 'ga', 'gaa', 'svp'];
+  $('#years').innerHTML = `<div class="tw"><table><thead><tr><th class="l">Säsong</th><th class="t">Lag</th>${ks.map(k => `<th title="${esc(GC[k].d)}">${esc(GC[k].l)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr><td class="l">${esc(r.y)}</td><td class="t">${esc(r.team)}</td>${ks.map(k => `<td>${fmt(GC[k], GC[k].f(r.A))}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="note">Bara grundserien i SHL från 2023/24, SHL:s egna siffror.${miss ? ' Någon säsong gick inte att hämta.' : ''}</p>`;
+  const q = NETS && NETS.rows.find(r => String(r.pid) === String(id));
+  $('#net').innerHTML = q && q.net ? netSvg(q.net, NETS.net_league) : '<p class="none">Finns inte för den här målvakten.</p>';
+}
+
+/* ===================== MATCHER ===================== */
+const MC = {
+  date: {l: 'Datum', d: 'Datum', t: 'd', plain: 1, f: q => q.date},
+  sf:  {l: 'Skott för', d: 'Egna skott på mål', f: q => q.A.s},
+  sa:  {l: 'Skott emot', d: 'Motståndarnas skott på mål', low: 1, f: q => q.A.s_e},
+  xgf: {l: 'xG för', d: 'Förväntade mål', dec: 2, f: q => q.A.xg},
+  xga: {l: 'xG emot', d: 'Motståndarnas förväntade mål', dec: 2, low: 1, f: q => q.A.xg_e},
+  xgd: {l: 'xG-skillnad', d: 'Förväntade mål för minus emot', t: 's', dec: 2, f: q => q.A.xg - q.A.xg_e},
+  cfp: {...TC.cfp, f: q => TC.cfp.f(q.A)}, xgp: {...TC.xgp, f: q => TC.xgp.f(q.A)}, fop: {...TC.fop, f: q => TC.fop.f(q.A)},
+  pen: {l: 'Egna utv.', d: 'Egna utvisningar, lagstraff inräknade', low: 1, f: q => q.A.pen},
+  pne: {l: 'Motst. utv.', d: 'Motståndarnas utvisningar', f: q => q.A.pen_e},
+  tot: {l: 'Mål totalt', d: 'Mål av båda lagen', f: q => q.g.gh + q.g.ga},
+  dif: {l: 'Målskillnad', d: 'Hur många mål det skilde', f: q => Math.abs(q.g.gh - q.g.ga)},
+  hs:  {l: 'Skott hemma', d: 'Hemmalagets skott på mål', f: q => q.A && q.A.s}, as: {l: 'Skott borta', d: 'Bortalagets skott på mål', f: q => q.A && q.A.s_e},
+  hx:  {l: 'xG hemma', d: 'Hemmalagets förväntade mål', dec: 2, f: q => q.A && q.A.xg}, ax: {l: 'xG borta', d: 'Bortalagets förväntade mål', dec: 2, f: q => q.A && q.A.xg_e},
+  pt:  {l: 'Utvisningar', d: 'Utvisningar av båda lagen', f: q => q.A && q.A.pen + q.A.pen_e},
+  pub: {l: 'Publik', d: 'Publik enligt Swehockey', dec: 0, f: q => q.pub}
+};
+const dKey = (iso, i) => +iso.replace(/-/g, '') + i / 1e4;
+function viewGames() {
+  if (S.id) return viewGame();
+  const f = filt(), old = f.y !== DB.code, lag = S.lag || HV, all = lag === 'alla';
+  const R = {}; REFS.games.forEach(g => R[g[9]] = g);
+  let Q;
+  if (old) Q = REFS.games.filter(g => g[10] === f.y).map((g, i) => ({g: {h: g[2], a: g[3], gh: g[7], ga: g[8], ext: 0, id: g[9], typ: g[11]}, date: dKey(g[0], i), pub: g[6]}));
+  else Q = GAMES.map((g, i) => ({g, date: dKey(g.date, i), pub: R[g.id] && R[g.id][6]}));
+  const codes = [...new Set(Q.flatMap(q => [q.g.h, q.g.a]))].map(x => [x, tName(x)]).sort((a, b) => a[1].localeCompare(b[1], 'sv'));
+  if (!all) Q = Q.filter(q => q.g.h === lag || q.g.a === lag);
+  Q.forEach(q => { q.side = !all && q.g.a === lag ? 1 : 0; q.my = q.side ? q.g.ga : q.g.gh; q.th = q.side ? q.g.gh : q.g.ga; q.opp = q.side ? q.g.h : q.g.a; if (!old) q.A = sumTeam([TG[q.side ? q.g.a : q.g.h].find(x => x.g === q.g)]); });
+  if (S.mo) Q = Q.filter(q => all ? q.g.h === S.mo || q.g.a === S.mo : q.opp === S.mo);
+  if (!all && S.ha) Q = Q.filter(q => S.ha === 'h' ? !q.side : q.side);
+  if (S.res === 'v') Q = Q.filter(q => q.my > q.th); if (S.res === 'f') Q = Q.filter(q => q.my < q.th); if (S.res === 'x') Q = Q.filter(q => q.g.ext);
+  const base = all ? ['date', 'tot', 'dif', 'hs', 'as', 'hx', 'ax', 'pt', 'pub'] : old ? ['date', 'tot', 'pub'] : ['date', 'sf', 'sa', 'xgf', 'xga', 'xgd', 'cfp', 'xgp', 'fop', 'pen', 'pne', 'pub'];
+  const cols = base.filter(k => Q.some(q => ok(MC[k].f(q)))); if (!cols.length) cols.push('date');
+  const sort = cols.includes(S.sort) ? S.sort : 'date', asc = S.dir === 'asc';
+  const T = {p: 'slutspel', q: 'kval'};
+  const rows = Q.map(q => { const v = {}; cols.forEach(k => v[k] = MC[k].f(q)); const res = `${all ? q.g.gh : q.my}–${all ? q.g.ga : q.th}${EXT[q.g.ext]}`, name = all ? `${tName(q.g.h)}–${tName(q.g.a)}` : `${q.side ? 'i' : 'mot'} ${tName(q.opp)}`, extra = T[q.g.typ] ? `<small>${T[q.g.typ]}</small>` : '';
+    return {html: `<span class="res ${all ? '' : q.my > q.th ? 'V' : 'F'}" style="min-width:62px;margin-right:10px">${res}</span>${old ? esc(name) : `<a href="#" data-m="${esc(q.g.id)}">${esc(name)}</a>`}${extra}`, plain: `${name} ${res}`, v}; });
+  const v = {}; cols.forEach(k => { const x = Q.map(MC[k].f).filter(ok); v[k] = x.length ? mean(x) : null; });
+  if (!all && !old && Q.length) { const A = sumTeam(Q.map(q => TG[lag].find(x => x.g === q.g))); ['cfp', 'xgp', 'fop'].forEach(k => v[k] = MC[k].f({A})); }   // procent räknas på summorna, som på Lag
+  const MD = {}; cols.forEach(k => MD[k] = MC[k]);
+  const w = Q.filter(q => q.my > q.th).length;
+  const html = table({cols, defs: MD, rows, avgs: Q.length > 1 ? [{name: 'Snitt i urvalet', v}] : [], sort, asc, firstLabel: 'Match', name: `matcher-${lag}-${f.y}`, tall: rows.length > 20});
+  return `<h1>Matcher</h1><p class="what">Klicka på en match för att se allt om den. Klicka på en rubrik för att sortera, till exempel efter flest skott eller störst xG-skillnad.</p>
+  <div class="frow"><label>Säsong<select data-f="y">${opts(seasonOpts(), f.y)}</select></label>
+  <label>Lag<select data-f="lag">${opts([...(codes.some(x => x[0] === HV) ? [[HV, 'HV71']] : []), ['alla', 'Hela SHL'], ...codes.filter(x => x[0] !== HV)], lag)}</select></label>
+  <label>Motståndare<select data-f="mo">${opts([['', 'Alla'], ...codes.filter(x => x[0] !== lag)], S.mo)}</select></label>
+  ${all ? '' : `<label>Hemma/borta<select data-f="ha">${opts([['', 'Alla'], ['h', 'Hemma'], ['b', 'Borta']], S.ha)}</select></label>`}
+  <label>Resultat<select data-f="res">${opts([['', 'Alla'], ...(all ? [] : [['v', 'Vinster'], ['f', 'Förluster']]), ...(old ? [] : [['x', 'Till övertid']])], S.res)}</select></label>${actions}</div>
+  <p class="showing">Visar: <b>${esc(all ? 'Hela SHL' : tName(lag))}${S.mo ? ' mot ' + esc(tName(S.mo)) : ''}, ${esc(seasonOpts().find(x => x[0] === f.y)[1])}</b>, ${Q.length} matcher${all || !Q.length ? '' : `, ${w} ${w === 1 ? 'vinst' : 'vinster'} och ${Q.length - w} ${Q.length - w === 1 ? 'förlust' : 'förluster'}`}.</p>${html}
+  <p class="note">${old ? 'Tidigare säsonger har bara resultat och publik här, slutspel och kval är med. Om en match gick till övertid framgår inte.' : 'ÖT = övertid, SL = straffläggning.'}${REFS.games.length ? '' : ' Publik och äldre matcher gick inte att hämta just nu.'}</p>`;
+}
+function viewGame() {
+  const g = GAMES.find(x => x.id === S.id), back = '<button class="back" data-back>‹ Alla matcher</button>';
+  if (!g) return back + '<p class="none">Matchen finns inte i årets data.</p>';
+  const A = sumTeam([TG[g.h].find(x => x.g === g)]), H = esc(tName(g.h)), B = esc(tName(g.a)), rf = REFS.games.find(x => x[9] === g.id);
+  const p1 = (v, d) => fmt({dec: d, t: 'p'}, v), inv = v => ok(v) ? 100 - v : null;
+  const cmp = [['Mål', g.gh, g.ga], ['Förväntade mål (xG)', nf(A.xg, 2), nf(A.xg_e, 2)], ['Skott på mål', A.s, A.s_e], ['Skottförsök', A.c, A.c_e], ['Mål i 5 mot 5', A.g5, A.g5_e], ['Förväntade mål i 5 mot 5', nf(A.xg5, 2), nf(A.xg5_e, 2)],
+    ['Andel av skottförsöken i 5 mot 5 (Corsi)', p1(TC.cfp.f(A), 1), p1(inv(TC.cfp.f(A)), 1)], ['Egna skott: borde gå in', p1(TC.xs.f(A), 1), p1(TC.xse.f(A), 1)], ['Vunna tekningar', `${A.fow} (${p1(TC.fop.f(A), 0)})`, `${A.fol} (${p1(inv(TC.fop.f(A)), 0)})`], ['Utvisningar', A.pen, A.pen_e]];
+  const who = {}; SK.forEach(s => who[s.pid] = s); const nm = p => who[p] ? `<a class="lnk" href="#" data-p="${esc(p)}">${esc(kortNamn(who[p].name))}</a>` : p ? 'Okänd' : '';
+  let sc = [0, 0]; const LG = {EQ: 'Lika', PP: 'Powerplay', SH: 'Boxplay'};
+  const goals = g.goals.map(x => { sc[x[2]]++; const t = (x[0] - 1) * 1200 + x[1]; return `<tr><td class="l">${mmss(t)}</td><td class="t">${x[2] ? B : H}</td><td>${sc[0]}–${sc[1]}</td><td class="t">${nm(x[3])}</td><td class="t">${[x[4], x[5]].filter(Boolean).map(nm).join(', ') || '–'}</td><td class="t">${LG[String(x[6]).slice(0, 2)] || esc(x[6])}${x[7] ? ', tom kasse' : ''}${x[0] === 4 ? ', övertid' : ''}</td></tr>`; }).join('');
+  const lc = ['toi', 'g', 'a', 'sog', 'c', 'xg', 'pm5', 'hits', 'bks', 'fow', 'fol', 'pim'], D2 = {...PC, toi: {...PC.toi, l: 'Istid', d: 'Istid'}, xg: {...PC.xg, l: 'xG', dec: 2}, sog: {...PC.sog, l: 'På mål'}, c: {...PC.c, l: 'Försök'}, hits: {...PC.hits, l: 'Tackl.'}, fow: {...PC.fow, l: 'T+', d: 'Vunna tekningar'}, fol: {...PC.fol, l: 'T−', d: 'Förlorade tekningar'}, pim: {...PC.pim, l: 'Utv.'}};
+  const ex = [], squad = side => { const R = SK.map(s => ({s, r: s.log.find(q => q.gi === g.i && q.side === side)})).filter(q => q.r).map(q => ({s: q.s, A: sumLog([q.r])})).sort((a, b) => b.A.toi - a.A.toi), code = side ? g.a : g.h;
+    R.forEach(q => ex.push([tName(code), q.s.name, ...lc.map(k => expVal(D2[k], D2[k].f(q.A)))]));
+    return `<div><h2>${side ? B : H}</h2><div class="tw"><table><thead><tr><th class="l">Spelare</th>${lc.map(k => `<th title="${esc(D2[k].d)}">${esc(D2[k].l)}</th>`).join('')}</tr></thead><tbody>${R.map(q => `<tr><td class="l">${pLink({...q.s, team: code})}</td>${lc.map(k => `<td>${fmt(D2[k], D2[k].f(q.A))}</td>`).join('')}</tr>`).join('') || '<tr><td class="none" colspan="13">Spelarstatistik saknas.</td></tr>'}</tbody></table></div></div>`; };
+  const gks = [0, 1].flatMap(side => GK.map(s => ({s, side, r: s.log.find(q => q.gi === g.i && q.side === side)})).filter(q => q.r).map(q => { const a = sumGk([q.r]); return `<tr><td class="l">${gLink({...q.s, team: side ? g.a : g.h})}</td><td class="t">${side ? B : H}</td><td>${mmss(a.toi)}</td><td>${a.sa}</td><td>${a.ga}</td><td>${fmt(GC.svp, GC.svp.f(a))}</td><td>${nf(a.xga, 2)}</td><td class="srt">${sf(a.xga - a.mga, 2)}</td></tr>`; })).join('');
+  const S1 = squad(0), S2 = squad(1);
+  EXPORT = {name: `${tName(g.h)}-${tName(g.a)}-${g.date}`, head: ['Lag', 'Spelare', ...lc.map(k => D2[k].l)], rows: ex};
+  return `${back}<div class="head" style="margin-top:16px"><div><h1>${H}–${B} ${g.gh}–${g.ga}${EXT[g.ext]}</h1><p>${dShort(g.date)} ${g.date.slice(0, 4)}, omgång ${g.round}${rf ? `. Publik ${nf(rf[6])}. Domare ${esc(rf[4].map(i => REFS.refs[i]).join(' och '))}` : ''}.${g.h === HV || g.a === HV ? ` <a class="lnk" href="../live/?match=${encodeURIComponent(g.id)}">Skottkartan och minut för minut ›</a>` : ''}</p></div></div>
+  <div class="grid2"><div><div class="tw"><table><thead><tr><th class="l">Hela matchen</th><th>${H}</th><th>${B}</th></tr></thead><tbody>${cmp.map(r => `<tr><td class="l">${r[0]}</td><td class="srt">${r[1]}</td><td class="srt">${r[2]}</td></tr>`).join('')}</tbody></table></div></div>
+  <div><div class="tw"><table><thead><tr><th class="l">Tid</th><th class="t">Mål för</th><th>Ställning</th><th class="t">Målskytt</th><th class="t">Assist</th><th class="t">Läge</th></tr></thead><tbody>${goals || '<tr><td class="none" colspan="6">Inga mål under speltid.</td></tr>'}</tbody></table></div>${g.ext === 2 ? '<p class="note">Avgjord på straffar. Straffarna är inte med i listan.</p>' : ''}
+  <h2>Målvakterna</h2><div class="tw"><table><thead><tr><th class="l">Målvakt</th><th class="t">Lag</th><th>Speltid</th><th>Skott emot</th><th>Insläppta</th><th>Räddn. %</th><th>Förv. insläppta</th><th title="${esc(GC.gsax.d)}">xG +/−</th></tr></thead><tbody>${gks}</tbody></table></div></div></div>
+  <div class="frow" style="margin-top:28px;align-items:center"><h2 style="margin:0">Spelarna</h2>${actions}</div><div class="vs">${S1}${S2}</div>`;
+}
+
+/* ===================== JÄMFÖR ===================== */
+const CMP = {
+  spelare: {t: 'Spelare', ph: 'Lägg till en spelare', defs: PC, cols: ['n', 'toi', 'p', 'g', 'a', 'p60', 'xg', 'xg60', 'gax', 'sog', 'c60', 'gf5', 'ga5', 'pm5', 'cfp', 'pp', 'ppp', 'bp', 'fop', 'hits', 'bks', 'pim'], lab: SP, m: ['toi', 'xg', 'p', 'c', 'sog', 'pm5', 'hits', 'bks']},
+  malvakter: {t: 'Målvakter', ph: 'Lägg till en målvakt', defs: GC, cols: GCOLS, lab: GD, m: ['svp', 'gsax', 'sa', 'xga', 'ga']},
+  lag: {t: 'Lag', ph: 'Lägg till ett lag', defs: TC, cols: ['pos', 'n', 'pts', 'ppm', 'gf', 'ga', 'sfm', 'sam', 'xgf', 'xga', 'gax', 'gaa', 'cfp', 'xgp', 'sh5', 'sv5', 'pdo', 'ppp', 'pkp', 'fop', 'pen', 'pne'], lab: null, m: ['xgp', 'cfp', 'ppm', 'gf', 'ga', 'sfm', 'sam', 'xgf', 'xga', 'fop', 'pen']}
+};
+const cmpTyp = () => S.typ in CMP ? S.typ : 'spelare';
+function cmpList(t) { return t === 'lag' ? Object.keys(DB.teams).map(c => ({id: c, name: tName(c), team: c})) : (t === 'spelare' ? SK : GK).map(s => ({id: s.pid, name: s.name, team: s.team, s})); }
+function cmpIds() {
+  if (S.ids === '-') return [];
+  const t = cmpTyp(), have = new Set(cmpList(t).map(x => x.id)), q = [...new Set(S.ids.split(','))].filter(x => have.has(x)).slice(0, 4);
+  if (q.length) return q;
+  if (t === 'lag') { const L = teamsFor({y: DB.code, n: 0, ha: ''}); return [HV, L.find(x => x.code !== HV).code]; }
+  if (t === 'malvakter') return GK.filter(s => s.team === HV).slice(0, 2).map(s => s.pid);
+  return pool({y: DB.code, n: 0, ha: ''}).filter(x => x.s.team === HV).sort((a, b) => b.A.g + b.A.a - a.A.g - a.A.a).slice(0, 2).map(x => x.s.pid);
+}
+function viewCompare() {
+  const t = cmpTyp(), Q = CMP[t], ids = cmpIds(), list = cmpList(t), f = {y: DB.code, n: +S.n, ha: S.ha}, who = ids.map(id => list.find(x => x.id === id));
+  const isT = t === 'lag', L = isT ? teamsFor(f) : t === 'spelare' ? pool(f) : gkPool(f), D = Q.defs;
+  const X = who.map(w => isT ? L.find(A => A.code === w.id) : L.find(x => x.s === w.s));
+  const A = X.map(x => x && (isT ? x : x.A)), col = i => CONFIG.colors[i].startsWith('--') ? css(CONFIG.colors[i]) : CONFIG.colors[i];
+  const label = k => (isT ? shortD : Q.lab)[k] || D[k].d.split(/[.:(]/)[0], short = w => isT ? w.name : kortNamn(w.name);
+  const cols = Q.cols.filter(k => A.some(a => a && ok(D[k].f(a))));
+  const rk = (k, x) => { if (!x) return ''; const r = isT ? tRank(D[k], x, L) : rank(D[k], x, L); return r ? `<small>${r[0]} av ${r[1]}</small>` : ''; };
+  const grps = [...new Set(who.map(w => w.s && w.s.grp))], avg = k => { if (D[k].plain) return ''; if (isT) return fmt({...D[k], dec: D[k].dec ?? 1}, tAverage(D[k], L)); return grps.map(g => fmt({...D[k], dec: D[k].avg || D[k].dec ? D[k].dec : 1}, average(D[k], L.filter(x => x.s.grp === g).map(x => t === 'malvakter' && (f.n || f.ha) ? {...x, ok: true} : x)))).join(' / '); };
+  const avgName = isT || t === 'malvakter' ? 'SHL-snitt' : 'SHL-snitt ' + grps.map(g => GRP[g]).join(' / ');
+  // grafen: varje lags/spelares egna matcher i urvalet, fem ihop
+  const m = Q.m.includes(S.m) ? S.m : Q.m[0], c0 = isT ? TMC[m] : D[m], rate = isT || ['toi', 'svp'].includes(m), sum = isT ? sumTeam : t === 'spelare' ? sumLog : sumGk, Z = sets(f);
+  const logs = who.map(w => isT ? gameSet(w.id, f) : w.s.log.filter(x => Z[x.team].has(x.gi) && (!f.n || x.team === w.s.team))), n = Math.max(0, ...logs.map(l => l.length));
+  const N = f.n === 5 ? 1 : CONFIG.roll, cg = {...c0, dec: c0.t === 'm' ? 0 : c0.t === 'p' ? 1 : 2};
+  const ser = who.map((w, i) => { const r = rolling(logs[i].length, N, (a, b) => { const v = c0.f(sum(logs[i].slice(a, b))); return ok(v) ? rate ? v : v / (b - a) : null; }); return {name: short(w), col: col(i), pts: Array.from({length: n}, (_, j) => r[j] ?? null)}; });
+  EXPORT = {name: `jamfor-${t}`, head: ['', ...who.map(w => w.name), avgName], rows: cols.map(k => [label(k), ...A.map(a => a ? expVal(D[k], D[k].f(a)) : ''), avg(k).replace(' %', '').replace('−', '-')])};
+  return `<h1>Jämför</h1><p class="what">Två till fyra spelare, målvakter eller lag bredvid varandra.</p>
+  <div class="frow"><label>Jämför<select data-f="typ">${opts(Object.entries(CMP).map(([k, v]) => [k, v.t]), t)}</select></label>
+  <label>Matcher<select data-f="n">${opts([[0, 'Hela säsongen'], [10, 'Lagens senaste 10'], [5, 'Lagens senaste 5']], f.n)}</select></label>
+  <label>Hemma/borta<select data-f="ha">${opts([['', 'Alla'], ['h', 'Hemma'], ['b', 'Borta']], f.ha)}</select></label>${actions}</div>
+  <div class="chips">${who.map((w, i) => `<span class="chip"><i style="background:${col(i)}"></i>${esc(short(w))}${isT ? '' : `<span class="ps" style="color:var(--sage);font-weight:400;font-size:13px">${esc(tName(w.team))}</span>`}<button data-rm="${esc(w.id)}" aria-label="Ta bort ${esc(w.name)}">×</button></span>`).join('')}
+  ${ids.length < 4 ? `<div class="add"><input id="add" type="search" placeholder="${Q.ph}" aria-label="${Q.ph}" autocomplete="off" spellcheck="false"><div class="hits" id="addhits" hidden></div></div>` : '<span class="upd">Fyra är max. Ta bort någon för att lägga till en ny.</span>'}</div>
+  ${!ids.length ? '<p class="none">Lägg till minst två att jämföra.</p>' : `<p class="showing">Visar: <b>${esc(selLabel(f))} ${esc(DB.season)}</b>. Den lilla siffran är platsen i SHL.</p>
+  <div class="${ids.length > 2 ? '' : 'grid2'}"><div class="tw"><table><thead><tr><th class="l"></th>${who.map((w, i) => `<th>${esc(short(w))}</th>`).join('')}<th>${esc(avgName)}</th></tr></thead><tbody>${cols.map(k => `<tr><td class="l" title="${esc(D[k].d)}">${esc(label(k))}</td>${A.map((a, i) => `<td class="srt">${a ? fmt(D[k], D[k].f(a)) : '–'}${rk(k, X[i])}</td>`).join('')}<td>${avg(k)}</td></tr>`).join('')}</tbody></table></div>
+  <div class="chart"${ids.length > 2 ? ' style="margin-top:18px"' : ''}><div class="frow"><label>Utveckling<select data-f="m">${opts(Q.m.map(k => [k, isT ? TMC[k].d.split(/[.:]/)[0] : label(k)]), m)}</select></label></div>${n ? chart(Array.from({length: n}, (_, i) => String(i + 1)), ser, cg, {h: ids.length > 2 ? 230 : 320, ends: true, free: ['toi', 'svp'].includes(m), ref: cg.t === 'p' && isT ? 50 : undefined, refName: 'Jämnt', tips: Array.from({length: n}, (_, i) => `Match ${i + 1}`)}) : '<p class="none">Inga matcher i urvalet.</p>'}
+  <p class="note">${N > 1 ? `Varje punkt är ${N} matcher ihop${rate ? '' : ', som snitt per match'}.` : 'En punkt per match.'} Siffrorna längst ner i grafen är ${isT ? 'lagets' : 'spelarens egna'} matcher i ordning.</p></div></div>`}`;
+}
+function wireAdd() {
+  const I = $('#add'), H = $('#addhits'); if (!I) return;
+  let R = [], at = 0;
+  const draw = () => { H.innerHTML = R.map((x, i) => `<button data-add="${esc(x.id)}"${i === at ? ' class="on"' : ''} tabindex="-1">${esc(x.name)}<span>${cmpTyp() === 'lag' ? '' : esc(tName(x.team))}</span></button>`).join('') || '<p>Ingen träff.</p>'; };
+  const add = id => id && go({ids: [...cmpIds(), id].join(',')}, true).then(() => $('#add') && $('#add').focus());
+  I.addEventListener('input', () => { const q = norm(I.value.trim()); H.hidden = !q; if (!q) return; const w = q.split(/\s+/), cur = cmpIds(); at = 0;
+    R = cmpList(cmpTyp()).filter(x => !cur.includes(x.id) && w.every(z => norm(x.name + ' ' + tName(x.team)).split(/[\s-]+/).some(p => p.startsWith(z)))).sort((a, b) => (b.team === HV) - (a.team === HV)).slice(0, 8); draw(); });
+  I.addEventListener('keydown', e => { if (e.key === 'Enter') add(R[at] && R[at].id); else if (e.key === 'Escape') { I.value = ''; H.hidden = true; } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); at = Math.max(0, Math.min(R.length - 1, at + (e.key === 'ArrowDown' ? 1 : -1))); draw(); } });
+  H.addEventListener('click', e => { const b = e.target.closest('[data-add]'); if (b) { e.stopPropagation(); add(b.dataset.add); } });
+}
 
 /* ===================== TRENDER ===================== */
 const TT = [   // mått, gräns i granser.js
@@ -637,6 +913,7 @@ function viewTrends() {
   const none = n => `<tr><td class="none" colspan="${n}">Ingen tydlig ändring just nu.</td></tr>`;
   const luckT = [['Gjorda mål', 'qg', 'qx'], ['Insläppta mål', 'qg_e', 'qx_e']].flatMap(([w, g, x]) => L.map(A => ({code: A.code, w, g: A[g], x: A[x], d: A[g] - A[x]}))).filter(o => outside(o.d, o.x)).sort((a, b) => Math.abs(b.d) - Math.abs(a.d));
   const luckP = P.filter(x => (all || x.s.team === HV) && outside(x.A.gx - x.A.sx, x.A.sx)).sort((a, b) => Math.abs(b.A.gx - b.A.sx) - Math.abs(a.A.gx - a.A.sx));
+  const luckG = gkPool(whole).filter(x => x.ok && outside(x.A.mga - x.A.xga, x.A.xga)).sort((a, b) => Math.abs(b.A.xga - b.A.mga) - Math.abs(a.A.xga - a.A.mga));
   const mon = {}; GAMES.forEach(g => (mon[g.date.slice(0, 7)] ||= []).push(g));
   const mrow = (name, G) => { const n = G.length, q = f => G.reduce((t, g) => t + f(g), 0); const two = k => q(g => g.s[0][KT[k]] + g.s[1][KT[k]]);
     return `<tr><td class="l">${name}</td><td>${n}</td><td>${nf(q(g => g.gh + g.ga) / n, 2)}</td><td>${nf(two('xg') / n, 2)}</td><td>${nf(two('s') / n, 1)}</td><td>${nf(two('pen') / n, 1)}</td><td>${nf(100 * q(g => g.gh > g.ga ? 1 : 0) / n, 0)} %</td><td>${nf(100 * q(g => g.ext ? 1 : 0) / n, 0)} %</td></tr>`; };
@@ -656,6 +933,8 @@ function viewTrends() {
   <div class="tw"><table><thead><tr><th class="l">Lag</th><th class="t">Vad</th><th>Mål</th><th>Förväntade mål</th><th>Skillnad</th></tr></thead><tbody>${luckT.map(o => `<tr${o.code === HV ? ' class="me"' : ''}><td class="l">${tLink(o.code)}</td><td class="t">${o.w}</td><td>${o.g}</td><td>${nf(o.x, 1)}</td><td class="srt">${sf(o.d, 1)}</td></tr>`).join('') || none(5)}</tbody></table></div></div>
   <div><h2>Spelarnas mål mot chanserna</h2><p class="what">Hela säsongen. Spelare vars mål skiljer sig tydligt från vad skotten borde ha gett enligt modellen.</p>
   <div class="tw"><table><thead><tr>${plh}<th>Mål</th><th>Förväntade mål</th><th>Skillnad</th></tr></thead><tbody>${luckP.slice(0, cap).map(x => `<tr>${pl(x)}<td>${x.A.gx}</td><td>${nf(x.A.sx, 1)}</td><td class="srt">${sf(x.A.gx - x.A.sx, 1)}</td></tr>`).join('') || none(5)}</tbody></table></div>${luckP.length > cap ? `<p class="note">Visar de ${cap} största av ${luckP.length}.</p>` : ''}</div></div>
+  <h2>Målvakternas insläppta mål mot chanserna</h2><p class="what">Hela säsongen, alla i SHL med minst ${GR.min_skott_mv} skott på mål emot. Bara tydliga skillnader. Plus = färre insläppta än skotten borde ha gett enligt modellen.</p>
+  <div class="tw"><table><thead><tr><th class="l">Målvakt</th><th class="t">Lag</th><th>Insläppta mål</th><th>Förväntade insläppta</th><th>xG +/−</th></tr></thead><tbody>${luckG.map(x => `<tr${x.s.team === HV ? ' class="me"' : ''}><td class="l">${gLink(x.s)}</td><td class="t">${esc(tName(x.s.team))}</td><td>${x.A.mga}</td><td>${nf(x.A.xga, 1)}</td><td class="srt">${sf(x.A.xga - x.A.mga, 1)}</td></tr>`).join('') || none(5)}</tbody></table></div>
   <h2>SHL månad för månad</h2><p class="what">Båda lagen ihop, per match.</p>
   <div class="tw"><table><thead><tr><th class="l">Månad</th><th>Matcher</th><th>Mål</th><th>Förväntade mål</th><th>Skott på mål</th><th>Utvisningar</th><th>Hemmavinster</th><th>Till övertid</th></tr></thead><tbody>${Object.entries(mon).map(([m, G]) => mrow(MON[+m.slice(5) - 1].replace(/^./, c => c.toUpperCase()), G)).join('')}${mrow('Hela säsongen', GAMES).replace('<tr>', '<tr class="avg">')}</tbody></table></div>
   <details class="how"><summary>Så räknar jag</summary>
@@ -675,10 +954,13 @@ async function render(top) {
     if (!CONFIG.oldSeasons.includes(y)) S.y = '';
     else if (!OLD[y]) { V.innerHTML = '<p class="empty">Hämtar säsongen …</p>'; try { await loadOld(y); } catch (e) { V.innerHTML = '<p class="empty">Säsongen gick inte att hämta. Ladda om sidan och försök igen.</p>'; return; } }
   }
+  if (S.v === 'matcher' && !REFS) { V.innerHTML = '<p class="empty">Hämtar matcherna …</p>'; try { const r = await fetch(CONFIG.refs, {cache: 'no-cache'}); if (!r.ok) throw 0; REFS = await r.json(); } catch (e) { REFS = {games: [], refs: []}; } }
   CH = [];
-  V.innerHTML = {trender: viewTrends, spelare: viewPlayers, lag: viewTeams}[S.v]();
+  V.innerHTML = {trender: viewTrends, spelare: viewPlayers, lag: viewTeams, malvakter: viewGoalies, matcher: viewGames, jamfor: viewCompare}[S.v]();
   wireCharts();
   if (S.v === 'spelare' && S.id) fillYears();
+  if (S.v === 'malvakter' && S.id) fillGoalie();
+  if (S.v === 'jamfor') wireAdd();
   if (top) window.scrollTo(0, 0);
 }
 /* ---------- sök ---------- */
@@ -687,29 +969,35 @@ function search() {
   const q = norm($('#q').value.trim()), H = $('#hits');
   if (!q) { H.hidden = true; HIT = []; return; }
   const words = q.split(/\s+/), m = t => { const p = norm(t).split(/[\s-]+/); return words.every(w => p.some(x => x.startsWith(w))); };
-  HIT = [...Object.entries(DB.teams).filter(([c, n]) => m(n) || norm(c) === q).map(([c, n]) => ({v: 'lag', id: c, t: n, u: 'Lag'})),
+  const gm = words.length < 2 ? [] : [...GAMES].reverse().filter(g => { const hit = c => words.filter(w => norm(tName(c)).split(/[\s-]+/).some(x => x.startsWith(w)) || norm(c) === w); const a = hit(g.h), b = hit(g.a); return a.length && b.length && words.every(w => a.includes(w) || b.includes(w)); });
+  HIT = [...gm.slice(0, 4).map(g => ({v: 'matcher', id: g.id, t: `${tName(g.h)}–${tName(g.a)} ${g.gh}–${g.ga}`, u: dShort(g.date)})), ...Object.entries(DB.teams).filter(([c, n]) => m(n) || norm(c) === q).map(([c, n]) => ({v: 'lag', id: c, t: n, u: 'Lag'})),
+    ...GK.filter(s => m(s.name)).sort((a, b) => (b.team === HV) - (a.team === HV)).map(s => ({v: 'malvakter', id: s.pid, t: s.name, u: `Målvakt, ${tName(s.team)}`})),
     ...SK.filter(s => m(s.name)).sort((a, b) => (b.team === HV) - (a.team === HV) || b.log.length - a.log.length).map(s => ({v: 'spelare', id: s.pid, t: s.name, u: `${tName(s.team)}${s.nr ? ', nr ' + s.nr : ''}`}))].slice(0, 9);
   hi = 0; H.hidden = false; drawHits();
 }
-function drawHits() { $('#hits').innerHTML = HIT.map((h, i) => `<button data-h="${i}"${i === hi ? ' class="on"' : ''} tabindex="-1">${esc(h.t)}<span>${esc(h.u)}</span></button>`).join('') || '<p>Ingen träff bland årets spelare och lag.</p>'; }
+function drawHits() { $('#hits').innerHTML = HIT.map((h, i) => `<button data-h="${i}"${i === hi ? ' class="on"' : ''} tabindex="-1">${esc(h.t)}<span>${esc(h.u)}</span></button>`).join('') || '<p>Ingen träff bland årets spelare, målvakter, lag och matcher.</p>'; }
 function pickHit(i) { const h = HIT[i]; if (!h) return; $('#q').value = ''; search(); $('#q').blur(); open(h.v, h.id); }
 
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-v],[data-sort],[data-p],[data-t],[data-act],[data-back],[data-squad],[data-h]');
+  const b = e.target.closest('[data-v],[data-sort],[data-p],[data-t],[data-act],[data-back],[data-squad],[data-h],[data-g],[data-m],[data-cmp],[data-rm]');
   if (!e.target.closest('.find')) $('#hits').hidden = true;
   if (!b || !DB) return;
   const d = b.dataset;
   if (b.tagName === 'A') e.preventDefault();
   if ('h' in d) pickHit(+d.h);
   else if (d.v) go({...DEF, v: d.v});
-  else if (d.sort) { const defs = S.v === 'lag' ? TC : PC, th = b.closest('th'), on = th.getAttribute('aria-sort'); go({sort: d.sort, dir: on ? (on === 'ascending' ? 'desc' : 'asc') : defs[d.sort].low ? 'asc' : 'desc'}, true); }
+  else if (d.sort) { const defs = {lag: TC, malvakter: GC, matcher: MC}[S.v] || PC, th = b.closest('th'), on = th.getAttribute('aria-sort'); go({sort: d.sort, dir: on ? (on === 'ascending' ? 'desc' : 'asc') : defs[d.sort].low ? 'asc' : 'desc'}, true); }
   else if (d.p) { if (d.p.includes('-')) { const o = OLD[+d.p.split('-')[0]].rows[+d.p.split('-')[1]].s, s = SK.find(x => norm(x.name) === norm(o.name)); s ? open('spelare', s.pid) : (b.closest('td').title = 'Spelar inte i SHL i år', b.insertAdjacentHTML('afterend', b.nextElementSibling?.classList.contains('gone') ? '' : '<span class="ps gone">inte i SHL i år</span>')); } else open('spelare', d.p); }
+  else if (d.g) open('malvakter', d.g);
+  else if (d.m) open('matcher', d.m);
+  else if (d.cmp) go({...DEF, v: 'jamfor', typ: d.typ, ids: d.cmp});
+  else if (d.rm) go({ids: cmpIds().filter(x => x !== d.rm).join(',') || '-'}, true);
   else if (d.t) open('lag', d.t);
   else if (d.act) act(b);
   else if ('back' in d) go({id: '', m: '', mot: ''});
   else if (d.squad) go({...DEF, v: 'spelare', lag: d.squad});
 });
-document.addEventListener('change', e => { const f = e.target.dataset && e.target.dataset.f; if (!f) return; const ch = {[f]: e.target.value}; if (f === 'grp') { ch.sort = ''; ch.dir = ''; } go(ch, true); });
+document.addEventListener('change', e => { const f = e.target.dataset && e.target.dataset.f; if (!f) return; const ch = {[f]: e.target.value}; if (f === 'grp') { ch.sort = ''; ch.dir = ''; } if (f === 'typ') { ch.ids = ''; ch.m = ''; } go(ch, true); });
 $('#q').addEventListener('input', () => DB && search());
 $('#q').addEventListener('keydown', e => {
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); hi = Math.max(0, Math.min(HIT.length - 1, hi + (e.key === 'ArrowDown' ? 1 : -1))); drawHits(); }

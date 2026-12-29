@@ -8,9 +8,9 @@ Tidigare säsonger ligger i data/hv71/databas-<startår>.json (färdigspelade, S
 
 Fil (kompakt, listor i fast ordning – ordningen står också i filen under "cols"):
   teams   {kod: namn}
-  games   [uuid, datum, omgång, hemma, borta, mål h, mål b, 0 ordinarie/1 övertid/2 straffar, [lagsiffror h], [lagsiffror b]]
+  games   [uuid, datum, omgång, hemma, borta, mål h, mål b, 0 ordinarie/1 övertid/2 straffar, [lagsiffror h], [lagsiffror b], [målen]]
   skaters [{pid, name, nr, pos, log: [[match, 0 hemma/1 borta, ...]], sea: {SHL:s säsongssiffror}}]
-  goalies [{pid, name, nr, log: [[match, 0/1, ...]]}]
+  goalies [{pid, name, nr, log: [[match, 0/1, ...]], sea: {SHL:s säsongssiffror}}]
 Mål, assist och skott på mål per spelare är SHL:s officiella (player-stats). xG är modellens.
 """
 import json
@@ -21,7 +21,7 @@ import players as P
 
 TEAM_COLS = ['c', 'f', 's', 'xg', 'c5', 's5', 'g5', 'xg5', 'q', 'qx', 'qg', 'fow', 'fol', 'pen']
 SK_COLS = ['m', 'side', 'toi', 'g', 'a', 'a1', 'c', 'sog', 'xg', 'gx', 'sx', 'hits', 'bks', 'fow', 'fol', 'pim', 'gf5', 'ga5']
-GK_COLS = ['m', 'side', 'toi', 'fa', 'sa', 'ga', 'xga']
+GK_COLS = ['m', 'side', 'toi', 'fa', 'sa', 'ga', 'xga', 'ga5', 'xga5', 'gabp', 'xgabp']
 SEASON = {   # SHL:s kategori -> {vårt namn: SHL:s kolumn}
     'players_summary': {'g': 'G', 'a': 'A', 'sog': 'SOG', 'pim': 'PIM', 'hits': 'Hits', 'bks': 'BkS'},
     'players_timeOnIce': {'gp': 'GP', 'toi': 'TOI_GP', 'pp': 'PPTOI_GP', 'bp': 'SHTOI_GP'},
@@ -29,6 +29,7 @@ SEASON = {   # SHL:s kategori -> {vårt namn: SHL:s kolumn}
     'players_faceoff': {'ow': 'OFOW', 'ol': 'OFOL', 'dw': 'DFOW', 'dl': 'DFOL'},
     'players_powerplay': {'ppp': 'PPTP', 'ppg': 'PPG'},
 }
+GK_SEASON = {'goalkeepers_summary': {'gp': 'GPI', 'w': 'W', 'l': 'L', 'so': 'SO', 'ga': 'GA', 'svs': 'SVS', 'toi': 'MIP'}}
 TIMES = {'toi', 'pp', 'bp'}
 
 
@@ -64,13 +65,37 @@ def team_line(B, g, att, side, pd):
     return [round(m[k], 3) if isinstance(m[k], float) else int(m[k]) for k in TEAM_COLS]
 
 
-def season_stats(B, skaters, log):
+def goals(ev):
+    """Målen i matchen, utan straffläggning: [period, sekund, 0/1 hemma/borta, skytt, assist 1, assist 2, spelläge, tom kasse]."""
+    out = []
+    for e in ev:
+        if e['k'] == 'G' and 1 <= e['p'] <= 4:
+            a = [str(x[0]) if x and x[0] else '' for x in (e.get('as') or [])][:2]
+            out.append([e['p'], e['t'], 0 if e['s'] == 'h' else 1, str(e.get('pid') or ''), *(a + ['', ''])[:2], e.get('gs') or '', int(bool(e.get('en')))])
+    return sorted(out)
+
+
+def gk_split(att, side):
+    """Målvakternas mål och förväntade mål i 5 mot 5 och boxplay. Samma skott som gsax på målvaktssidan (build.py)."""
+    out = {}
+    for a in att:
+        if a['side'] == side or a['en'] or a['blocked'] or a['ps'] or not a['gk'] or a['gk'][0] == '?':
+            continue
+        i = 0 if a['st'] == '5v5' else 2 if a['st'] == 'PP' else None     # skyttens powerplay = målvaktens boxplay
+        if i is not None:
+            x = out.setdefault(str(a['gk'][0]), [0, 0.0, 0, 0.0])
+            x[i] += int(a['goal'])
+            x[i + 1] += a['xg']
+    return out
+
+
+def season_stats(B, skaters, log, cats=SEASON):
     """SHL:s egna säsongssiffror per spelare. Kopplas på namn; har SHL delat upp en spelare på två rader väljs den
     rad vars antal matcher stämmer med matchloggen (annars den med flest matcher). None om SHL inte svarar."""
     try:
         ssgt = B.get('/sports-v2/season-series-game-types-filter').get('ssgtUuid')
         out = {}
-        for cat, cols in SEASON.items():
+        for cat, cols in cats.items():
             d = B.get(f'/statistics-v2/stats-info/{cat}', {'ssgtUuid': ssgt, 'count': 1000})
             rows = (d or [{}])[0].get('stats') or []
             if not rows:
@@ -87,7 +112,8 @@ def season_stats(B, skaters, log):
                         continue
                     cand = by[hits[0]]
                 gp = len(s['log'])
-                r = max(cand, key=lambda x: (P.num(x.get('GP')) == gp, P.num(x.get('GP'))))
+                gk = 'GPI' if cat.startswith('goal') else 'GP'
+                r = max(cand, key=lambda x: (P.num(x.get(gk)) == gp, P.num(x.get(gk))))
                 o = out.setdefault(s['pid'], {})
                 for k, c in cols.items():
                     o[k] = P.toi_sec(r.get(c)) if k in TIMES else P.num(r.get(c))
@@ -117,7 +143,7 @@ def run(B, ctx, out, log):
         gi = len(games)
         games.append([g['uuid'], g['start'][:10], g.get('round'), g['home']['code'], g['away']['code'], g['hs'], g['as'],
                       2 if g['so'] else 1 if g['ot'] else 0,
-                      team_line(B, g, att, 'h', pd), team_line(B, g, att, 'a', pd)])
+                      team_line(B, g, att, 'h', pd), team_line(B, g, att, 'a', pd), goals(g['data']['ev'])])
         if not pd:
             continue
         for si, side in enumerate('ha'):
@@ -133,6 +159,7 @@ def run(B, ctx, out, log):
                 o = onice.get(r['pid'], [0, 0, 0, 0])
                 s['log'].append([gi, si, r['toi'], r['g'], r['a'], p['a1'], p['c'], r['sog'], round(p['ixg'], 3), p['gx'],
                                  round(sum(p['xs']), 3), r['hits'], r['bks'], r['fow'], r['fol'], r['pim'], o[2], o[3]])
+            split = gk_split(att, side)
             info = {x['pid']: x for x in pd['gk'].get(side) or []}
             for pid in sorted(set(gtoi) | set(gstat)):
                 x = gstat.get(pid, {'fa': 0, 'sa': 0, 'ga': 0, 'xga': 0.0})
@@ -143,7 +170,8 @@ def run(B, ctx, out, log):
                 k = gk.setdefault(pid, {'pid': pid, 'name': '', 'nr': 0, 'log': []})
                 k['name'] = i.get('name') or k['name'] or next((a['gk'][1] for a in att if a['gk'] and str(a['gk'][0]) == pid), '')
                 k['nr'] = i.get('nr') or k['nr']
-                k['log'].append([gi, si, t, x['fa'], x['sa'], x['ga'], round(x['xga'], 3)])
+                k['log'].append([gi, si, t, x['fa'], x['sa'], x['ga'], round(x['xga'], 3),
+                                 *(round(v, 3) if isinstance(v, float) else v for v in split.get(pid, [0, 0.0, 0, 0.0]))])
     skaters = sorted(sk.values(), key=lambda s: (-len(s['log']), s['name']))
     for s in skaters:
         s['pos'] = P.grp_of(s['pos'])[0]
@@ -153,13 +181,20 @@ def run(B, ctx, out, log):
     for s in skaters:
         if s['pid'] in sea:
             s['sea'] = sea[s['pid']]
+    goalies = sorted(gk.values(), key=lambda k: (-len(k['log']), k['name']))
+    gsea = season_stats(B, goalies, log, GK_SEASON)
+    if gsea is None:
+        gsea = {k['pid']: k['sea'] for k in old.get('goalies', []) if k.get('sea')}
+    for k in goalies:
+        if k['pid'] in gsea:
+            k['sea'] = gsea[k['pid']]
     special = {}
     for u, t in ctx['T'].items():       # SHL:s egna powerplay-/boxplaytal (shl_special i build.py)
         special[ctx['teams_ref'][u]['code']] = [int(t[k]) for k in ('ppg', 'ppo', 'ppga', 'ppoa')]
     res = {'season': out['season'], 'code': int(ctx['season_code']), 'hv': B.CONFIG['team_code'], 'missing': missing,
            'cols': {'team': TEAM_COLS, 'sk': SK_COLS, 'gk': GK_COLS},
            'teams': teams, 'special': special, 'games': games, 'skaters': skaters,
-           'goalies': sorted(gk.values(), key=lambda k: (-len(k['log']), k['name']))}
+           'goalies': goalies}
     if {k: v for k, v in old.items() if k != 'updated'} == json.loads(json.dumps(res)):
         log('Datorsidan: inga förändringar.')
         return

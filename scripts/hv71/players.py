@@ -27,7 +27,7 @@ import os
 REFETCH_HOURS = 36
 from gr import GR
 MIN_TOI = GR['min_istid'] * 60   # sekunder: med i ligajämförelsen (hv71/granser.js)
-MIN_SOG_GK = 150            # skott på mål emot: målvakter i ligajämförelsen
+MIN_SOG_GK = GR['min_skott_mv']    # skott på mål emot: målvakter i ligajämförelsen (hv71/granser.js)
 MIN_FO = GR['min_tekningar']    # tekningar: med i tekningsplaceringen (hv71/granser.js)
 PRIOR_MIN = 100
 PRIOR_SHOTS = 100
