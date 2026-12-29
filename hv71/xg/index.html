@@ -242,6 +242,7 @@ function render(d) {
 
   const why = `<section><h2>Varför bara den här säsongen?</h2>
     <p>SHL mäter skottens positioner på ett annat sätt den här säsongen än tidigare. En modell från förra säsongerna gav ${nf(m.prior_on_current ? m.prior_on_current.xg : null, 0)} förväntade mål där det blev ${t.goals}, alltså för högt. Därför lär sig modellen bara av årets skott, och räknas om efter varje matchkväll när fler skott kommer in.</p>
+    <p class="note">Modellen uppdaterades 29 december 2026. Skott nära mål värderas nu bättre, och hela säsongen är omräknad.</p>
     <p class="note">Tekniskt: logistisk regression på avstånd, log(avstånd), vinkel, vinkel², bakom mål, retur, powerplay och boxplay, plus ett rutnät av avstånd och vinkel så att sambandet kan böja sig. Hela metoden finns under <a href="../laget/#metod" style="color:var(--sun)">Så räknar vi</a> på lagsidan.</p></section>`;
 
   $('main').innerHTML = steps + heat + fx + nots + proof + why;
