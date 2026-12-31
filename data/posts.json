@@ -1,5 +1,24 @@
 [
   {
+    "id": "hv71-infor-aa04v1gady",
+    "kind": "inlagg",
+    "tags": [
+      "HV71"
+    ],
+    "title": "Inför Växjö Lakers–HV71",
+    "date": "2026-12-31",
+    "text": "HV71 gästar Växjö Lakers lördag 2 januari kl. 18.00. Det är jämnt: HV71 vinner i 47 % av fallen enligt modellen.\n\n**[Se hela genomgången: lagen mot varandra, spelarna i form, skottkvaliteten, målvakterna och tekningarna →](https://henrikb.se/hv71/infor/)**\n\n## Var matchen avgörs\n- Båda lagens målvakter har släppt in klart fler mål än förväntat (HV71:s 13,2, Växjö Lakers 8,0), räknat på skotten de mött.\n- HV71:s powerplay har haft det tungt (13,1 %, snittet är 21,0 %) och Växjö Lakers boxplay ligger strax under snittet (78,0 %). Det talar emot powerplaymål för HV71.\n- HV71 har gjort färre mål och släppt in fler än chanserna säger (PDO 96,4, snittet är 100). Det kan vara otur, men också svaga avslut eller svagt målvaktsspel.\n- HV71 har klart större del av chanserna 5 mot 5 än Växjö Lakers (52,0 % mot 46,5 %, 50 % är jämnt).\n\nDet här är jämnt på papperet. HV71 vinner ungefär fem av tio sådana matcher, så dagsformen avgör.\n\n*Siffrorna är automatiskt framräknade ur SHL:s matchdata. Under matchen: följ den på [Matchen](https://henrikb.se/hv71/live/).*",
+    "auto": {
+      "game": "aa04v1gady",
+      "sig": [
+        27,
+        27
+      ],
+      "v": 6,
+      "hash": "98d6aa7b29ff"
+    }
+  },
+  {
     "id": "hv71-match-t2t3zvxcym",
     "kind": "inlagg",
     "tags": [
