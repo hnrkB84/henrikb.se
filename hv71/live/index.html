@@ -106,6 +106,15 @@ h2.msec{font:600 22px/1.2 var(--serif);margin:38px 0 12px}
 .utl{background:var(--raise);border-radius:12px;padding:2px 14px}
 .utr{display:grid;grid-template-columns:88px 1fr;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .utr:first-child{border-top:0}
+button.utr{width:100%;background:none;border-width:1px 0 0;border-style:solid;color:inherit;font:inherit;text-align:left;cursor:pointer}
+button.utr u{text-decoration:none;color:var(--sun);font-size:13.5px;white-space:nowrap}
+button.utr:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+.kart{background:var(--raise);border-radius:12px;padding:10px 12px 12px;scroll-margin-top:12px}
+.kart .persel{margin:0 0 8px;flex-wrap:nowrap}
+.kart .persel button{flex:1;padding:8px 4px;min-height:38px;font-size:14px}
+.kdir{display:flex;justify-content:space-between;font-size:13.5px;font-weight:600;margin:0 2px 4px}
+.kart .pick{margin-top:8px}
+.kart .knote{font-size:13px;color:var(--sage);margin:6px 2px 0}
 .utr>b{font:600 23px/1 var(--sans);color:var(--sun);text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
 .utr span{font-size:15px;line-height:1.35}
 .utr small{display:block;font-size:13.5px;color:var(--sage)}
@@ -333,20 +342,20 @@ function render() {
   const perTab = `<h2 class="msec">Period för period</h2><table class="pert"><thead><tr><th><span class="dim">HV71–${esc(M.opp)}</span></th>${ps.map(p => `<th>${p === 4 ? 'ÖT' : `${p}:${p === 3 ? 'e' : 'a'}`}</th>`).join('')}</tr></thead><tbody>
       <tr><td>Mål</td>${pcell((a, b) => `${ngoal(a)}–${ngoal(b)}`)}</tr><tr><td>Chanser (xG)</td>${pcell((a, b) => `${sumx(a)}–${sumx(b)}`)}</tr>
       <tr><td>Skottförsök</td>${pcell((a, b) => `${a.length}–${b.length}`)}</tr></tbody></table>`;
-  const ut = (M.ut || []).length ? `<h2 class="msec">Det stack ut</h2><div class="utl">${M.ut.map(([b, h, t]) => `<div class="utr"><b>${esc(b)}</b><span>${esc(h)}<small>${esc(t)}</small></span></div>`).join('')}</div>` : '';
+  const perBtns = ps.length > 1 ? `<div class="persel" role="group" aria-label="Välj del av matchen">${[['all', 'Hela'], ...ps.map(p => [p, p === 4 ? 'ÖT' : `${p}:${p === 3 ? 'e' : 'a'}`])].map(([v, t]) => `<button type="button" data-p="${v}" aria-pressed="${SEL === v}">${t}</button>`).join('')}</div>` : '';
+  const karta = `<h2 class="msec">Skottkartan</h2><div class="kart" id="karta">${perBtns}
+      <div class="kdir"><span style="color:var(--sun)">← HV71 ${mine.length}</span><span style="color:#7FA6E6">${them.length} ${esc(M.opp)} →</span></div>
+      <div id="map"></div>
+      <div class="pick" id="pick" aria-live="polite"><span class="hint">Tryck på en prick för att se skottet.</span></div>
+      <p class="knote">Fylld = mål. Större = farligare. Siffran är antal skottförsök.</p></div>`;
+  const ut = (M.ut || []).length ? `<h2 class="msec">Det stack ut</h2><div class="utl">${M.ut.map(([b, h, t, p]) => { const i = `<b>${esc(b)}</b><span>${esc(h)}<small>${esc(t)}</small>${p ? '<u>Se skotten ↑</u>' : ''}</span>`; return p ? `<button type="button" class="utr" data-up="${p}">${i}</button>` : `<div class="utr">${i}</div>`; }).join('')}</div>` : '';
   const pl = playersHtml();
-  const tabs = [pl ? ['spelarna', 'Spelarna', 'Istid, poäng, skottförsök'] : null, ['malen', 'Målen', 'Vem, när och hur bra läge'], ['skotten', 'Skotten', 'Skottkartan och chanserna'], gkFact ? ['malvakten', 'Målvakten', 'Räddningar och förväntade mål'] : null].filter(Boolean);
+  const tabs = [pl ? ['spelarna', 'Spelarna', 'Istid, poäng, skottförsök'] : null, ['malen', 'Målen', 'Vem, när och hur bra läge'], ['skotten', 'Chanserna', 'De farligaste och 5 mot 5'], gkFact ? ['malvakten', 'Målvakten', 'Räddningar och förväntade mål'] : null].filter(Boolean);
   if (!tabs.some(t => t[0] === VIEW)) VIEW = tabs.some(t => '#' + t[0] === location.hash) ? location.hash.slice(1) : tabs[0][0];
   const panel = {
     spelarna: () => `<div id="plSec">${pl}</div>`,
     malen: () => goalsHtml(),
-    skotten: () => `<h2 class="msec">Skotten</h2>
-    ${ps.length > 1 ? `<div class="persel" role="group" aria-label="Välj del av matchen">${[['all', 'Hela matchen'], ...ps.map(p => [p, p === 4 ? 'Övertid' : `Period ${p}`])].map(([v, t]) => `<button type="button" data-p="${v}" aria-pressed="${SEL === v}">${t}</button>`).join('')}</div>` : ''}
-    <div class="chart">
-      <div class="legend"><span><i class="dot" style="background:${hvC}"></i>HV71</span><span><i class="dot" style="background:${opC}"></i>${esc(M.opp)}</span><span>Fylld = mål · större = farligare</span></div>
-      <div id="map" style="max-width:460px;margin:0 auto"></div>
-      <div class="pick" id="pick" aria-live="polite"><span class="hint">Tryck på en prick för att se skottet.</span></div>
-    </div>
+    skotten: () => `<h2 class="msec">Chanserna ${esc(label)}</h2>
     <div class="facts" style="grid-template-columns:1fr">${fairFact}</div>
     ${moreHtml(ev, mine, them, label)}`,
     malvakten: () => `<h2 class="msec">Målvakten</h2><div class="facts" style="grid-template-columns:1fr">${gkFact}</div>${gkHtml()}
@@ -359,7 +368,7 @@ function render() {
       ${totals}
     </div>
     ${facts.length ? `<div class="facts" style="grid-template-columns:1fr">${facts.join('')}</div>` : ''}
-    ${ut}${perTab}
+    ${karta}${ut}${perTab}
     <h2 class="msec">Vad vill du se?</h2>
     <div class="vtabs" role="group" aria-label="Välj del">${tabs.map(([k, t, d]) => `<button type="button" data-v="${k}" aria-pressed="${VIEW === k}">${t}<small>${d}</small></button>`).join('')}</div>
     </div>
@@ -367,13 +376,15 @@ function render() {
     ${pickerHtml()}
     ${M.status === 'live' ? `<p class="upd">Sidan hämtar nya siffror själv efter varje period.</p>` : ''}
   </section>`;
-  document.querySelectorAll('.persel button').forEach(b => b.onclick = () => { SEL = b.dataset.p === 'all' ? 'all' : +b.dataset.p; const open = $('more') && $('more').open; render(); if (open) $('more').open = true; });
-  document.querySelectorAll('.vtabs button').forEach(b => b.onclick = () => { VIEW = b.dataset.v; SEL = 'all'; history.replaceState(null, '', location.search + '#' + VIEW); render(); $('panel').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); });
+  document.querySelectorAll('.persel button').forEach(b => b.onclick = () => { SEL = b.dataset.p === 'all' ? 'all' : +b.dataset.p; render(); });
+  document.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { SEL = +b.dataset.up; render(); glid('karta'); });
+  document.querySelectorAll('.vtabs button').forEach(b => b.onclick = () => { VIEW = b.dataset.v; history.replaceState(null, '', location.search + '#' + VIEW); render(); glid('panel'); });
   if ($('map')) drawRink(ev.filter(e => e[X] != null && !(e[FL] & PS)), hvC, opC);
   drawFlow(hvC, opC);
   const ms = $('mSel'); if (ms) ms.onchange = () => { location.href = '?match=' + encodeURIComponent(ms.value); };
   bindPlayers();
 }
+const glid = id => $(id).scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
 function bindPlayers() {
   document.querySelectorAll('#plTab tr[data-href]').forEach(tr => tr.onclick = e => { if (!e.target.closest('a')) location.href = tr.dataset.href; });
   document.querySelectorAll('#plTab th[data-ps]').forEach(th => th.onclick = () => {
@@ -475,7 +486,7 @@ function gkHtml() {
     return `<tr><td class="l"><span class="nr">${k.nr || ''}</span>${esc(shortName(k.name))}<span class="ps">${mm(r[1])}</span></td><td>${r[3] - r[4]} av ${r[3]}</td><td>${r[3] ? nf(100 - 100 * r[4] / r[3], 1) + ' %' : '–'}</td></tr>`; }).join('');
   return `${gkTr ? `<div class="tablewrap ltab" style="margin-top:12px"><table><thead><tr><th class="l">Målvakt · istid</th><th>Räddade</th><th>Rädd. %</th></tr></thead><tbody>${gkTr}</tbody></table></div>` : ''}`;
 }
-/* Hela rinken: HV71 anfaller uppåt, motståndaren nedåt. Positionerna är meter från målet som skjuts på. */
+/* Hela rinken, liggande: HV71 anfaller åt vänster (samma sida som i siffrorna), motståndaren åt höger (ritas stående och vrids). Positionerna är meter från målet som skjuts på. */
 function drawRink(list, hvC, opC) {
   const W = 30, H = 60, gl = 4, s = 20;
   const px = (e) => e[HV] ? (15 + e[Y]) * s : (15 - e[Y]) * s;
@@ -491,17 +502,15 @@ function drawRink(list, hvC, opC) {
     [-7, 7].forEach(cx => { const cy = i ? yy - 6 : yy + 6; g += S('circle', {cx: (15 + cx) * s, cy: cy * s, r: 90, fill: 'none', stroke: 'rgba(230,80,80,.3)'}); });
   });
   g += S('circle', {cx: 15 * s, cy: H / 2 * s, r: 90, fill: 'none', stroke: 'rgba(90,138,214,.4)'});
-  g += S('text', {x: 15 * s, y: (H / 2 - 1.6) * s, 'text-anchor': 'middle', style: `fill:${hvC};font-size:30px;font-weight:600`}, 'HV71 skjuter uppåt ↑');
-  g += S('text', {x: 15 * s, y: (H / 2 + 2.6) * s, 'text-anchor': 'middle', style: `fill:${opC};font-size:30px;font-weight:600`}, `${esc(M.opp)} skjuter nedåt ↓`);
   const L2 = list.filter(e => e[X] >= -4 && e[X] <= 26).sort((a, b) => (a[FL] & GOAL) - (b[FL] & GOAL) || a[XG] - b[XG]);
   L2.forEach(e => { const goal = e[FL] & GOAL, c = e[HV] ? hvC : opC;
-    g += S('circle', {cx: px(e).toFixed(1), cy: py(e).toFixed(1), r: (5 + Math.sqrt(e[XG]) * 22).toFixed(1), fill: goal ? c : 'none', stroke: c, 'stroke-opacity': goal ? 1 : .6, 'stroke-width': goal ? 3 : 2}); });
-  g += S('circle', {id: 'selRing', cx: -50, cy: -50, r: 22, fill: 'none', stroke: css('--cream'), 'stroke-width': 5, opacity: 0});
-  $('map').innerHTML = S('svg', {viewBox: `-4 -4 ${W * s + 8} ${H * s + 8}`, role: 'img', 'aria-label': 'Skottkarta över hela rinken'}, g);
+    g += S('circle', {cx: px(e).toFixed(1), cy: py(e).toFixed(1), r: (9 + Math.sqrt(e[XG]) * 36).toFixed(1), fill: c, 'fill-opacity': goal ? 1 : .16, stroke: goal ? css('--cream') : c, 'stroke-opacity': goal ? 1 : .75, 'stroke-width': goal ? 5 : 3}); });
+  g += S('circle', {id: 'selRing', cx: -50, cy: -50, r: 30, fill: 'none', stroke: css('--cream'), 'stroke-width': 7, opacity: 0});
+  $('map').innerHTML = S('svg', {viewBox: `-4 -4 ${H * s + 8} ${W * s + 8}`, role: 'img', 'aria-label': 'Skottkarta över hela rinken', style: 'display:block;width:100%;height:auto;cursor:pointer'}, `<g id="rg" transform="translate(0 ${W * s}) rotate(-90)">${g}</g>`);
   const svg = $('map').querySelector('svg');
   svg.addEventListener('click', ev => {
-    const p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; const q = p.matrixTransform(svg.getScreenCTM().inverse());
-    let best = null, bd = 60;
+    const p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; const q = p.matrixTransform(svg.querySelector('#rg').getScreenCTM().inverse());
+    let best = null, bd = 90;
     L2.forEach(e => { const d = Math.hypot(px(e) - q.x, py(e) - q.y); if (d < bd) { bd = d; best = e; } });
     if (!best) return;
     const r = svg.querySelector('#selRing'); r.setAttribute('cx', px(best)); r.setAttribute('cy', py(best)); r.setAttribute('opacity', 1);
@@ -533,7 +542,7 @@ function goalsHtml() {
 }
 function moreHtml(ev, mine, them, label) {
   const tm = hv => `<i class="tm" style="background:${hv ? css('--c-hv') : css('--c-opp')}"></i>`;
-  let h = `<details class="glossary more2" id="more"><summary>Fler siffror om skotten</summary>`;
+  let h = '';
   const best = ev.filter(e => !(e[FL] & BLK) && e[XG] > 0).sort((a, b) => b[XG] - a[XG]).slice(0, CONFIG.bestN);
   h += `<div class="h4">Farligaste chanserna</div>` + (best.length ? `<ul class="evl">${best.map(e => `<li><span class="t">${clock(e[T])} ${perOf(e[T]) === 4 ? 'ÖT' : perOf(e[T]) + ':' + (perOf(e[T]) === 3 ? 'e' : 'a')}</span>${tm(e[HV])}<b>${esc(shooter(e))}</b>
       <br><span class="x">${Math.round(e[XG] * 100)} % chans att bli mål${stTxt(e[ST])}. Det blev ${res(e)}.</span></li>`).join('')}</ul>` : '<p class="note">Inga chanser än.</p>');
@@ -550,7 +559,7 @@ function moreHtml(ev, mine, them, label) {
     ${M.fo && SEL === 'all' ? line('Vunna tekningar', M.fo[0], M.fo[1], `HV71 vann ${pc(M.fo[0] / (M.fo[0] + M.fo[1]))}. Enligt SHL:s spelarstatistik, hela matchen.`) : ''}
   </ul>`;
   h += `<div class="h4">Så räknas det</div><p class="note" style="margin:0 0 14px">Skott på mål = skott som målvakten fick ta eller som gick in. Skottförsök (Corsi) = alla skott mot mål: på mål, utanför och blockerade. Det visar vem som haft pucken och anfallit mest, men räknar ett skott från blå linjen lika mycket som ett från mitt framför mål. Chanser (xG) = hur många mål skotten brukar bli i snitt, utifrån avstånd, vinkel, retur och spelläge. <a href="../xg/" style="color:var(--sun)">Så fungerar xG-modellen →</a> Om samma chanser spelas om = vad som händer om exakt samma chanser spelas om många gånger. Det säger något om chanserna, inte om avslut och målvaktsspel. Powerplay = när motståndaren har en utvisad och laget är fler på isen. Straffar och skott i straffläggning räknas inte. Allt är framräknat ur SHL:s matchdata.</p>`;
-  return h + '</details>';
+  return h;
 }
 
 /* ===================== START ===================== */

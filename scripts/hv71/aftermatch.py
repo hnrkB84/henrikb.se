@@ -32,7 +32,7 @@ def build(out, old, gi):
     L.append(f'HV71 {"vann" if won else "förlorade"} {g["gf"]}–{g["ga"]}{tail} {where} mot {opp}. {v}')
     L.append('')
 
-    for big, head, sub in g.get('ut') or []:
+    for big, head, sub, *_ in g.get('ut') or []:
         L.append(f'- **{big}** {head}. {sub}.')
     if g.get('ut'):
         L.insert(2, '## Det stack ut')

@@ -4,7 +4,7 @@
 Varje mått jämförs med HV71:s matcher FRAM TILL OCH MED matchen, så att texten för en gammal match
 inte ändras i efterhand. Gränserna (ut_*) ligger i hv71/granser.js. Inget värderas: bara siffran och
 var den hamnar bland HV71:s matcher. Sticker inget ut blir listan tom.
-Resultat per match: [[siffra, rubrik, förklaring], ...] -> games[i]['ut'] i stats.json.
+Resultat per match: [[siffra, rubrik, förklaring, period eller 0], ...] -> games[i]['ut'] i stats.json.
 """
 from statistics import mean, pstdev
 
@@ -74,7 +74,7 @@ def scorers(ev, names):
     if n3 / tot < GR['ut_trio'] or (len(top) > 3 and sum(top[3][1]) == sum(top[2][1])):
         return None
     who = ', '.join(f'{names[k].split(" ", 1)[-1]} {v[0]}+{v[1]}' for k, v in top[:3])
-    return [f'{n3} av {tot}', 'poäng gjordes av tre spelare', who]
+    return [f'{n3} av {tot}', 'poäng gjordes av tre spelare', who, 0]
 
 
 def add(hv):
@@ -96,7 +96,7 @@ def add(hv):
             z = abs(v - mean(h)) / sd if sd else 0
             pl = placing(h)
             if pl and z >= GR['ut_avvik']:
-                cand.append((z, grp, [big, head, f'HV71:s {pl} {what}{" " + where if where else ""} på {len(h)} matcher']))
+                cand.append((z, grp, [big, head, f'HV71:s {pl} {what}{" " + where if where else ""} på {len(h)} matcher', int(k[2]) + 1 if grp[1:].isdigit() else 0]))
         out, used = [], set()
         for z, grp, row in sorted(cand, key=lambda c: -c[0]):
             if grp not in used:
