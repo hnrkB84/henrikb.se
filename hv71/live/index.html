@@ -490,9 +490,9 @@ function livePlayersHtml() {
   const rows = L.map(r => ({r, ps: pos(r), d: /^(LD|RD)$/.test(pos(r)), u: usual(r[0])})).sort((a, b) => a.d - b.d || b.r[4] - a.r[4]);
   const dif = x => { if (x.u == null) return '–'; const v = Math.round(x.r[4] - x.u); return `${v < 0 ? '−' : '+'}${mm(Math.abs(v))}`; };
   return `<h2 class="msec" id="spelarna">Spelarna hittills</h2>
-    <div class="tablewrap ltab" id="plTab"><table><thead><tr><th class="l">Spelare</th><th>Istid</th><th>Mot snittet</th><th>Poäng</th><th>Skott</th><th>Tekn.</th><th>Tackl.</th><th>Utv.</th></tr></thead><tbody>${rows.map(x => { const r = x.r, n = r[8] + r[9];
+    <div class="tablewrap ltab" id="plTab"><table><thead><tr><th class="l">Spelare</th><th>Istid</th><th>Mer/mindre<small class="thu">än han brukar</small></th><th>Poäng</th><th>Skott</th><th>Tekn.</th><th>Tackl.</th><th>Utv.</th></tr></thead><tbody>${rows.map(x => { const r = x.r, n = r[8] + r[9];
       return `<tr data-href="../spelare/#p=${encodeURIComponent(r[0])}"><td class="l"><a href="../spelare/#p=${encodeURIComponent(r[0])}"><span class="nr">${r[1] || ''}</span>${esc(shortName(r[2]))}</a><span class="ps">${POS[x.ps] || ''}</span></td><td><b>${mm(r[4])}</b></td><td>${dif(x)}</td><td>${r[5] + r[6] ? `<b>${r[5]}+${r[6]}</b>` : '–'}</td><td>${r[7]}</td><td>${n ? `${r[8]}/${n}` : '–'}</td><td>${r[10]}</td><td>${r[11] || '–'}</td></tr>`; }).join('')}</tbody></table></div>
-    <p class="note">Mot snittet = istiden hittills jämfört med hur mycket han brukar ha spelat vid samma tid, räknat på hans andel av lagets istid i årets matcher. Ungefärligt, och det säger inte varför. Streck = färre än ${GR.live_matcher} matcher. Källa: SHL:s spelarstatistik.</p>`;
+    <p class="note">+1:20 = han har spelat 1 minut och 20 sekunder mer än han brukar ha gjort vid den här tiden i matchen. Minus = mindre än han brukar. Ungefärligt, räknat på årets matcher, och det säger inte varför. Streck = färre än ${GR.live_matcher} matcher för HV71 i år. Källa: SHL:s spelarstatistik.</p>`;
 }
 function gkHtml() {
   const gi = PL ? PL.games.findIndex(g => g.uuid === M.uuid) : -1;
