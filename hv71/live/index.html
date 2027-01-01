@@ -100,6 +100,28 @@ h2.msec{font:600 22px/1.2 var(--serif);margin:38px 0 12px}
 .ltab th .ar.off{color:var(--sage);opacity:.55}
 .srthint{font-size:13px;color:var(--sage);margin:0 0 6px}
 .srthint b{color:var(--sun);font-weight:600}
+/* Överblicken */
+.ov .cmp{margin-top:0}
+.ov h2.msec{font-size:21px;margin:22px 0 8px}
+.utl{background:var(--raise);border-radius:12px;padding:2px 14px}
+.utr{display:grid;grid-template-columns:88px 1fr;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.utr:first-child{border-top:0}
+.utr>b{font:600 23px/1 var(--sans);color:var(--sun);text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+.utr span{font-size:15px;line-height:1.35}
+.utr small{display:block;font-size:13.5px;color:var(--sage)}
+.pert{background:var(--raise);border-radius:12px;padding:4px 6px;font-size:15.5px}
+.pert th,.pert td{text-align:center;padding:7px 4px;border:0}
+.pert th:first-child,.pert td:first-child{text-align:left;color:var(--sage);font-size:14px;padding-left:10px}
+.pert tr:nth-child(1) td:not(:first-child){font-weight:600}
+.vtabs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vtabs button{text-align:left;font:600 16px/1.3 var(--sans);color:var(--cream);background:var(--raise2);border:2px solid transparent;border-radius:10px;padding:10px 13px;cursor:pointer;min-height:58px}
+.vtabs button small{display:block;font-weight:400;font-size:13px;color:var(--sage)}
+.vtabs button[aria-pressed="true"]{border-color:var(--sun)}
+.vtabs button:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+.vpanel{scroll-margin-top:12px}
+.vpanel h2.msec:first-child{margin-top:24px}
+.mpick{margin:28px 0 0}
+@media (min-width:700px){.vtabs{grid-template-columns:repeat(4,1fr)}}
 </style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="cd0d06e6-f0ce-4983-b0c0-fe91c9c150b5"></script>
 <script src="../meny.js" defer></script>
@@ -159,7 +181,7 @@ const perOf = t => t <= 1200 ? 1 : t <= 2400 ? 2 : t <= 3600 ? 3 : 4;
 const perName = p => p === 4 ? 'övertid' : `${p}:${p === 3 ? 'e' : 'a'} perioden`;
 const clock = t => { const p = perOf(t), r = t - (p - 1) * 1200; return `${String(Math.floor(r / 60)).padStart(2, '0')}:${String(r % 60).padStart(2, '0')}`; };
 
-let M = null, SEL = 'all', LIVE_STAMP = null, GLIST = [], PL = null;
+let M = null, SEL = 'all', VIEW = null, LIVE_STAMP = null, GLIST = [], PL = null;
 
 /* ===================== DATA ===================== */
 function fromStats(d, gi, status) {
@@ -167,7 +189,7 @@ function fromStats(d, gi, status) {
   const ev = (d.hv.events || []).filter(e => e[0] === gi).map(e => e.slice(1));
   const pens = (d.hv.pens || []).filter(e => e[0] === gi).map(e => e.slice(1));
   return {uuid: g.uuid, home: g.home, opp: g.opp, date: g.date, status, score: [g.gf, g.ga], res: g.res,
-          events: ev, pens, pps: g.pps || null, ppshl: g.ppshl ? [[0, g.ppo, g.ppoa], ...g.ppshl] : null, names: d.hv.names || [], done: ev.some(e => e[T] > 3600) || /ÖT|SL/.test(g.res) ? 4 : 3,
+          events: ev, pens, pps: g.pps || null, ppshl: g.ppshl ? [[0, g.ppo, g.ppoa], ...g.ppshl] : null, names: d.hv.names || [], ut: g.ut || [], done: ev.some(e => e[T] > 3600) || /ÖT|SL/.test(g.res) ? 4 : 3,
           pre: null, now: null, fo: null, hasPens: !!d.hv.pens};
 }
 function fromLive(L) {
@@ -267,15 +289,11 @@ function render() {
   const ev = sel(M.events);
   const mine = ev.filter(e => e[HV]), them = ev.filter(e => !e[HV]);
   const cnt = (l, f) => l.filter(f).length;
-  const g = [cnt(mine, e => e[FL] & GOAL), cnt(them, e => e[FL] & GOAL)];
-  const sog = [cnt(mine, e => e[FL] & ONG), cnt(them, e => e[FL] & ONG)];
-  const xg = [mine.reduce((t, e) => t + e[XG], 0), them.reduce((t, e) => t + e[XG], 0)];
-  const cf = [mine.length, them.length];   // Corsi: alla skottförsök
-  const pps = M.pps ? sel(M.pps) : null;
+  const pps = M.pps;
   // SHL:s egna antal när matchen är färdigräknad, annars räknat ur utvisningarna
-  const shlPP = M.ppshl && M.ppshl.find(q => q[0] === (SEL === 'all' ? 0 : SEL));
+  const shlPP = M.ppshl && M.ppshl.find(q => q[0] === 0);
   const ppo = shlPP ? [shlPP[1], shlPP[2]] : pps ? [pps.filter(p => p[1]).length, pps.filter(p => !p[1]).length] : null;
-  const ppg = [cnt(mine, e => e[FL] & GOAL && e[ST] === 1), cnt(them, e => e[FL] & GOAL && e[ST] === 1)];
+  const ppg = [1, 0].map(h => cnt(M.events, e => e[HV] === h && e[FL] & GOAL && e[ST] === 1));
   const label = SEL === 'all' ? (M.status === 'live' ? 'hittills' : 'hela matchen') : `i ${perName(SEL)}`;
 
   const row = (l, a, b, fmt = v => v, sub = '') => {
@@ -285,50 +303,73 @@ function render() {
   };
   const ppRow = ppo ? `<div class="cmpr"><span class="v" style="font-size:17px">${ppg[0]} av ${ppo[0]}</span><span class="l">Powerplay<small>mål av lägen</small></span><span class="v r" style="font-size:17px">${ppg[1]} av ${ppo[1]}</span></div>` : '';
 
+  // Överblicken gäller alltid hela matchen, även när skottkartan visar en period
+  const aM = M.events.filter(e => e[HV]), aT = M.events.filter(e => !e[HV]), sx = l => l.reduce((t, e) => t + e[XG], 0);
+  const totals = row('Chanser', sx(aM), sx(aT), v => nf(v, 1), 'förväntade mål (xG)') + row('Skott på mål', cnt(aM, e => e[FL] & ONG), cnt(aT, e => e[FL] & ONG))
+    + row('Skottförsök', aM.length, aT.length, v => v, 'Corsi') + ppRow;
+
   // Om samma chanser spelas om, vinstchans, målvakt
   const [fw, ft, fl] = fair(mine.filter(e => !(e[FL] & BLK)).map(e => e[XG]), them.filter(e => !(e[FL] & BLK)).map(e => e[XG]));
   const split = `<div class="split"><i style="width:${100 * fw}%;background:${hvC}"></i><i style="width:${100 * ft}%;background:var(--sage)"></i><i style="width:${100 * fl}%;background:${opC}"></i></div>`;
   const facts = [];
-  if (M.status === 'live' && M.now != null && SEL === 'all') facts.push(`<div class="fact"><div class="fk">Vinstchans just nu</div><div class="fv">${pc(M.now)}</div>
+  let gkFact = '';
+  if (M.status === 'live' && M.now != null) facts.push(`<div class="fact"><div class="fk">Vinstchans just nu</div><div class="fv">${pc(M.now)}</div>
       <div class="fx">Chansen att HV71 vinner matchen, räknat på ställningen, tiden som är kvar och lagens styrka den här säsongen. Före matchen: ${pc(M.pre)}.</div></div>`);
-  facts.push(`<div class="fact"><div class="fk">Om samma chanser spelas om (${esc(label)})</div>${split}
-      <div class="fx">Spelas ${SEL === 'all' ? (M.status === 'live' ? 'perioderna' : 'matchen') : 'perioden'} om med exakt samma chanser leder HV71 i <b style="color:var(--cream)">${pc(fw)}</b> av fallen, det står lika i ${pc(ft)} och ${esc(M.opp)} leder i ${pc(fl)}.</div></div>`);
-  const gkShots = them.filter(e => e[FL] & ONG && !(e[FL] & EN));
+  const fairFact = (`<div class="fact"><div class="fk">Om samma chanser spelas om (${esc(label)})</div>${split}
+      <div class="fx">Spelas ${SEL === 'all' ? (M.status === 'live' ? 'perioderna' : 'matchen') : 'perioden'} om med exakt samma chanser leder HV71 i <b style="color:var(--cream)">${pc(fw)}</b> av fallen, det står lika i ${pc(ft)} och ${esc(M.opp)} leder i ${pc(fl)}.${SEL === 'all' && M.status !== 'live' ? ' Gäller efter 60 minuter, före eventuell övertid.' : ''}</div></div>`);
+  const gkShots = aT.filter(e => e[FL] & ONG && !(e[FL] & EN));
   if (gkShots.length) {
-    const ga = gkShots.filter(e => e[FL] & GOAL).length, gxg = gkShots.reduce((t, e) => t + e[XG], 0);
+    const ga = gkShots.filter(e => e[FL] & GOAL).length, gxg = aT.filter(e => !(e[FL] & (BLK | EN | PS))).reduce((t, e) => t + e[XG], 0);
     const who = [...new Set(gkShots.map(e => nm(e[WHO])).filter(Boolean))].join(' och ') || 'HV71:s målvakt';
     const d = gxg - ga;
     const read = d >= GR.gk_match ? 'Det är bättre än skotten normalt ger.' : d <= -GR.gk_match ? 'Det är sämre än skotten normalt ger.' : 'Det är ungefär vad skotten normalt ger.';
-    facts.push(`<div class="fact"><div class="fk">Målvakten ${esc(label)}</div><div class="fv">${gkShots.length - ga} av ${gkShots.length} <small style="font-size:15px;color:var(--sage);font-weight:500">räddade</small></div>
-      <div class="fx">${esc(who)}. Skotten på mål var värda ${nf(gxg, 1)} mål, och ${ga} gick in. ${read}</div></div>`);
+    gkFact = (`<div class="fact"><div class="fk">Målvakten ${M.status === 'live' ? 'hittills' : 'hela matchen'}</div><div class="fv">${gkShots.length - ga} av ${gkShots.length} <small style="font-size:15px;color:var(--sage);font-weight:500">räddade</small></div>
+      <div class="fx">${esc(who)}. ${esc(M.opp)}s skott var värda ${nf(gxg, 1)} förväntade mål, och ${ga} gick in. ${read}</div></div>`);
   }
 
-  $('main').innerHTML = `${pickerHtml()}<section>
+  const all = M.events, per = p => all.filter(e => perOf(e[T]) === p);
+  const pcell = f => ps.map(p => `<td>${f(per(p).filter(e => e[HV]), per(p).filter(e => !e[HV]))}</td>`).join('');
+  const sumx = l => nf(l.reduce((t, e) => t + e[XG], 0), 1), ngoal = l => cnt(l, e => e[FL] & GOAL);
+  const perTab = `<h2 class="msec">Period för period</h2><table class="pert"><thead><tr><th><span class="dim">HV71–${esc(M.opp)}</span></th>${ps.map(p => `<th>${p === 4 ? 'ÖT' : `${p}:${p === 3 ? 'e' : 'a'}`}</th>`).join('')}</tr></thead><tbody>
+      <tr><td>Mål</td>${pcell((a, b) => `${ngoal(a)}–${ngoal(b)}`)}</tr><tr><td>Chanser (xG)</td>${pcell((a, b) => `${sumx(a)}–${sumx(b)}`)}</tr>
+      <tr><td>Skottförsök</td>${pcell((a, b) => `${a.length}–${b.length}`)}</tr></tbody></table>`;
+  const ut = (M.ut || []).length ? `<h2 class="msec">Det stack ut</h2><div class="utl">${M.ut.map(([b, h, t]) => `<div class="utr"><b>${esc(b)}</b><span>${esc(h)}<small>${esc(t)}</small></span></div>`).join('')}</div>` : '';
+  const pl = playersHtml();
+  const tabs = [pl ? ['spelarna', 'Spelarna', 'Istid, poäng, skottförsök'] : null, ['malen', 'Målen', 'Vem, när och hur bra läge'], ['skotten', 'Skotten', 'Skottkartan och chanserna'], gkFact ? ['malvakten', 'Målvakten', 'Räddningar och förväntade mål'] : null].filter(Boolean);
+  if (!tabs.some(t => t[0] === VIEW)) VIEW = tabs.some(t => '#' + t[0] === location.hash) ? location.hash.slice(1) : tabs[0][0];
+  const panel = {
+    spelarna: () => `<div id="plSec">${pl}</div>`,
+    malen: () => goalsHtml(),
+    skotten: () => `<h2 class="msec">Skotten</h2>
     ${ps.length > 1 ? `<div class="persel" role="group" aria-label="Välj del av matchen">${[['all', 'Hela matchen'], ...ps.map(p => [p, p === 4 ? 'Övertid' : `Period ${p}`])].map(([v, t]) => `<button type="button" data-p="${v}" aria-pressed="${SEL === v}">${t}</button>`).join('')}</div>` : ''}
-    <div class="cmp">
-      <div class="cmph"><span>HV71</span><span>${esc(label[0].toUpperCase() + label.slice(1))}</span><span>${esc(M.opp)}</span></div>
-      ${row('Mål', g[0], g[1])}
-      ${row('Skott på mål', sog[0], sog[1])}
-      ${row('Chanser (xG)', xg[0], xg[1], v => nf(v, 1), 'förväntade mål')}
-      ${row('Skottförsök', cf[0], cf[1], v => v, 'Corsi')}
-      ${ppRow}
-    </div>
-    <div class="facts">${facts.join('')}</div>
-    <h2 class="msec" id="chanser">Chanserna minut för minut</h2>
-    <div class="chart" id="flow"></div>
-    <p class="readit"><b>Så läser du det:</b> Linjerna summerar chanserna (förväntade mål) under matchen. Brant uppåt = laget skapar mycket just då. Prickarna är målen – tryck på dem.</p>
-    <h2 class="msec" id="skotten">Skotten</h2>
     <div class="chart">
       <div class="legend"><span><i class="dot" style="background:${hvC}"></i>HV71</span><span><i class="dot" style="background:${opC}"></i>${esc(M.opp)}</span><span>Fylld = mål · större = farligare</span></div>
       <div id="map" style="max-width:460px;margin:0 auto"></div>
       <div class="pick" id="pick" aria-live="polite"><span class="hint">Tryck på en prick för att se skottet.</span></div>
     </div>
-    <div id="plSec">${playersHtml()}</div>
-    ${moreHtml(ev, mine, them, label)}
+    <div class="facts" style="grid-template-columns:1fr">${fairFact}</div>
+    ${moreHtml(ev, mine, them, label)}`,
+    malvakten: () => `<h2 class="msec">Målvakten</h2><div class="facts" style="grid-template-columns:1fr">${gkFact}</div>${gkHtml()}
+    <p class="note">Förväntade mål = hur många mål ${esc(M.opp)}s skott brukar bli i snitt. Alla skott räknas utom de blockerade, straffar och skott i tom kasse.</p>`
+  };
+  $('main').innerHTML = `<section>
+    <div class="ov">
+    <div class="cmp">
+      <div class="cmph"><span>HV71</span><span>${M.status === 'live' ? 'Hittills' : 'Hela matchen'}</span><span>${esc(M.opp)}</span></div>
+      ${totals}
+    </div>
+    ${facts.length ? `<div class="facts" style="grid-template-columns:1fr">${facts.join('')}</div>` : ''}
+    ${ut}${perTab}
+    <h2 class="msec">Vad vill du se?</h2>
+    <div class="vtabs" role="group" aria-label="Välj del">${tabs.map(([k, t, d]) => `<button type="button" data-v="${k}" aria-pressed="${VIEW === k}">${t}<small>${d}</small></button>`).join('')}</div>
+    </div>
+    <div class="vpanel" id="panel">${panel[VIEW]()}</div>
+    ${pickerHtml()}
     ${M.status === 'live' ? `<p class="upd">Sidan hämtar nya siffror själv efter varje period.</p>` : ''}
   </section>`;
   document.querySelectorAll('.persel button').forEach(b => b.onclick = () => { SEL = b.dataset.p === 'all' ? 'all' : +b.dataset.p; const open = $('more') && $('more').open; render(); if (open) $('more').open = true; });
-  drawRink(ev.filter(e => e[X] != null && !(e[FL] & PS)), hvC, opC);
+  document.querySelectorAll('.vtabs button').forEach(b => b.onclick = () => { VIEW = b.dataset.v; SEL = 'all'; history.replaceState(null, '', location.search + '#' + VIEW); render(); $('panel').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); });
+  if ($('map')) drawRink(ev.filter(e => e[X] != null && !(e[FL] & PS)), hvC, opC);
   drawFlow(hvC, opC);
   const ms = $('mSel'); if (ms) ms.onchange = () => { location.href = '?match=' + encodeURIComponent(ms.value); };
   bindPlayers();
@@ -413,9 +454,6 @@ function playersHtml() {
   const tr = rows.map(({p, r}) => { const pts = r[3] + r[4] + r[5], n = r[17] + r[18], pm = r[13] - r[14];
     return `<tr data-href="../spelare/#p=${encodeURIComponent(p.pid)}"><td class="l"><a href="../spelare/#p=${encodeURIComponent(p.pid)}"><span class="nr">${p.nr || ''}</span>${esc(shortName(p.name))}</a><span class="ps">${POS[p.pos] || (p.grp === 'D' ? 'B' : 'F')}</span></td>
       <td>${mm(r[1])}</td><td>${pts ? `<b>${r[3]}+${r[4] + r[5]}</b>` : '–'}</td><td>${r[7]}</td><td>${nf(r[8], 2)}</td><td><span class="${pm > 0 ? 'pos' : pm < 0 ? 'neg' : ''}">${r[13]}–${r[14]}</span></td>${cxTd(p.pid)}<td>${n ? `${r[17]}/${n}` : '–'}</td><td>${r[15]}</td><td>${r[19] || '–'}</td></tr>`; }).join('');
-  const gks = PL.goalies.map(k => ({k, r: k.log.find(q => q[0] === gi)})).filter(x => x.r && x.r[1] > 0);
-  const gkTr = gks.map(({k, r}) => {
-    return `<tr><td class="l"><span class="nr">${k.nr || ''}</span>${esc(shortName(k.name))}<span class="ps">${mm(r[1])}</span></td><td>${r[3] - r[4]} av ${r[3]}</td><td>${r[3] ? nf(100 - 100 * r[4] / r[3], 1) + ' %' : '–'}</td></tr>`; }).join('');
   const most = (f, fmt) => { const b = rows.reduce((a, c) => f(c.r) > f(a.r) ? c : a); return f(b.r) > 0 ? `<b>${esc(b.p.name)}</b> (${fmt(f(b.r))})` : null; };
   const say = [`Mest istid: ${most(r => r[1], mm)}.`];
   const ch = most(r => r[8], v => nf(v, 2) + ' i förväntade mål'); if (ch) say.push(`Farligaste skytt: ${ch}.`);
@@ -425,10 +463,18 @@ function playersHtml() {
     <p class="readit">${say.join(' ')}</p>
     <p class="srthint"><b>⇅</b> Tryck på en rubrik för att sortera tabellen. Tryck igen för att vända ordningen.</p>
     <div class="tablewrap ltab" id="plTab"><table><thead><tr>${PHEAD.map(([c, k, l, t, u]) => `<th class="${c} srt" data-ps="${k}"${t ? ` title="${t}"` : ''} aria-sort="${PSORT.k === k ? (PSORT.dir > 0 ? 'ascending' : 'descending') : 'none'}">${l}<i class="ar${PSORT.k === k ? '' : ' off'}">${PSORT.k === k ? (PSORT.dir > 0 ? '▲' : '▼') : '⇅'}</i>${u ? `<small class="thu">${u}</small>` : ''}</th>`).join('')}</tr></thead><tbody>${tr}</tbody></table></div>
-    ${gkTr ? `<div class="tablewrap ltab" style="margin-top:12px"><table><thead><tr><th class="l">Målvakt · istid</th><th>Räddade</th><th>Rädd. %</th></tr></thead><tbody>${gkTr}</tbody></table></div>` : ''}
     <p class="note">Tryck på en spelare för allt om honom under säsongen. På isen = mål för–emot med honom på isen, 5 mot 5. Corsi = hur stor del av skottförsöken HV71 hade när han var på isen, 5 mot 5. 50 % är jämnt, över 50 % betyder att HV71 sköt mer än motståndarna med honom på isen. Under står skottförsöken för–emot. Skottförsök = alla skott mot mål: på mål, utanför och blockerade. ${cx ? 'Räknat som skillnaden i SHL:s egen statistik före och efter matchen.' : 'Skottförsök på isen finns för matcher från 19 december 2026.'} Källa: SHL:s spelarstatistik.</p>`;
 }
 
+function gkHtml() {
+  const gi = PL ? PL.games.findIndex(g => g.uuid === M.uuid) : -1;
+  if (gi < 0) return '';
+  const mm = v => `${Math.floor(v / 60)}:${String(Math.round(v % 60)).padStart(2, '0')}`;
+  const gks = PL.goalies.map(k => ({k, r: k.log.find(q => q[0] === gi)})).filter(x => x.r && x.r[1] > 0);
+  const gkTr = gks.map(({k, r}) => {
+    return `<tr><td class="l"><span class="nr">${k.nr || ''}</span>${esc(shortName(k.name))}<span class="ps">${mm(r[1])}</span></td><td>${r[3] - r[4]} av ${r[3]}</td><td>${r[3] ? nf(100 - 100 * r[4] / r[3], 1) + ' %' : '–'}</td></tr>`; }).join('');
+  return `${gkTr ? `<div class="tablewrap ltab" style="margin-top:12px"><table><thead><tr><th class="l">Målvakt · istid</th><th>Räddade</th><th>Rädd. %</th></tr></thead><tbody>${gkTr}</tbody></table></div>` : ''}`;
+}
 /* Hela rinken: HV71 anfaller uppåt, motståndaren nedåt. Positionerna är meter från målet som skjuts på. */
 function drawRink(list, hvC, opC) {
   const W = 30, H = 60, gl = 4, s = 20;
@@ -467,21 +513,27 @@ function drawRink(list, hvC, opC) {
   });
 }
 
-function moreHtml(ev, mine, them, label) {
+function goalsHtml() {
   const tm = hv => `<i class="tm" style="background:${hv ? css('--c-hv') : css('--c-opp')}"></i>`;
-  const goals = ev.filter(e => e[FL] & GOAL).sort((a, b) => a[T] - b[T]);
-  let h = `<details class="glossary more2" id="more"><summary>Visa mer om vad som hänt</summary>`;
-  h += `<div class="h4">Målen</div>` + (goals.length ? `<ul class="evl">${goals.map(e => {
+  const goals = M.events.filter(e => e[FL] & GOAL).sort((a, b) => a[T] - b[T]);
+  let h = `<h2 class="msec">Målen</h2>` + (goals.length ? `<ul class="evl">${goals.map(e => {
     const ass = e[HV] ? [nm(e[A1]), nm(e[A2])].filter(Boolean) : [];
     return `<li><span class="t">${clock(e[T])} ${perOf(e[T]) === 4 ? 'ÖT' : perOf(e[T]) + ':' + (perOf(e[T]) === 3 ? 'e' : 'a')}</span>${tm(e[HV])}<b>${esc(shooter(e))}</b>${ass.length ? ` <span class="x">assist ${esc(ass.join(', '))}</span>` : ''}
       <br><span class="x">Chansen var värd ${Math.round(e[XG] * 100)} %${stTxt(e[ST])}${e[FL] & EN ? ', i tom kasse' : ''}${e[FL] & REB ? ', retur' : ''}</span></li>`; }).join('')}</ul>` : '<p class="note">Inga mål.</p>');
 
-  const pens = sel(M.pens);
+  const pens = M.pens;
   h += `<div class="h4">Utvisningar</div>` + (pens.length ? `<ul class="evl">${pens.map(p => {
     const what = [p[2], p[4]].filter(Boolean).join(', ');
     return `<li><span class="t">${clock(p[0])} ${perOf(p[0]) === 4 ? 'ÖT' : perOf(p[0]) + ':' + (perOf(p[0]) === 3 ? 'e' : 'a')}</span>${tm(p[1])}<b>${esc(nm(p[3]) || (p[1] ? 'HV71' : M.opp))}</b>${what ? ` <span class="x">${esc(what)}</span>` : ''}</li>`; }).join('')}</ul>`
     : `<p class="note">${M.hasPens ? 'Inga utvisningar.' : 'Utvisningarna sparas från och med december 2026.'}</p>`);
 
+  h += `<h2 class="msec">Chanserna minut för minut</h2><div class="chart" id="flow"></div>
+    <p class="readit"><b>Så läser du det:</b> Linjerna summerar chanserna (förväntade mål). Brant uppåt = laget skapar mycket just då. Prickarna är målen, tryck på dem.</p>`;
+  return h;
+}
+function moreHtml(ev, mine, them, label) {
+  const tm = hv => `<i class="tm" style="background:${hv ? css('--c-hv') : css('--c-opp')}"></i>`;
+  let h = `<details class="glossary more2" id="more"><summary>Fler siffror om skotten</summary>`;
   const best = ev.filter(e => !(e[FL] & BLK) && e[XG] > 0).sort((a, b) => b[XG] - a[XG]).slice(0, CONFIG.bestN);
   h += `<div class="h4">Farligaste chanserna</div>` + (best.length ? `<ul class="evl">${best.map(e => `<li><span class="t">${clock(e[T])} ${perOf(e[T]) === 4 ? 'ÖT' : perOf(e[T]) + ':' + (perOf(e[T]) === 3 ? 'e' : 'a')}</span>${tm(e[HV])}<b>${esc(shooter(e))}</b>
       <br><span class="x">${Math.round(e[XG] * 100)} % chans att bli mål${stTxt(e[ST])}. Det blev ${res(e)}.</span></li>`).join('')}</ul>` : '<p class="note">Inga chanser än.</p>');

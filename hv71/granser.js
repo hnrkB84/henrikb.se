@@ -67,5 +67,12 @@ window.GR = {
 "net_mal": 3,
 "net_andel": 0.10,
 // Poäng per match: mindre skillnad än så räknas som jämnt.
-"ppg": 0.1
+"ppg": 0.1,
+// "Det stack ut" efter en match: bland de två yttersta av HV71:s matcher hittills, minst ut_avvik standardavvikelser från
+// snittet, tidigast efter ut_matcher matcher, högst ut_max saker. Tre spelare med minst ut_trio av lagets poäng (minst ut_poang poäng).
+"ut_matcher": 10,
+"ut_avvik": 1.5,
+"ut_max": 3,
+"ut_poang": 8,
+"ut_trio": 0.70
 };

@@ -371,6 +371,19 @@ def build_attempts(g):
     def active(side, T):
         return [p for p in pens[side] if p['start'] < T < p['end']]
 
+    # SHL kan registrera att målvakten lämnat isen fast han står kvar (HV71–Växjö 21 nov 2026: "ut" 0:00 i tredje,
+    # sedan 13 räddningar). Räddas skott efteråt var målvakten kvar: flytta "ut" till den sista räddningen.
+    for side in ('h', 'a'):
+        ks = sorted([e for e in ev if e['k'] == 'K' and e['s'] == side], key=lambda e: (e['T'], e['in']))
+        for i, k in enumerate(ks):
+            if k['in']:
+                continue
+            nxt = next((q['T'] for q in ks[i + 1:] if q['in']), float('inf'))
+            saved = [e['T'] for e in ev if e['k'] == 'S' and e['s'] != side and e['p'] < 5 and k['T'] < e['T'] < nxt
+                     and isinstance(e.get('sec'), int) and e['sec'] >= 1]
+            if saved:
+                k['T'] = max(saved)
+
     # Målvakter: vem står i mål vid en viss tidpunkt (None = tom kasse)
     gks = {'h': [], 'a': []}
     for e in ev:
@@ -1507,6 +1520,13 @@ def main():
             'players': pl_out, 'goalies': gk_out, 'events': events, 'names': names, 'pens': pens,
         },
     }
+    # --- "Det stack ut" per HV71-match (matchsidan och efter-inlägget)
+    try:
+        import stackut
+        stackut.add(out['hv'])
+    except Exception as e:  # noqa: BLE001
+        log('Det stack ut kunde inte räknas:', type(e).__name__, e)
+
     # --- Efter-inlägg för nya HV71-matcher (jämför med förra körningens statistik)
     try:
         with open(os.path.join(ROOT, CONFIG['out_file']), encoding='utf-8') as f:
