@@ -24,6 +24,8 @@ import os
 import postio as P
 from gr import GR
 
+CORSI_MIN = 90   # så länge efter slutsignal söks skottförsök per spelare
+
 ORD = ['1:a', '2:a', '3:e']
 NB = ' '
 LIVE_URL = P.SITE + 'live/'
@@ -243,8 +245,27 @@ def write_period(B, stats, up, raw, done, root, log, live_path):
     return live
 
 
+def corsi_later(B, root, state, now):
+    """Efter slutsignal: hämta en gång till (var tionde minut i högst CORSI_MIN minuter) tills SHL:s skottförsök
+    per spelare för matchen har kommit. Uteblir de tas de av morgonkörningen. True = det här anropet är klart."""
+    try:
+        slut = dt.datetime.fromisoformat(state['updated'])
+    except (KeyError, ValueError, TypeError):
+        return False
+    if state.get('status') != 'final' or not dt.timedelta(0) <= now - slut <= dt.timedelta(minutes=CORSI_MIN):
+        return False
+    pl = load_json(os.path.join(root, 'data', 'hv71', 'players.json')) or {}
+    if state.get('game') in (pl.get('gcx') or {}):
+        B.log('LIVE: matchen är klar, skottförsök per spelare finns')
+        return True
+    B.log('LIVE: matchen är klar, hämtar skottförsök per spelare')
+    B.main()
+    return True
+
+
 def run(B):
     root = B.ROOT
+    B.CORSI_KOLL = True          # se players.match_corsi
     stats = load_json(os.path.join(root, B.CONFIG['out_file']))
     if not stats:
         B.log('LIVE: ingen statistik än')
@@ -252,6 +273,8 @@ def run(B):
     live_path = os.path.join(root, 'data', 'hv71', 'live.json')
     state = load_json(live_path) or {}
     now = dt.datetime.now(dt.timezone.utc)
+    if corsi_later(B, root, state, now):
+        return
     cands = [u for u in stats['hv'].get('upcoming', [])
              if kickoff(u) - dt.timedelta(hours=3) <= now <= kickoff(u) + dt.timedelta(hours=4, minutes=30)]
     if not cands:

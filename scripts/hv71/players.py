@@ -415,7 +415,8 @@ def run(B, ctx, out, log):
 
     season_toi = fetch_season_toi(B, len(games), log)
     cx, cx_ref, cx_raw = corsi(B, len(games), log)
-    gcx = match_corsi(B, season_code, games, {s['name']: cx_raw[s['name']] for s in skaters.values() if s['name'] in cx_raw}, cx_ref, log)
+    gcx = match_corsi(B, season_code, games, {s['name']: cx_raw[s['name']] for s in skaters.values() if s['name'] in cx_raw}, cx_ref, log,
+                      next(([g['cf5'], g['ca5']] for g in out['hv']['games'] if g['uuid'] == games[-1]['uuid']), None) if games else None)
     by_name = {s['name']: s['pid'] for s in skaters.values()}
     gcx_out = {u: {by_name[n]: v for n, v in rows.items() if n in by_name} for u, rows in gcx.items()}
     sk_out = []
@@ -538,7 +539,7 @@ def corsi(B, n_games, log):
     return out, ref, raw
 
 
-def match_corsi(B, season_code, games, cur, cx_ref, log):
+def match_corsi(B, season_code, games, cur, cx_ref, log, team5=None):
     """Skottförsök på isen (Corsi, 5 mot 5) per spelare och match.
 
     SHL ger bara säsongssiffror per spelare (players_extendedMetrics), men de uppdateras efter varje match.
@@ -546,6 +547,8 @@ def match_corsi(B, season_code, games, cur, cx_ref, log):
     Ögonblicksbilden sparas i cachen (corsi_match.json). Går två matcher mellan körningarna kan de inte
     skiljas åt, och de matcherna får inga siffror. Kontrollerat 19 dec 2026 mot HV71–Frölunda:
     spelarnas skottförsök / 5 = lagets 5 mot 5 ur matchhändelserna.
+    Kvällskörningarna (live.py sätter B.CORSI_KOLL) godtar bara siffror som stämmer med lagets skottförsök i 5 mot 5
+    (team5 = [för, emot]). Annars är SHL troligen inte klara: då sparas inget, och nästa körning provar igen.
     cur = {namn: [matcher, för, emot]} för HV71:s spelare just nu. Returnerar {match-uuid: {namn: [för, emot]}}.
     """
     path = os.path.join(B.ROOT, B.CONFIG['cache_dir'], season_code, 'corsi_match.json')
@@ -568,6 +571,9 @@ def match_corsi(B, season_code, games, cur, cx_ref, log):
                 g0, f0, a0 = snap['p'].get(n, [0, 0, 0])
                 if g1 == g0 + 1 and f1 >= f0 and a1 >= a0:
                     rows[n] = [f1 - f0, a1 - a0]
+            if getattr(B, 'CORSI_KOLL', False) and not corsi_ok(rows, team5):
+                log('  skottförsök på isen: SHL:s siffror är inte klara än, provar igen senare')
+                return done
             if rows and uuid not in done:
                 done[uuid] = rows
                 log(f'  skottförsök på isen: {len(rows)} spelare i matchen mot {games[gp - 1]["opp"]}')
@@ -576,6 +582,13 @@ def match_corsi(B, season_code, games, cur, cx_ref, log):
     st = {'snap': {'gp': gp, 'p': cur}, 'games': done}
     B.save_json(path, st)
     return done
+
+
+def corsi_ok(rows, team5):
+    """Fem utespelare på isen: spelarnas summa / 5 ska vara nära lagets skottförsök i 5 mot 5."""
+    if not rows or not team5:
+        return False
+    return all(abs(sum(v[i] for v in rows.values()) / 5 - team5[i]) <= max(2, 0.05 * team5[i]) for i in (0, 1))
 
 
 def fetch_season_toi(B, n_games, log):
