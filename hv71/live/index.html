@@ -204,7 +204,7 @@ function fromStats(d, gi, status) {
 function fromLive(L) {
   return {uuid: L.game, home: L.home, opp: L.opp, date: L.iso.slice(0, 10), iso: L.iso, status: L.status, score: L.score || [0, 0],
           events: L.events || [], pens: L.pens || [], pps: L.pps || [], names: L.names || [], done: L.periods_done || 0,
-          pre: L.pre_p_win, now: L.p_win_now, fo: L.fo, post: L.post_id, hasPens: true};
+          pre: L.pre_p_win, now: L.p_win_now, fo: L.fo, pl: L.pl, post: L.post_id, hasPens: true};
 }
 async function getJson(u) { try { const r = await fetch(u + '?v=' + Date.now(), {cache: 'no-store'}); return r.ok ? await r.json() : null; } catch (e) { return null; } }
 
@@ -439,7 +439,7 @@ const shortName = n => kortNamn(n);   // sortering av spelartabellen (null = for
 function playersHtml() {
   if (!PL) return '';
   const gi = PL.games.findIndex(g => g.uuid === M.uuid);
-  if (gi < 0) return M.status === 'live' ? '' : `<h2 class="msec" id="spelarna">Spelarna i matchen</h2><p class="note">Spelarnas siffror kommer med morgonens uppdatering dagen efter matchen.</p>`;
+  if (gi < 0) return M.status === 'live' ? livePlayersHtml() : `<h2 class="msec" id="spelarna">Spelarna i matchen</h2><p class="note">Spelarnas siffror kommer med morgonens uppdatering dagen efter matchen.</p>`;
   const mm = v => `${Math.floor(v / 60)}:${String(Math.round(v % 60)).padStart(2, '0')}`;
   const POS = {CE: 'C', LW: 'VF', RW: 'HF', LD: 'B', RD: 'B'};
   // [match, istid, (SHL:s radnummer, visas inte), mål, a1, a2, skottförsök, sog, ixG, -, -, MF, ME, MF5, ME5, tackl, block, FOW, FOL, utv, xs, gx]
@@ -477,6 +477,23 @@ function playersHtml() {
     <p class="note">Tryck på en spelare för allt om honom under säsongen. På isen = mål för–emot med honom på isen, 5 mot 5. Corsi = hur stor del av skottförsöken HV71 hade när han var på isen, 5 mot 5. 50 % är jämnt, över 50 % betyder att HV71 sköt mer än motståndarna med honom på isen. Under står skottförsöken för–emot. Skottförsök = alla skott mot mål: på mål, utanför och blockerade. ${cx ? 'Räknat som skillnaden i SHL:s egen statistik före och efter matchen.' : 'Skottförsök på isen finns för matcher från 19 december 2026.'} Källa: SHL:s spelarstatistik.</p>`;
 }
 
+/* Under match: istiden hittills mot hur mycket han brukar ha spelat när laget spelat lika länge (SHL:s spelarstatistik) */
+function livePlayersHtml() {
+  const L = M.pl; if (!L || !L.length) return '';
+  const mm = v => `${Math.floor(v / 60)}:${String(Math.round(v % 60)).padStart(2, '0')}`;
+  const POS = {CE: 'C', LW: 'VF', RW: 'HF', LD: 'B', RD: 'B'};
+  const tot = {}; PL.skaters.forEach(p => p.log.forEach(r => { tot[r[0]] = (tot[r[0]] || 0) + r[1]; }));
+  const now = L.reduce((t, r) => t + r[4], 0);
+  const usual = pid => { const p = PL.skaters.find(q => String(q.pid) === String(pid)), l = p ? p.log.filter(r => r[1] > 0) : [];
+    return l.length >= GR.live_matcher ? now * l.reduce((t, r) => t + r[1] / tot[r[0]], 0) / l.length : null; };
+  const pos = r => (PL.skaters.find(q => String(q.pid) === String(r[0])) || {}).pos || r[3];   // samma position som på övriga sidor
+  const rows = L.map(r => ({r, ps: pos(r), d: /^(LD|RD)$/.test(pos(r)), u: usual(r[0])})).sort((a, b) => a.d - b.d || b.r[4] - a.r[4]);
+  const dif = x => { if (x.u == null) return '–'; const v = Math.round(x.r[4] - x.u); return `${v < 0 ? '−' : '+'}${mm(Math.abs(v))}`; };
+  return `<h2 class="msec" id="spelarna">Spelarna hittills</h2>
+    <div class="tablewrap ltab" id="plTab"><table><thead><tr><th class="l">Spelare</th><th>Istid</th><th>Mot snittet</th><th>Poäng</th><th>Skott</th><th>Tekn.</th><th>Tackl.</th><th>Utv.</th></tr></thead><tbody>${rows.map(x => { const r = x.r, n = r[8] + r[9];
+      return `<tr data-href="../spelare/#p=${encodeURIComponent(r[0])}"><td class="l"><a href="../spelare/#p=${encodeURIComponent(r[0])}"><span class="nr">${r[1] || ''}</span>${esc(shortName(r[2]))}</a><span class="ps">${POS[x.ps] || ''}</span></td><td><b>${mm(r[4])}</b></td><td>${dif(x)}</td><td>${r[5] + r[6] ? `<b>${r[5]}+${r[6]}</b>` : '–'}</td><td>${r[7]}</td><td>${n ? `${r[8]}/${n}` : '–'}</td><td>${r[10]}</td><td>${r[11] || '–'}</td></tr>`; }).join('')}</tbody></table></div>
+    <p class="note">Mot snittet = istiden hittills jämfört med hur mycket han brukar ha spelat vid samma tid, räknat på hans andel av lagets istid i årets matcher. Ungefärligt, och det säger inte varför. Streck = färre än ${GR.live_matcher} matcher. Källa: SHL:s spelarstatistik.</p>`;
+}
 function gkHtml() {
   const gi = PL ? PL.games.findIndex(g => g.uuid === M.uuid) : -1;
   if (gi < 0) return '';

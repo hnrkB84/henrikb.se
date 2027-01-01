@@ -97,6 +97,26 @@ def faceoffs(ps, side):
     return out if sum(out) > 0 else None
 
 
+def player_rows(ps, side, done):
+    """HV71:s spelare hittills: [pid, nr, namn, pos, istid (s), mål, assist, skott på mål, tekn. vunna, förlorade, tackl., utv.min].
+    None om SHL inte fyllt i istiden än, eller om den uppenbart släpar (mindre än 80 % av spelad tid)."""
+    from players import toi_sec
+    key = 'homeTeamValue' if side == 'h' else 'awayTeamValue'
+    names = ((ps or {}).get('players') or {}).get(key) or {}
+    out = []
+    for r in ((ps or {}).get('stats') or {}).get(key) or []:
+        info = r.get('info') or {}
+        if info.get('period', 0) != 0:
+            continue
+        pid = str(info.get('playerId'))
+        toi = toi_sec(r.get('TOI')) or 0
+        if toi <= 0:
+            continue
+        out.append([pid, num(r.get('NR')), (names.get(pid) or {}).get('fullName', ''), r.get('POS') or '', toi, num(r.get('G')),
+                    num(r.get('A')), num(r.get('SOG')), num(r.get('FOW')), num(r.get('FOL')), num(r.get('Hits')), num(r.get('PIM'))])
+    return out if sum(x[4] for x in out) >= 0.8 * 5 * 1200 * done else None
+
+
 def match_data(B, stats, up, raw, done):
     """Kvällens match i samma format som stats.json: events, pens, pps och names."""
     side = 'h' if up['home'] else 'a'
@@ -204,14 +224,21 @@ def write_pre(stats, up, root, log, live_path):
 def write_period(B, stats, up, raw, done, root, log, live_path):
     m = match_data(B, stats, up, raw, done)
     pnow = win_prob(stats, up, m['score'][0], m['score'][1], max(0, 3600 - done * 1200))
+    side, ps, fo, pl = 'h' if up['home'] else 'a', None, None, None
     try:
-        fo = faceoffs(B.get(f'/gameday/player-stats/{up["uuid"]}'), 'h' if up['home'] else 'a')
+        ps = B.get(f'/gameday/player-stats/{up["uuid"]}')
+        fo = faceoffs(ps, side)
     except Exception:  # noqa: BLE001
         fo = None
+    try:
+        pl = player_rows(ps, side, done)
+        B.log('LIVE: istid', 'finns' if pl else 'saknas hos SHL än')
+    except Exception as e:  # noqa: BLE001
+        B.log('LIVE: istiden kunde inte läsas:', type(e).__name__, e)
     title, text = period_text(up, m, done, pnow)
     pid = save_post(root, up, title, text, f'p{done}', log)
     live = {**base_state(up, pid), 'status': 'live', 'periods_done': done,
-            'p_win_now': None if pnow is None else round(pnow, 3), 'fo': fo, **m}
+            'p_win_now': None if pnow is None else round(pnow, 3), 'fo': fo, 'pl': pl, **m}
     write_json(live_path, live)
     return live
 

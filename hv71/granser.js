@@ -74,5 +74,7 @@ window.GR = {
 "ut_avvik": 1.5,
 "ut_max": 3,
 "ut_poang": 8,
-"ut_trio": 0.70
+"ut_trio": 0.70,
+// Istid under match: minst så många spelade matcher för att jämföra med spelarens eget snitt.
+"live_matcher": 5
 };
