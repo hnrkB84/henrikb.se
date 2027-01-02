@@ -113,6 +113,12 @@ button.utr:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
 .kart .persel{margin:0 0 8px;flex-wrap:nowrap}
 .kart .persel button{flex:1;padding:8px 4px;min-height:38px;font-size:14px}
 .kdir{display:flex;justify-content:space-between;font-size:13.5px;font-weight:600;margin:0 2px 4px}
+.ktyp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 10px}
+.ktyp button{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;min-height:38px;padding:9px 2px;border:1px solid var(--line);border-radius:8px;font:600 13px/1.4 var(--sans);color:var(--cream)}
+.ktyp button[aria-pressed="false"]{opacity:.45;text-decoration:line-through}
+.ktyp button:focus-visible{outline:2px solid var(--sun)}
+@media (max-width:380px){.ktyp{gap:4px}.ktyp button{font-size:12px}}
+@media (max-width:340px){.ktyp{grid-template-columns:1fr 1fr}}
 .kart .pick{margin-top:8px}
 .kart .knote{font-size:13px;color:var(--sage);margin:6px 2px 0}
 .utr>b{font:600 23px/1 var(--sans);color:var(--sun);text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -189,6 +195,12 @@ const GOAL = 1, ONG = 2, BLK = 4, EN = 8, PS = 16, REB = 32;
 const perOf = t => t <= 1200 ? 1 : t <= 2400 ? 2 : t <= 3600 ? 3 : 4;
 const perName = p => p === 4 ? 'övertid' : `${p}:${p === 3 ? 'e' : 'a'} perioden`;
 const clock = t => { const p = perOf(t), r = t - (p - 1) * 1200; return `${String(Math.floor(r / 60)).padStart(2, '0')}:${String(r % 60).padStart(2, '0')}`; };
+
+// Skottkartans typer: mål, räddade, utanför, blockerade. TYPON = vilka som visas
+const TYPN = ['Mål', 'Räddade', 'Utanför', 'Blockerade'];
+const typOf = e => e[FL] & GOAL ? 0 : e[FL] & BLK ? 3 : e[FL] & ONG ? 1 : 2;
+let TYPON = [true, true, true, true];
+const onRink = e => e[X] != null && !(e[FL] & PS) && e[X] >= -4 && e[X] <= 26;
 
 let M = null, SEL = 'all', VIEW = null, LIVE_STAMP = null, GLIST = [], PL = null;
 
@@ -343,11 +355,15 @@ function render() {
       <tr><td>Mål</td>${pcell((a, b) => `${ngoal(a)}–${ngoal(b)}`)}</tr><tr><td>Chanser (xG)</td>${pcell((a, b) => `${sumx(a)}–${sumx(b)}`)}</tr>
       <tr><td>Skottförsök</td>${pcell((a, b) => `${a.length}–${b.length}`)}</tr></tbody></table>`;
   const perBtns = ps.length > 1 ? `<div class="persel" role="group" aria-label="Välj del av matchen">${[['all', 'Hela'], ...ps.map(p => [p, p === 4 ? 'ÖT' : `${p}:${p === 3 ? 'e' : 'a'}`])].map(([v, t]) => `<button type="button" data-p="${v}" aria-pressed="${SEL === v}">${t}</button>`).join('')}</div>` : '';
-  const karta = `<h2 class="msec">Skottkartan</h2><div class="kart" id="karta">${perBtns}
-      <div class="kdir"><span style="color:var(--sun)">← HV71 ${mine.length}</span><span style="color:#7FA6E6">${them.length} ${esc(M.opp)} →</span></div>
+  const kv = ev.filter(e => TYPON[typOf(e)]), alla = TYPON.every(Boolean), utom = cnt(kv, e => !onRink(e));
+  const typBtns = `<div class="ktyp" role="group" aria-label="Visa eller dölj skott">${TYPN.map((t, k) => `<button type="button" data-t="${k}" aria-pressed="${TYPON[k]}">${t}</button>`).join('')}</div>`;
+  const valda = TYPN.filter((t, k) => TYPON[k]).map(t => t.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' och $1');
+  const kNote = `Fylld = mål. Större = farligare. ${alla ? 'Siffran är alla skottförsök.' : valda ? `Siffran är bara ${valda}.` : 'Inget valt. Tryck på en knapp ovanför kartan.'}${utom ? ` ${utom} skott syns inte på kartan (långt utifrån eller straff).` : ''}`;
+  const karta = `<h2 class="msec">Skottkartan</h2><div class="kart" id="karta">${perBtns}${typBtns}
+      <div class="kdir"><span style="color:var(--sun)">← HV71 ${cnt(kv, e => e[HV])}</span><span style="color:#7FA6E6">${cnt(kv, e => !e[HV])} ${esc(M.opp)} →</span></div>
       <div id="map"></div>
       <div class="pick" id="pick" aria-live="polite"><span class="hint">Tryck på en prick för att se skottet.</span></div>
-      <p class="knote">Fylld = mål. Större = farligare. Siffran är antal skottförsök.</p></div>`;
+      <p class="knote">${kNote}</p></div>`;
   const ut = (M.ut || []).length ? `<h2 class="msec">Det stack ut</h2><div class="utl">${M.ut.map(([b, h, t, p]) => { const i = `<b>${esc(b)}</b><span>${esc(h)}<small>${esc(t)}</small>${p ? '<u>Se skotten ↑</u>' : ''}</span>`; return p ? `<button type="button" class="utr" data-up="${p}">${i}</button>` : `<div class="utr">${i}</div>`; }).join('')}</div>` : '';
   const pl = playersHtml();
   const tabs = [pl ? ['spelarna', 'Spelarna', 'Istid, poäng, skottförsök'] : null, ['malen', 'Målen', 'Vem, när och hur bra läge'], ['skotten', 'Chanserna', 'De farligaste och 5 mot 5'], gkFact ? ['malvakten', 'Målvakten', 'Räddningar och förväntade mål'] : null].filter(Boolean);
@@ -377,9 +393,10 @@ function render() {
     ${M.status === 'live' ? `<p class="upd">Sidan hämtar nya siffror själv efter varje period.</p>` : ''}
   </section>`;
   document.querySelectorAll('.persel button').forEach(b => b.onclick = () => { SEL = b.dataset.p === 'all' ? 'all' : +b.dataset.p; render(); });
-  document.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { SEL = +b.dataset.up; render(); glid('karta'); });
+  document.querySelectorAll('.ktyp button').forEach(b => b.onclick = () => { const k = +b.dataset.t; TYPON[k] = !TYPON[k]; render(); document.querySelector(`.ktyp [data-t="${k}"]`).focus({preventScroll: true}); });
+  document.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { SEL = +b.dataset.up; TYPON = [true, true, true, true]; render(); glid('karta'); });
   document.querySelectorAll('.vtabs button').forEach(b => b.onclick = () => { VIEW = b.dataset.v; history.replaceState(null, '', location.search + '#' + VIEW); render(); glid('panel'); });
-  if ($('map')) drawRink(ev.filter(e => e[X] != null && !(e[FL] & PS)), hvC, opC);
+  if ($('map')) drawRink(kv.filter(onRink), hvC, opC);
   drawFlow(hvC, opC);
   const ms = $('mSel'); if (ms) ms.onchange = () => { location.href = '?match=' + encodeURIComponent(ms.value); };
   bindPlayers();
