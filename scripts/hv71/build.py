@@ -23,6 +23,7 @@ Vad som räknas (allt förklaras också på sidan under "Så räknar vi"):
 """
 import datetime as dt
 import gzip
+import hashlib
 import json
 import math
 import os
@@ -46,7 +47,7 @@ CONFIG = {
     'goal_weight': 0.5,                     # lagstyrka: andel mål (resten xG)
     'rebound_sec': 3,
     'min_shots_current': 3000,              # färre skott än så i år: använd tidigare säsongers modell
-    'folds': 5,                             # korsvalidering, grupperad per match                       # skott inom så här många sekunder efter förra = retur
+    'folds': 20,                            # korsvalidering: antal grupper, varje match har en fast grupp (fold)
     'rolling': 10,                          # glidande fönster för formkurvan (matcher)
     'refetch_hours': 36,                    # nyss spelade matcher hämtas om (SHL rättar ibland i efterhand)
     'sleep': 0.25,                          # paus mellan anrop, var snäll mot shl.se
@@ -557,6 +558,11 @@ def sigmoid(z):
         return 1 / (1 + math.exp(-z))
     ez = math.exp(z)
     return ez / (1 + ez)
+
+
+def fold(gid):
+    """Matchens grupp i korsvalideringen. Räknas ur match-id, så att den aldrig ändras när nya matcher tillkommer."""
+    return int(hashlib.md5(gid.encode()).hexdigest(), 16) % CONFIG['folds']
 
 
 def fit_logistic(X, y, ridge=1e-3, grid_ridge=1.0):
@@ -1090,8 +1096,7 @@ def main():
     cur_rows = [(gid, a) for gid, al in att_by_game.items() for a in al if model_shot(a)]
     xg_mode = 'cv'
     if len(cur_rows) >= CONFIG['min_shots_current']:
-        gids = sorted(att_by_game)
-        fold_of = {gid: i % CONFIG['folds'] for i, gid in enumerate(gids)}
+        fold_of = {gid: fold(gid) for gid in att_by_game}
         for k in range(CONFIG['folds']):
             tr_rows = [(feats(a), int(a['goal'])) for gid, a in cur_rows if fold_of[gid] != k]
             ck = fit_logistic([x for x, _ in tr_rows], [y for _, y in tr_rows])

@@ -227,7 +227,7 @@ function render(d) {
 
   const auc = Math.round(100 * t.auc);
   const proof = `<section><h2>Hur vi vet att den stämmer</h2>
-    <p class="lead">Modellen bedöms bara på matcher den inte har tränats på. Säsongens matcher delas i fem delar: den lär sig på fyra och gissar på den femte, fem gånger om.</p>
+    <p class="lead">Modellen bedöms bara på matcher den inte har tränats på. Säsongens matcher delas i 20 grupper: den lär sig på 19 och gissar på den tjugonde, 20 gånger om. Varje match ligger alltid i samma grupp.</p>
     <div class="proof tiles">
       <div class="tile"><div class="lbl">Förväntade mål</div><div class="val">${nf(t.xg, 1)}</div><div class="sub">på skott modellen inte sett</div></div>
       <div class="tile"><div class="lbl">Verkliga mål</div><div class="val">${t.goals}</div><div class="sub">på samma ${nf(t.n, 0)} skott</div></div>
