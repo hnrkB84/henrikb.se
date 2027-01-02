@@ -154,6 +154,8 @@ main section{padding:0 0 34px;margin:0}
 .netsvg{width:100%;max-width:340px;display:block;margin:0 auto}
 .netsvg.sm{max-width:180px;margin:4px 0 0}
 .nett{font-weight:600;font-size:14px;margin-bottom:4px;color:var(--cream)}
+.netv{font-weight:600;font-size:12.5px;line-height:1.35;margin:5px 0 2px;color:var(--cream)}
+.net:not(.sm) .netv{text-align:center}
 .netlead{font-size:14.5px;color:var(--cream);margin-top:8px;line-height:1.45}
 .netn{font-size:12.5px;color:var(--sage);margin-top:3px;line-height:1.4}
 .net.sm .netn{font-size:12px}
@@ -249,7 +251,7 @@ function netGrid(net, league, opt = {}) {
     const best = [1, 2, 3, 4, 6, 7, 9].reduce((a, b) => n[b - 1] > n[a - 1] ? b : a, 7);
     lead = `<div class="netlead">${opt.verb || 'Flest mål'} ${NET_NAME[best]} (${n[best - 1]} av ${tot}).${marks.length ? ` Vit ram = klart mer än SHL-snittet där.` : ''}</div>`;
   }
-  return `<div class="net${opt.small ? ' sm' : ''}">${opt.title ? `<div class="nett">${opt.title}</div>` : ''}${svg}${lead}<div class="netn">${txt}</div></div>`;
+  return `<div class="net${opt.small ? ' sm' : ''}">${opt.title ? `<div class="nett">${opt.title}</div>` : ''}${svg}<div class="netv">Sett från skytten · antal ${opt.sl ? 'insläppta ' : ''}mål</div>${lead}<div class="netn">${txt}</div></div>`;
 }
 
 /* ===================== CONFIG ===================== */
@@ -265,7 +267,7 @@ const SORTS = [['gsax', 'xG +/−'], ['svp', 'Räddning %'], ['gp', 'Matcher']];
 function detail(g, small) {
   return `<div class="dline">${g.gp} ${g.gp === 1 ? 'match' : 'matcher'} · ${g.sa} skott på mål · ${g.ga} insläppta<br>
     xG +/−: <b>${sg(g.gsax)}</b> · 5 mot 5 <b>${sg(g.gsax5)}</b> · boxplay <b>${sg(g.gsaxbp)}</b></div>
-    ${g.net ? netGrid(g.net, D.net_league, small ? {small: true} : {verb: 'Flest insläppta'}) : '<p class="note">Inga mål med känd plats.</p>'}`;
+    ${g.net ? netGrid(g.net, D.net_league, small ? {small: true, sl: true} : {sl: true, verb: 'Flest insläppta'}) : '<p class="note">Inga mål med känd plats.</p>'}`;
 }
 function card(g) {
   return `<div class="tb${g.hv ? ' hv' : ''}"><h3>${esc(kortNamn(g.name))}</h3>

@@ -63,6 +63,8 @@
 .netsvg{width:100%;max-width:340px;display:block;margin:0 auto}
 .netsvg.sm{max-width:180px;margin:4px 0 0}
 .nett{font-weight:600;font-size:14px;margin-bottom:4px;color:var(--cream)}
+.netv{font-weight:600;font-size:12.5px;line-height:1.35;margin:5px 0 2px;color:var(--cream)}
+.net:not(.sm) .netv{text-align:center}
 .netlead{font-size:14.5px;color:var(--cream);margin-top:8px;line-height:1.45}
 .netn{font-size:12.5px;color:var(--sage);margin-top:3px;line-height:1.4}
 .net.sm .netn{font-size:12px}
@@ -165,7 +167,7 @@ function netGrid(net, league, opt = {}) {
     const best = [1, 2, 3, 4, 6, 7, 9].reduce((a, b) => n[b - 1] > n[a - 1] ? b : a, 7);
     lead = `<div class="netlead">${opt.verb || 'Flest mål'} ${NET_NAME[best]} (${n[best - 1]} av ${tot}).${marks.length ? ` Vit ram = klart mer än SHL-snittet där.` : ''}</div>`;
   }
-  return `<div class="net${opt.small ? ' sm' : ''}">${opt.title ? `<div class="nett">${opt.title}</div>` : ''}${svg}${lead}<div class="netn">${txt}</div></div>`;
+  return `<div class="net${opt.small ? ' sm' : ''}">${opt.title ? `<div class="nett">${opt.title}</div>` : ''}${svg}<div class="netv">Sett från skytten · antal ${opt.sl ? 'insläppta ' : ''}mål</div>${lead}<div class="netn">${txt}</div></div>`;
 }
 
 /* ===================== CONFIG ===================== */
@@ -395,7 +397,7 @@ function render() {
   const NH = D.net && D.net.hv;
   $('netbox').innerHTML = NH ? `<div class="seg" role="group">${[['for', 'HV71:s mål'], ['against', 'Mål mot HV71']].map(([v, t]) => `<button type="button" data-net="${v}" aria-pressed="${F.side === v}">${t}</button>`).join('')}</div><p class="scope">Gäller: <b>hela säsongen</b> · ${F.side === 'for' ? 'HV71:s mål' : 'mål mot HV71'}</p>
     <p class="lead">${F.side === 'for' ? 'Var HV71 satt sina mål' : 'Var HV71:s målvakter släppt in'}. Rutnätet visar var målen gått in, <b style="color:var(--cream)">sett från skytten</b>, enligt SHL:s bedömning. Randiga rutor (mitten och uppe i mitten) använder SHL inte.</p>
-    ${netGrid(F.side === 'for' ? {n: NH.for, x: NH.xf} : {n: NH.ag, x: NH.xa}, D.net.league, {verb: 'Flest mål'})}` : '';
+    ${netGrid(F.side === 'for' ? {n: NH.for, x: NH.xf} : {n: NH.ag, x: NH.xa}, D.net.league, {sl: F.side !== 'for', verb: 'Flest mål'})}` : '';
   document.querySelectorAll('[data-net]').forEach(b => b.onclick = () => { if (F.side !== b.dataset.net) F.who = 'all'; F.side = b.dataset.net; render(); });
   $('tiles').innerHTML = `<div class="tile"><div class="lbl">Skott</div><div class="val">${list.length}</div><div class="sub">${idx.length} matcher · ${nf(idx.length ? list.length / idx.length : 0, 1)} per match</div></div>
     <div class="tile"><div class="lbl">Mål</div><div class="val">${g}</div><div class="sub">${blk ? '' : `förväntat ${nf(xg, 1)}`}</div></div>
