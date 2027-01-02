@@ -366,12 +366,14 @@ function render() {
       <p class="knote">${kNote}</p></div>`;
   const ut = (M.ut || []).length ? `<h2 class="msec">Det stack ut</h2><div class="utl">${M.ut.map(([b, h, t, p]) => { const i = `<b>${esc(b)}</b><span>${esc(h)}<small>${esc(t)}</small>${p ? '<u>Se skotten ↑</u>' : ''}</span>`; return p ? `<button type="button" class="utr" data-up="${p}">${i}</button>` : `<div class="utr">${i}</div>`; }).join('')}</div>` : '';
   const pl = playersHtml();
-  const tabs = [pl ? ['spelarna', 'Spelarna', 'Istid, poäng, skottförsök'] : null, ['malen', 'Målen', 'Vem, när och hur bra läge'], ['skotten', 'Chanserna', 'De farligaste och 5 mot 5'], gkFact ? ['malvakten', 'Målvakten', 'Räddningar och förväntade mål'] : null].filter(Boolean);
+  const tabs = [pl ? ['spelarna', 'Spelarna', 'Istid, poäng, skottförsök'] : null, ['malen', 'Målen', 'Vem, när och hur bra läge'], ['skotten', 'Chanserna', 'Minut för minut och 5 mot 5'], gkFact ? ['malvakten', 'Målvakten', 'Räddningar och förväntade mål'] : null].filter(Boolean);
   if (!tabs.some(t => t[0] === VIEW)) VIEW = tabs.some(t => '#' + t[0] === location.hash) ? location.hash.slice(1) : tabs[0][0];
   const panel = {
     spelarna: () => `<div id="plSec">${pl}</div>`,
     malen: () => goalsHtml(),
-    skotten: () => `<h2 class="msec">Chanserna ${esc(label)}</h2>
+    skotten: () => `<h2 class="msec">Chanserna minut för minut</h2><div class="chart" id="flow"></div>
+    <p class="readit"><b>Så läser du det:</b> Linjerna summerar chanserna (förväntade mål). Brant uppåt = laget skapar mycket just då. Prickarna är målen, tryck på dem.</p>
+    <h2 class="msec">Chanserna ${esc(label)}</h2>
     <div class="facts" style="grid-template-columns:1fr">${fairFact}</div>
     ${moreHtml(ev, mine, them, label)}`,
     malvakten: () => `<h2 class="msec">Målvakten</h2><div class="facts" style="grid-template-columns:1fr">${gkFact}</div>${gkHtml()}
@@ -570,8 +572,6 @@ function goalsHtml() {
     return `<li><span class="t">${clock(p[0])} ${perOf(p[0]) === 4 ? 'ÖT' : perOf(p[0]) + ':' + (perOf(p[0]) === 3 ? 'e' : 'a')}</span>${tm(p[1])}<b>${esc(nm(p[3]) || (p[1] ? 'HV71' : M.opp))}</b>${what ? ` <span class="x">${esc(what)}</span>` : ''}</li>`; }).join('')}</ul>`
     : `<p class="note">${M.hasPens ? 'Inga utvisningar.' : 'Utvisningarna sparas från och med december 2026.'}</p>`);
 
-  h += `<h2 class="msec">Chanserna minut för minut</h2><div class="chart" id="flow"></div>
-    <p class="readit"><b>Så läser du det:</b> Linjerna summerar chanserna (förväntade mål). Brant uppåt = laget skapar mycket just då. Prickarna är målen, tryck på dem.</p>`;
   return h;
 }
 function moreHtml(ev, mine, them, label) {
